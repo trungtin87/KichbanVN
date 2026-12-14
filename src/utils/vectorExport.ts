@@ -1,0 +1,417 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import {
+  BubbleElement,
+  CanvasElement,
+  Project,
+  ShapeElement,
+  Shot,
+  TextElement,
+} from '../types/storyboard';
+import { LOOK_STYLES } from '../data/presets';
+import { VectorCharacter } from '../components/vector/VectorCharacter';
+import { VectorPropSvg, VectorTemplateSvg } from '../components/vector/VectorAssets';
+import { slugify } from './export';
+
+const XML_HEADER = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>';
+
+function esc(str: string): string {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function sanitizeId(str: string, fallback = 'layer'): string {
+  const s = slugify(str).replace(/-/g, '_');
+  return s ? s : fallback;
+}
+
+/** Word-wraps text into lines approximating maxChars per line for editable SVG <text> */
+function wrapText(text: string, maxChars: number): string[] {
+  const out: string[] = [];
+  const paragraphs = (text || '').split(/\r?\n/);
+  for (const para of paragraphs) {
+    const words = para.split(/\s+/).filter(Boolean);
+    if (words.length === 0) {
+      out.push('');
+      continue;
+    }
+    let line = words[0];
+    for (let i = 1; i < words.length; i++) {
+      const next = `${line} ${words[i]}`;
+      if (next.length <= maxChars) {
+        line = next;
+      } else {
+        out.push(line);
+        line = words[i];
+      }
+    }
+    out.push(line);
+  }
+  return out;
+}
+
+/** Converts relative/remote image URLs to base64 data URLs for standalone .svg files */
+async function toDataUrl(src: string): Promise<string> {
+  if (!src || src.startsWith('data:')) return src;
+  try {
+    const res = await fetch(src);
+    if (!res.ok) return src;
+    const blob = await res.blob();
+    return await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || src));
+      reader.onerror = () => resolve(src);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return src;
+  }
+}
+
+/** Injects explicit x/y/width/height/overflow onto a rendered root <svg> markup */
+function sizeRootSvg(markup: string, width: number, height: number, keepOverflowVisible = false): string {
+  return markup.replace(/^<svg\b([^>]*)>/, (_match, rawAttrs: string) => {
+    const cleaned = rawAttrs
+      .replace(/\s(width|height|x|y|class|xmlns)="[^"]*"/g, '')
+      .replace(/\sstyle="[^"]*"/g, '');
+    const overflowAttr = keepOverflowVisible ? ' overflow="visible"' : '';
+    return `<svg x="0" y="0" width="${width}" height="${height}"${overflowAttr}${cleaned}>`;
+  });
+}
+
+function renderBubbleMarkup(el: BubbleElement): string {
+  const s = el.strokeColor || '#14171A';
+  const f = el.fillColor || '#FFFFFF';
+  const tailX = el.tailSide === 'left' ? 52 : el.tailSide === 'right' ? 148 : 100;
+  let shape = '';
+  let vbW = 200;
+  let vbH = 120;
+
+  if (el.bubble === 'speech-rect') {
+    shape = `<path d="M16 12 H184 A10 10 0 0 1 194 22 V80 A10 10 0 0 1 184 90 H${tailX + 12} L${tailX - 6} 112 L${tailX - 10} 90 H16 A10 10 0 0 1 6 80 V22 A10 10 0 0 1 16 12 Z" fill="${esc(f)}" stroke="${esc(s)}" stroke-width="3.2" stroke-linejoin="round" />`;
+  } else if (el.bubble === 'speech-oval') {
+    shape = `<path d="M100 10 C154 10 192 29 192 53 C192 75 160 92 118 95 L${tailX - 6} 113 L${tailX - 12} 95 C44 93 8 76 8 53 C8 29 46 10 100 10 Z" fill="${esc(f)}" stroke="${esc(s)}" stroke-width="3.2" stroke-linejoin="round" />`;
+  } else if (el.bubble === 'thought') {
+    vbH = 126;
+    shape = `<path d="M36 42 C18 40 16 16 40 16 C48 4 82 2 94 14 C112 2 146 6 150 22 C176 20 186 44 170 58 C184 74 168 96 142 92 C130 104 94 106 82 94 C54 104 24 92 26 72 C10 66 12 46 36 42 Z" fill="${esc(f)}" stroke="${esc(s)}" stroke-width="3" stroke-linejoin="round" /><circle cx="${tailX}" cy="106" r="7" fill="${esc(f)}" stroke="${esc(s)}" stroke-width="2.8" /><circle cx="${tailX - 10}" cy="118" r="4" fill="${esc(f)}" stroke="${esc(s)}" stroke-width="2.4" />`;
+  } else {
+    shape = `<polygon points="100,4 118,22 148,10 152,32 188,26 174,50 196,66 170,76 184,102 148,94 134,114 106,96 76,114 66,92 26,102 38,76 8,66 32,48 16,24 54,32 64,8 88,22" fill="${esc(f)}" stroke="${esc(s)}" stroke-width="3" stroke-linejoin="round" />`;
+  }
+
+  const fontSize = Math.max(12, el.fontSize || 22);
+  const usableWidth = el.width * 0.68;
+  const maxChars = Math.max(8, Math.floor(usableWidth / (fontSize * 0.56)));
+  const lines = wrapText(el.text, maxChars);
+  const lineH = fontSize * 1.28;
+  const blockH = lines.length * lineH;
+  const startY = el.height * 0.42 - blockH / 2 + fontSize * 0.85;
+
+  const tspans = lines
+    .map((ln, idx) => `<tspan x="${el.width / 2}" y="${(startY + idx * lineH).toFixed(1)}">${esc(ln)}</tspan>`)
+    .join('');
+
+  return [
+    `<svg x="0" y="0" width="${el.width}" height="${el.height}" viewBox="0 0 ${vbW} ${vbH}" preserveAspectRatio="none">${shape}</svg>`,
+    `<text font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="${fontSize}" font-weight="600" fill="#14171A" text-anchor="middle">${tspans}</text>`,
+  ].join('');
+}
+
+function renderShapeMarkup(el: ShapeElement): string {
+  const s = el.strokeColor || '#14171A';
+  const f = el.fillColor || 'none';
+  const sw = el.strokeWidth || 3;
+
+  switch (el.shape) {
+    case 'rect':
+      return `<rect x="${sw / 2}" y="${sw / 2}" width="${Math.max(1, el.width - sw)}" height="${Math.max(1, el.height - sw)}" rx="4" fill="${esc(f)}" stroke="${esc(s)}" stroke-width="${sw}" />`;
+    case 'circle':
+      return `<ellipse cx="${el.width / 2}" cy="${el.height / 2}" rx="${Math.max(1, el.width / 2 - sw / 2)}" ry="${Math.max(1, el.height / 2 - sw / 2)}" fill="${esc(f)}" stroke="${esc(s)}" stroke-width="${sw}" />`;
+    case 'line':
+      return `<line x1="4" y1="${el.height / 2}" x2="${Math.max(4, el.width - 4)}" y2="${el.height / 2}" stroke="${esc(s)}" stroke-width="${sw}" stroke-linecap="round" />`;
+    case 'arrow':
+      return `<g fill="none" stroke="${esc(s)}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="${el.height / 2}" x2="${Math.max(12, el.width - 10)}" y2="${el.height / 2}" /><polyline points="${el.width - 24},${el.height * 0.2} ${el.width - 6},${el.height / 2} ${el.width - 24},${el.height * 0.8}" /></g>`;
+    case 'double-arrow':
+      return `<g fill="none" stroke="${esc(s)}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="${el.height / 2}" x2="${Math.max(16, el.width - 12)}" y2="${el.height / 2}" /><polyline points="24,${el.height * 0.2} 6,${el.height / 2} 24,${el.height * 0.8}" /><polyline points="${el.width - 24},${el.height * 0.2} ${el.width - 6},${el.height / 2} ${el.width - 24},${el.height * 0.8}" /></g>`;
+  }
+}
+
+function renderTextMarkup(el: TextElement): string {
+  const fontSize = Math.max(10, el.fontSize || 28);
+  const maxChars = Math.max(6, Math.floor((el.width - 16) / (fontSize * 0.56)));
+  const lines = wrapText(el.text, maxChars);
+  const lineH = fontSize * 1.24;
+  const totalH = lines.length * lineH;
+  const startY = el.height / 2 - totalH / 2 + fontSize * 0.82;
+  const anchor = el.align === 'center' ? 'middle' : el.align === 'right' ? 'end' : 'start';
+  const anchorX = el.align === 'center' ? el.width / 2 : el.align === 'right' ? el.width - 8 : 8;
+  const weight = el.bold ? '700' : '500';
+  const styleAttr = el.italic ? ' font-style="italic"' : '';
+
+  const tspans = lines
+    .map((ln, idx) => `<tspan x="${anchorX.toFixed(1)}" y="${(startY + idx * lineH).toFixed(1)}">${esc(ln)}</tspan>`)
+    .join('');
+
+  return `<text font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="${fontSize}" font-weight="${weight}"${styleAttr} fill="${esc(el.color || '#14171A')}" text-anchor="${anchor}">${tspans}</text>`;
+}
+
+async function serializeElement(
+  el: CanvasElement,
+  lookStroke: string,
+  clipPrefix: string
+): Promise<string> {
+  if (el.hidden) return '';
+
+  const transforms: string[] = [`translate(${el.x} ${el.y})`];
+  if (el.rotation) {
+    transforms.push(`rotate(${el.rotation} ${el.width / 2} ${el.height / 2})`);
+  }
+  if (el.flipX || el.flipY) {
+    const sx = el.flipX ? -1 : 1;
+    const sy = el.flipY ? -1 : 1;
+    transforms.push(`translate(${el.flipX ? el.width : 0} ${el.flipY ? el.height : 0}) scale(${sx} ${sy})`);
+  }
+
+  let inner = '';
+  switch (el.type) {
+    case 'character': {
+      const markup = renderToStaticMarkup(
+        React.createElement(VectorCharacter, {
+          characterId: el.characterId,
+          pose: el.pose,
+          bodyTurn: el.bodyTurn,
+          headTurn: el.headTurn,
+          expression: el.expression,
+          crop: el.crop,
+          cropBox: el.cropBox,
+          shirtColor: el.shirtColor,
+          parts: el.parts,
+          strokeColor: lookStroke,
+        })
+      );
+      inner = sizeRootSvg(markup, el.width, el.height, !el.cropBox && el.crop === 'full');
+      break;
+    }
+    case 'prop': {
+      const markup = renderToStaticMarkup(
+        React.createElement(VectorPropSvg, {
+          propId: el.propId,
+          strokeColor: el.strokeColor || lookStroke,
+          fillColor: el.fillColor || '#FFFFFF',
+        })
+      );
+      inner = sizeRootSvg(markup, el.width, el.height);
+      break;
+    }
+    case 'template': {
+      const markup = renderToStaticMarkup(
+        React.createElement(VectorTemplateSvg, {
+          templateId: el.templateId,
+          strokeColor: lookStroke,
+        })
+      );
+      inner = sizeRootSvg(markup, el.width, el.height);
+      break;
+    }
+    case 'bubble':
+      inner = renderBubbleMarkup(el);
+      break;
+    case 'shape':
+      inner = renderShapeMarkup(el);
+      break;
+    case 'text':
+      inner = renderTextMarkup(el);
+      break;
+    case 'path': {
+      if (el.points.length < 2) return '';
+      const d = el.points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
+      inner = `<path d="${d}" fill="none" stroke="${esc(el.strokeColor || '#14171A')}" stroke-width="${el.strokeWidth || 4}" stroke-linecap="round" stroke-linejoin="round" />`;
+      break;
+    }
+    case 'image': {
+      const dataUrl = await toDataUrl(el.src);
+      const preserve = el.objectFit === 'cover' ? 'xMidYMid slice' : 'xMidYMid meet';
+      const crop = el.cropMode || 'full';
+      const cid = `${clipPrefix}_img_${sanitizeId(el.id)}`;
+      if (crop === 'full') {
+        inner = `<image x="0" y="0" width="${el.width}" height="${el.height}" href="${esc(dataUrl)}" xlink:href="${esc(dataUrl)}" preserveAspectRatio="${preserve}" />`;
+      } else {
+        const s = crop === 'closeup' ? 2.8 : 1.75;
+        const imgW = el.width * s;
+        const imgH = el.height * s;
+        const ox = -(imgW - el.width) * 0.5;
+        const oy = -(imgH - el.height) * 0.04;
+        inner = `<defs><clipPath id="${cid}"><rect x="0" y="0" width="${el.width}" height="${el.height}" /></clipPath></defs><g clip-path="url(#${cid})"><image x="${ox.toFixed(1)}" y="${oy.toFixed(1)}" width="${imgW.toFixed(1)}" height="${imgH.toFixed(1)}" href="${esc(dataUrl)}" xlink:href="${esc(dataUrl)}" preserveAspectRatio="${preserve}" /></g>`;
+      }
+      break;
+    }
+  }
+
+  const opacityAttr = el.opacity !== undefined && el.opacity < 1 ? ` opacity="${el.opacity}"` : '';
+  return `<g id="${sanitizeId(`${el.type}_${el.id}`)}" inkscape:label="${esc(el.name)}" transform="${transforms.join(' ')}"${opacityAttr}>${inner}</g>`;
+}
+
+async function serializeShotContent(
+  shot: Shot,
+  width: number,
+  height: number,
+  lookStroke: string,
+  clipPrefix: string
+): Promise<string> {
+  const parts: string[] = [];
+  parts.push(`<rect x="0" y="0" width="${width}" height="${height}" fill="${esc(shot.background || '#FFFFFF')}" />`);
+
+  // Keep background templates/images at the bottom, preserving element order
+  const bgEls = shot.elements.filter((el) => el.type === 'template' || (el.type === 'image' && el.isBackground));
+  const fgEls = shot.elements.filter((el) => !(el.type === 'template' || (el.type === 'image' && el.isBackground)));
+
+  for (const el of [...bgEls, ...fgEls]) {
+    const g = await serializeElement(el, lookStroke, clipPrefix);
+    if (g) parts.push(g);
+  }
+  return parts.join('\n');
+}
+
+function downloadSvg(svgMarkup: string, filename: string): void {
+  const blob = new Blob([XML_HEADER, '\n', svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${slugify(filename)}.svg`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+/**
+ * Exports a single shot artboard as an editable layered SVG for Adobe Illustrator & Inkscape.
+ */
+export async function exportShotToVectorSvg(
+  project: Project,
+  shot: Shot,
+  shotIndex: number
+): Promise<void> {
+  const w = project.canvasWidth;
+  const h = project.canvasHeight;
+  const lookStroke = LOOK_STYLES.find((s) => s.id === project.style)?.stroke || '#14171A';
+  const shotClip = `shot_${shotIndex + 1}_clip`;
+  const inner = await serializeShotContent(shot, w, h, lookStroke, `s${shotIndex + 1}`);
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+  <title>${esc(`${project.title} - Cảnh ${shotIndex + 1}`)}</title>
+  <defs>
+    <clipPath id="${shotClip}">
+      <rect x="0" y="0" width="${w}" height="${h}" />
+    </clipPath>
+  </defs>
+  <g inkscape:groupmode="layer" id="layer_shot_${shotIndex + 1}" inkscape:label="Canh ${shotIndex + 1}" clip-path="url(#${shotClip})">
+    ${inner}
+  </g>
+</svg>`;
+
+  downloadSvg(svg, `${project.title}-canh-${shotIndex + 1}-vector`);
+}
+
+/**
+ * Exports the entire storyboard project (all shots + editable Vietnamese script/dialogue captions)
+ * into a multi-layer SVG sheet natively editable in both Adobe Illustrator and Inkscape.
+ */
+export async function exportProjectToVectorSvg(project: Project): Promise<void> {
+  const shots = project.shots;
+  if (shots.length === 0) return;
+
+  const lookStroke = LOOK_STYLES.find((s) => s.id === project.style)?.stroke || '#14171A';
+  const cw = project.canvasWidth;
+  const ch = project.canvasHeight;
+
+  const cols = shots.length === 1 ? 1 : 2;
+  const rows = Math.ceil(shots.length / cols);
+  const padX = 72;
+  const padTop = 140;
+  const padBottom = 80;
+  const colGap = 64;
+  const rowGap = 72;
+  const cardHeaderH = 44;
+  const cardScriptH = 136;
+  const cardW = cw;
+  const cardH = cardHeaderH + ch + cardScriptH;
+
+  const sheetW = padX * 2 + cols * cardW + (cols - 1) * colGap;
+  const sheetH = padTop + padBottom + rows * cardH + (rows - 1) * rowGap;
+
+  const defsParts: string[] = [];
+  const layerParts: string[] = [];
+
+  for (let i = 0; i < shots.length; i++) {
+    const shot = shots[i];
+    const scene = project.scenes.find((s) => s.id === shot.sceneId);
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const ox = padX + col * (cardW + colGap);
+    const oy = padTop + row * (cardH + rowGap);
+
+    const clipId = `clip_shot_${i + 1}`;
+    defsParts.push(`<clipPath id="${clipId}"><rect x="0" y="0" width="${cw}" height="${ch}" /></clipPath>`);
+
+    const content = await serializeShotContent(shot, cw, ch, lookStroke, `p_s${i + 1}`);
+    const labelMeta = [
+      `Cảnh ${i + 1}`,
+      scene?.title ? scene.title : '',
+      shot.properties.shotSize || '',
+      shot.properties.duration ? `${shot.properties.duration}s` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+
+    const scriptSummary = shot.scriptLines
+      .map((ln) => {
+        if (!ln.text.trim()) return '';
+        if (ln.type === 'dialogue' && ln.speaker) return `${ln.speaker.toUpperCase()}: ${ln.text}`;
+        if (ln.type === 'caption') return `[Phụ đề] ${ln.text}`;
+        if (ln.type === 'note') return `[Ghi chú] ${ln.text}`;
+        if (ln.type === 'lyric') return `♪ ${ln.text}`;
+        return ln.text;
+      })
+      .filter(Boolean)
+      .join('\n');
+
+    const wrappedScript = wrapText(scriptSummary || '(Chưa có mô tả / lời thoại)', Math.floor((cw - 48) / 13.2)).slice(0, 4);
+    const scriptTspans = wrappedScript
+      .map(
+        (line, idx) =>
+          `<tspan x="24" y="${cardHeaderH + ch + 40 + idx * 28}">${esc(line)}</tspan>`
+      )
+      .join('');
+
+    layerParts.push(`
+  <g inkscape:groupmode="layer" id="layer_shot_${i + 1}" inkscape:label="${esc(`Canh ${i + 1} - ${scene?.title || 'Storyboard'}`)}" transform="translate(${ox} ${oy})">
+    <rect x="0" y="0" width="${cardW}" height="${cardH}" rx="16" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="2" />
+    <text x="24" y="29" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="20" font-weight="700" fill="#111827">${esc(labelMeta)}</text>
+    <g id="frame_shot_${i + 1}" inkscape:label="Khung hinh ${i + 1}" transform="translate(0 ${cardHeaderH})" clip-path="url(#${clipId})">
+      ${content}
+    </g>
+    <rect x="0" y="${cardHeaderH}" width="${cw}" height="${ch}" fill="none" stroke="#14171A" stroke-width="2.5" />
+    <text font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="21" font-weight="500" fill="#374151">${scriptTspans}</text>
+  </g>`);
+  }
+
+  const totalDur = shots.reduce((sum, s) => sum + (s.properties.duration || 0), 0);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" width="${sheetW}" height="${sheetH}" viewBox="0 0 ${sheetW} ${sheetH}">
+  <title>${esc(project.title)} - Storyboard Vector (AI / Inkscape)</title>
+  <defs>
+    ${defsParts.join('\n    ')}
+  </defs>
+  <g inkscape:groupmode="layer" id="layer_background" inkscape:label="Nen &amp; Tieu de">
+    <rect x="0" y="0" width="${sheetW}" height="${sheetH}" fill="#F3F4F6" />
+    <text x="${padX}" y="68" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="42" font-weight="800" fill="#14171A">${esc(project.title || 'Kịch bản phân cảnh')}</text>
+    <text x="${padX}" y="106" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="22" font-weight="500" fill="#4B5563">${esc(`${shots.length} cảnh · Tổng thời lượng ${totalDur}s · File Vector 100% mở chỉnh sửa trực tiếp bằng Adobe Illustrator / Inkscape`)}</text>
+  </g>
+  ${layerParts.join('\n')}
+</svg>`;
+
+  downloadSvg(svg, `${project.title || 'storyboard'}-toan-bo-ai-inkscape`);
+}

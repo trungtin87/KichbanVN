@@ -1,0 +1,378 @@
+import React, { useMemo, useState } from 'react';
+import { ChevronDown, ChevronUp, Heart, Search, X } from 'lucide-react';
+import {
+  CharacterElement,
+  CharacterParts,
+  CharacterPartTab,
+} from '../../types/storyboard';
+import {
+  CHARACTER_PART_TABS,
+  resolveCharacterParts,
+} from '../../data/characterParts';
+import { PartThumbnail } from '../vector/characterPaths';
+
+const FAVORITES_KEY = 'inkboard_part_favs_v1';
+
+function loadFavorites(): string[] {
+  try {
+    const raw = localStorage.getItem(FAVORITES_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return [];
+}
+
+interface CharacterBuilderSheetProps {
+  character: CharacterElement;
+  onUpdateParts: (nextParts: CharacterParts) => void;
+  onClose: () => void;
+}
+
+/** Crisp inline ink SVG icons mirroring the 8-tab StoryTribe character builder */
+const TabIcon: React.FC<{ tab: CharacterPartTab; active: boolean }> = ({ tab, active }) => {
+  const c = active ? '#6D28D9' : '#14171A';
+  switch (tab) {
+    case 'hair':
+      return (
+        <svg viewBox="0 0 28 28" className="w-6 h-6" fill="none" stroke={c} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M9 11 C9 6, 19 6, 19 11 C19 15, 17 18, 14 18 C11 18, 9 15, 9 11 Z" />
+          <path d="M9 11 C6 13, 5 18, 7 23 C8 22, 9 20, 9 18" />
+          <path d="M19 11 C22 13, 23 18, 21 23 C20 22, 19 20, 19 18" />
+          <path d="M9 10 Q14 8 19 10" />
+        </svg>
+      );
+    case 'face':
+      return (
+        <svg viewBox="0 0 28 28" className="w-6 h-6" fill="none" stroke={c} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="14" cy="14" r="9.5" />
+          <path d="M9.5 11.5 Q10.8 9.5 12 11.5" />
+          <path d="M16 11.5 Q17.2 9.5 18.5 11.5" />
+          <path d="M9 16.5 Q14 21 19 16.5 Z" />
+          <line x1="11.5" y1="17" x2="11.5" y2="18.8" />
+          <line x1="14" y1="17" x2="14" y2="19.3" />
+          <line x1="16.5" y1="17" x2="16.5" y2="18.8" />
+        </svg>
+      );
+    case 'top':
+      return (
+        <svg viewBox="0 0 28 28" className="w-6 h-6" fill="none" stroke={c} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M9 6 L11.5 5 Q14 7.5 16.5 5 L19 6 L24 9.5 L21.5 13.5 L19 12 L19 22.5 L9 22.5 L9 12 L6.5 13.5 L4 9.5 Z" />
+        </svg>
+      );
+    case 'arms':
+      return (
+        <svg viewBox="0 0 28 28" className="w-6 h-6" fill="none" stroke={c} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M8 9 C5 10, 4 14, 7 16 L18 16 C21 16, 23 14, 21 12" />
+          <path d="M20 9 C23 10, 24 14, 21 18 L10 18 C7 18, 5 16, 7 14" />
+          <path d="M8 9 L12 12 M20 9 L16 12" />
+        </svg>
+      );
+    case 'legs':
+      return (
+        <svg viewBox="0 0 28 28" className="w-6 h-6" fill="none" stroke={c} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M10 6 L16 6 L19 13 L15 21 L12 20 L14 14 L10 13 L7 19 L4 18 L7 11 Z" />
+          <line x1="14" y1="21" x2="18.5" y2="21.5" />
+          <line x1="4" y1="18" x2="7.5" y2="21" />
+        </svg>
+      );
+    case 'wrinkles':
+      return (
+        <svg viewBox="0 0 28 28" className="w-6 h-6" fill="none" stroke={c} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="14" cy="14" r="9" />
+          <path d="M10 8.8 Q14 7.8 18 8.8" />
+          <path d="M10.5 11 Q14 10.2 17.5 11" />
+          <circle cx="10.8" cy="14" r="0.8" fill={c} />
+          <circle cx="17.2" cy="14" r="0.8" fill={c} />
+          <path d="M11 18.5 Q14 17 17 18.5" />
+        </svg>
+      );
+    case 'facialHair':
+      return (
+        <svg viewBox="0 0 28 28" className="w-6 h-6" fill="none" stroke={c} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 15.5 C5 18, 9 18, 12 15.5 C13 14.5, 13.5 13, 14 13 C14.5 13, 15 14.5, 16 15.5 C19 18, 23 18, 24 15.5 C22 14.5, 20 12, 17 12.5 C15.5 12.8, 14.6 13.4, 14 13 C13.4 13.4, 12.5 12.8, 11 12.5 C8 12, 6 14.5, 4 15.5 Z" />
+        </svg>
+      );
+    case 'glasses':
+      return (
+        <svg viewBox="0 0 28 28" className="w-6 h-6" fill="none" stroke={c} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="4" y="11" width="8.5" height="6.5" rx="2" />
+          <rect x="15.5" y="11" width="8.5" height="6.5" rx="2" />
+          <line x1="12.5" y1="13.5" x2="15.5" y2="13.5" />
+          <line x1="4" y1="12.5" x2="2" y2="11" />
+          <line x1="24" y1="12.5" x2="26" y2="11" />
+        </svg>
+      );
+  }
+};
+
+export const CharacterBuilderSheet: React.FC<CharacterBuilderSheetProps> = ({
+  character,
+  onUpdateParts,
+  onClose,
+}) => {
+  const [activeTab, setActiveTab] = useState<CharacterPartTab>('hair');
+  const [filterByTab, setFilterByTab] = useState<Record<string, string>>({});
+  const [filterMenuOpen, setFilterMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [favorites, setFavorites] = useState<string[]>(loadFavorites);
+
+  const currentParts = useMemo(
+    () =>
+      resolveCharacterParts(
+        character.characterId,
+        character.pose,
+        character.expression,
+        character.parts
+      ),
+    [character.characterId, character.pose, character.expression, character.parts]
+  );
+
+  const tabConfig = useMemo(
+    () => CHARACTER_PART_TABS.find((t) => t.id === activeTab) || CHARACTER_PART_TABS[0],
+    [activeTab]
+  );
+
+  const activeFilter = filterByTab[activeTab] || 'all';
+  const activeFilterLabel =
+    tabConfig.filters.find((f) => f.id === activeFilter)?.label || 'Tất cả';
+
+  const visibleItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return tabConfig.items.filter((item) => {
+      if (activeFilter !== 'all' && !item.categories.includes(activeFilter) && !q) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        item.label.toLowerCase().includes(q) ||
+        item.id.toLowerCase().includes(q) ||
+        (item.keywords || []).some((k) => k.toLowerCase().includes(q))
+      );
+    });
+  }, [tabConfig, activeFilter, searchQuery]);
+
+  const activePartId = currentParts[activeTab];
+  const allowNone = activeTab !== 'top';
+
+  const handleSelectPart = (partId: string) => {
+    const next: CharacterParts = { ...currentParts, [activeTab]: partId };
+    // Auto-sync dress legs when choosing a dress top
+    if (activeTab === 'top' && (partId === 'dressBlack' || partId === 'dressWhite')) {
+      next.legs = 'dressLegs';
+    } else if (
+      activeTab === 'top' &&
+      partId !== 'dressBlack' &&
+      partId !== 'dressWhite' &&
+      currentParts.legs === 'dressLegs'
+    ) {
+      next.legs = 'standWhite';
+    }
+    onUpdateParts(next);
+  };
+
+  const toggleFavorite = (e: React.MouseEvent, tab: CharacterPartTab, id: string) => {
+    e.stopPropagation();
+    const key = `${tab}:${id}`;
+    setFavorites((prev) => {
+      const next = prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key];
+      try {
+        localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+      } catch {
+        // ignore quota errors
+      }
+      return next;
+    });
+  };
+
+  return (
+    <div className="relative bg-white border-t border-black/[0.08] shadow-[0_-14px_36px_rgba(0,0,0,0.12)] rounded-t-3xl shrink-0 z-40">
+      {/* Dark StoryTribe-style radio filter popover */}
+      {filterMenuOpen && (
+        <>
+          <div
+            className="fixed inset-0 z-40"
+            onClick={() => setFilterMenuOpen(false)}
+          />
+          <div className="absolute left-4 right-4 bottom-full mb-2 max-w-sm mx-auto bg-[#23252A] text-white rounded-2xl shadow-2xl overflow-hidden z-50 border border-white/10">
+            {tabConfig.filters.map((f, idx) => {
+              const selected = activeFilter === f.id;
+              return (
+                <button
+                  key={f.id}
+                  onClick={() => {
+                    setFilterByTab((prev) => ({ ...prev, [activeTab]: f.id }));
+                    setFilterMenuOpen(false);
+                  }}
+                  className={`w-full flex items-center justify-between px-4 py-3 text-sm font-medium transition-colors ${
+                    idx > 0 ? 'border-t border-white/10' : ''
+                  } ${selected ? 'bg-white/10 text-white' : 'text-neutral-200 hover:bg-white/5'}`}
+                >
+                  <span>{f.label}</span>
+                  <span
+                    className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                      selected ? 'border-sky-400' : 'border-neutral-400'
+                    }`}
+                  >
+                    {selected && <span className="w-2.5 h-2.5 rounded-full bg-sky-400" />}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      {/* Drag handle */}
+      <div className="w-10 h-1 rounded-full bg-black/15 mx-auto mt-2 mb-1.5" />
+
+      {/* Category title + Style filter dropdown + Search + Close */}
+      <div className="flex items-center justify-between gap-2 px-3.5 pb-2">
+        <span className="text-sm font-bold text-[#14171A] truncate">
+          {tabConfig.label}
+        </span>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            onClick={() => setFilterMenuOpen((v) => !v)}
+            className="inline-flex items-center gap-1.5 px-3 h-8 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-xs font-medium text-neutral-800 border border-black/[0.07] whitespace-nowrap"
+          >
+            {activeFilterLabel}
+            {filterMenuOpen ? (
+              <ChevronUp className="w-3.5 h-3.5" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5" />
+            )}
+          </button>
+
+          <button
+            onClick={() => {
+              setSearchOpen((v) => !v);
+              setSearchQuery('');
+            }}
+            className={`w-8 h-8 flex items-center justify-center rounded-full transition-colors ${
+              searchOpen ? 'bg-violet-100 text-violet-700' : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
+            }`}
+            title="Tìm kiếm"
+          >
+            <Search className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            onClick={onClose}
+            className="w-8 h-8 flex items-center justify-center rounded-full bg-neutral-100 text-neutral-700 hover:bg-neutral-200"
+            title="Thu gọn"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Inline search input when toggled */}
+      {searchOpen && (
+        <div className="px-3.5 pb-2">
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={`Tìm ${tabConfig.label.toLowerCase()}...`}
+            className="w-full px-3 py-1.5 text-xs bg-neutral-100 rounded-xl outline-none focus:ring-2 focus:ring-violet-500/35"
+          />
+        </div>
+      )}
+
+      {/* Horizontal Scrollable Vector Part Picker */}
+      <div className="flex items-center gap-2.5 px-3.5 pb-3 overflow-x-auto studio-scroll snap-x">
+        {allowNone && !searchQuery.trim() && (
+          <button
+            onClick={() => handleSelectPart('none')}
+            className={`w-[72px] h-[72px] rounded-2xl shrink-0 snap-start flex items-center justify-center text-xs font-medium border transition-all ${
+              activePartId === 'none'
+                ? 'bg-sky-100 border-sky-400 text-sky-900 font-semibold'
+                : 'bg-neutral-100 border-black/[0.06] text-neutral-500 hover:bg-neutral-200/70'
+            }`}
+          >
+            Không có
+          </button>
+        )}
+
+        {visibleItems.map((item) => {
+          const isSelected = activePartId === item.id;
+          const isFav = favorites.includes(`${activeTab}:${item.id}`);
+          return (
+            <button
+              key={item.id}
+              onClick={() => handleSelectPart(item.id)}
+              title={item.label}
+              className={`relative w-[76px] h-[76px] rounded-2xl shrink-0 snap-start p-1.5 flex items-center justify-center border transition-all active:scale-95 ${
+                isSelected
+                  ? 'bg-[#BBD2E1]/65 border-[#2196F3] ring-1 ring-[#2196F3]/40'
+                  : 'bg-neutral-50 border-black/[0.07] hover:bg-neutral-100'
+              }`}
+            >
+              <PartThumbnail tab={activeTab} partId={item.id} className="w-full h-full" />
+              <span
+                onClick={(e) => toggleFavorite(e, activeTab, item.id)}
+                className="absolute top-1 right-1 w-5 h-5 rounded-full bg-white/90 border border-black/10 flex items-center justify-center"
+              >
+                <Heart
+                  className={`w-2.5 h-2.5 ${
+                    isFav ? 'fill-rose-500 text-rose-500' : 'text-neutral-500'
+                  }`}
+                />
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Bottom 8-Icon StoryTribe Category Bar */}
+      <div className="border-t border-black/[0.07] px-1.5 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-0.5 overflow-x-auto studio-scroll">
+        {CHARACTER_PART_TABS.map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => {
+                setActiveTab(tab.id);
+                setFilterMenuOpen(false);
+                setSearchQuery('');
+              }}
+              title={tab.label}
+              className={`flex flex-col items-center justify-center min-w-[44px] flex-1 py-1.5 rounded-xl transition-colors ${
+                isActive ? 'bg-violet-50' : 'hover:bg-neutral-100'
+              }`}
+            >
+              <TabIcon tab={tab.id} active={isActive} />
+              <span
+                className={`text-[9px] mt-0.5 leading-none whitespace-nowrap ${
+                  isActive ? 'text-violet-700 font-semibold' : 'text-neutral-500'
+                }`}
+              >
+                {tab.id === 'facialHair'
+                  ? 'Râu'
+                  : tab.id === 'wrinkles'
+                    ? 'Nhăn'
+                    : tab.id === 'glasses'
+                      ? 'Kính'
+                      : tab.id === 'arms'
+                        ? 'Tay'
+                        : tab.id === 'legs'
+                          ? 'Chân'
+                          : tab.id === 'top'
+                            ? 'Áo'
+                            : tab.id === 'face'
+                              ? 'Mặt'
+                              : 'Tóc'}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};

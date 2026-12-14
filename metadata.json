@@ -1,0 +1,6 @@
+{
+  "name": "InkBoard - Trình biên tập phân cảnh vector",
+  "description": "Trình biên tập storyboard và phân cảnh bằng hình ảnh vector phong cách mực vẽ tay, hỗ trợ xoay thân, xoay đầu nhân vật, biểu cảm, kịch bản, Story Bible và xem trước animatic.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
