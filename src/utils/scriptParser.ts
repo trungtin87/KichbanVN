@@ -8,7 +8,7 @@ export interface ParsedScript {
 }
 
 const SCENE_HEADING_RE =
-  /^(INT\.|EXT\.|INT\/EXT\.|NỘI\.|NGOẠI\.|NỘI\/NGOẠI\.|SCENE\s+\d+|PHÂN\s+CẢNH\s+\d+|CẢNH\s+\d+)/i;
+  /^(INT\.|EXT\.|INT\/EXT\.|NỘI\.|NGOẠI\.|NỘI\/NGOẠI\.|NỘI\s+CẢNH\.|NGOẠI\s+CẢNH\.|TRONG\s+NHÀ\.|NGOÀI\s+TRỜI\.|TRONG\/NGOÀI\s+NHÀ\.|SCENE\s+\d+|PHÂN\s+CẢNH\s+\d+|CẢNH\s+\d+)/i;
 
 const DIALOGUE_RE = /^([A-ZÀ-Ỹ0-9\s]{2,26}):\s*(.+)$/;
 
@@ -153,7 +153,7 @@ function makeShot(sceneId: string, scriptLines: ShotScriptLine[]): Shot {
     updatedAt: Date.now(),
     properties: {
       duration: 3,
-      shotSize: 'Trung cảnh (MS)',
+      shotSize: 'Trung cảnh (từ thắt lưng trở lên)',
       cameraAngle: 'Ngang tầm mắt',
     },
     scriptLines,

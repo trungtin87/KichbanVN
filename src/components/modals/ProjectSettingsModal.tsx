@@ -46,39 +46,46 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 bg-[#1B1814]/50 flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
+        className="w-full sm:max-w-lg bg-white border-[1.5px] border-[#1B1814] shadow-[6px_6px_0_#1B1814] overflow-hidden max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-black/[0.06]">
-          <h2 className="text-base font-bold text-[#14171A]">Cài đặt dự án</h2>
-          <button onClick={onClose} className="p-1.5 rounded-full hover:bg-neutral-100">
-            <X className="w-4 h-4 text-neutral-600" />
+        <div className="flex items-center justify-between px-5 py-4 border-b-[1.5px] border-[#1B1814] bg-[#F2EFE9]">
+          <h2 className="font-serif text-xl font-semibold text-[#1B1814]">Cài đặt dự án</h2>
+          <button
+            onClick={onClose}
+            className="w-8 h-8 border border-[#1B1814] bg-white hover:bg-[#1B1814] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="p-5 overflow-y-auto studio-scroll space-y-5">
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-[#14171A]">Tên dự án</label>
+            <label className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#1B1814]">
+              Tên dự án
+            </label>
             <input
               type="text"
               maxLength={80}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm border border-black/15 rounded-xl outline-none focus:border-violet-500"
+              className="w-full px-3.5 py-2.5 text-sm border-[1.5px] border-[#1B1814] outline-none focus:border-[#B23A22]"
             />
-            <div className="text-[11px] text-neutral-500">Tối đa 80 ký tự</div>
+            <div className="font-mono text-[10px] text-[#1B1814]/55">Tối đa 80 ký tự</div>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-[#14171A]">Kích thước khung vẽ (Canvas)</label>
+            <label className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#1B1814]">
+              Kích thước khung hình
+            </label>
             <select
               value={dimensions}
               onChange={(e) => setDimensions(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm border border-black/15 rounded-xl bg-white outline-none focus:border-violet-500"
+              className="w-full px-3.5 py-2.5 text-sm border-[1.5px] border-[#1B1814] bg-white outline-none focus:border-[#B23A22]"
             >
               {CANVAS_PRESETS.filter(
                 (p, i, arr) =>
@@ -92,25 +99,29 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-[#14171A]">Thông tin dự án</label>
+            <label className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#1B1814]">
+              Thông tin dự án
+            </label>
             <textarea
               rows={3}
               value={info}
               onChange={(e) => setInfo(e.target.value)}
               placeholder="Thời lượng, tông màu, diễn viên hoặc ghi chú chung..."
-              className="w-full px-3.5 py-2.5 text-sm border border-black/15 rounded-xl outline-none focus:border-violet-500 resize-none"
+              className="w-full px-3.5 py-2.5 text-sm border-[1.5px] border-[#1B1814] outline-none focus:border-[#B23A22] resize-none"
             />
           </div>
 
-          <div className="space-y-2 pt-2 border-t border-black/[0.06]">
-            <div className="text-xs font-bold text-[#14171A]">Chi tiết kịch bản</div>
-            <p className="text-[11px] text-neutral-500">
-              Hiển thị trên trang bìa khi xuất PDF hoặc kịch bản.
+          <div className="space-y-2 pt-3 border-t border-dashed border-[#1B1814]/25">
+            <div className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#1B1814]">
+              Chi tiết kịch bản
+            </div>
+            <p className="text-[11px] text-[#1B1814]/60">
+              Hiển thị trên trang bìa khi in tài liệu hoặc xuất kịch bản.
             </p>
             {!showDetails ? (
               <button
                 onClick={() => setShowDetails(true)}
-                className="text-xs font-semibold text-violet-700 hover:underline"
+                className="font-mono text-xs font-bold uppercase tracking-[0.05em] text-[#B23A22] hover:underline cursor-pointer"
               >
                 + Thêm chi tiết tác giả & phiên bản
               </button>
@@ -121,33 +132,35 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
                   value={authors}
                   onChange={(e) => setAuthors(e.target.value)}
                   placeholder="Tác giả"
-                  className="px-3 py-2 text-sm border border-black/15 rounded-lg outline-none"
+                  className="px-3 py-2 text-sm border border-[#1B1814] outline-none focus:border-[#B23A22]"
                 />
                 <input
                   type="text"
                   value={version}
                   onChange={(e) => setVersion(e.target.value)}
-                  placeholder="Phiên bản (vd: 1.0)"
-                  className="px-3 py-2 text-sm border border-black/15 rounded-lg outline-none"
+                  placeholder="Phiên bản (ví dụ: 1.0)"
+                  className="px-3 py-2 text-sm border border-[#1B1814] outline-none focus:border-[#B23A22]"
                 />
                 <input
                   type="date"
                   value={draftDate}
                   onChange={(e) => setDraftDate(e.target.value)}
-                  className="px-3 py-2 text-sm border border-black/15 rounded-lg outline-none sm:col-span-2"
+                  className="px-3 py-2 text-sm border border-[#1B1814] outline-none focus:border-[#B23A22] sm:col-span-2"
                 />
               </div>
             )}
           </div>
 
-          <div className="space-y-1.5 pt-2 border-t border-black/[0.06]">
-            <label className="text-xs font-bold text-[#14171A]">Đánh số phân cảnh</label>
+          <div className="space-y-1.5 pt-3 border-t border-dashed border-[#1B1814]/25">
+            <label className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#1B1814]">
+              Đánh số phân cảnh
+            </label>
             <select
               value={sceneNumbering}
               onChange={(e) =>
                 setSceneNumbering(e.target.value as 'automatic' | 'manual')
               }
-              className="w-full px-3.5 py-2.5 text-sm border border-black/15 rounded-xl bg-white outline-none focus:border-violet-500"
+              className="w-full px-3.5 py-2.5 text-sm border-[1.5px] border-[#1B1814] bg-white outline-none focus:border-[#B23A22]"
             >
               <option value="automatic">Tự động (1, 2, 3...)</option>
               <option value="manual">Thủ công (giữ nguyên số cố định)</option>
@@ -155,16 +168,16 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
           </div>
         </div>
 
-        <div className="px-5 py-3.5 border-t border-black/[0.06] flex items-center justify-end gap-2 bg-neutral-50/70">
+        <div className="px-5 py-3.5 border-t-[1.5px] border-[#1B1814] flex items-center justify-end gap-2 bg-[#F2EFE9]">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-xs font-medium text-neutral-600 hover:bg-neutral-200 rounded-xl"
+            className="btn-ink-outline px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.06em] cursor-pointer"
           >
             Hủy
           </button>
           <button
             onClick={handleSave}
-            className="px-5 py-2 text-xs font-semibold bg-[#14171A] text-white hover:bg-neutral-800 rounded-xl"
+            className="btn-ink-solid px-5 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.06em] cursor-pointer"
           >
             Lưu thay đổi
           </button>

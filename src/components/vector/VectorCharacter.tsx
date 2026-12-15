@@ -34,9 +34,18 @@ export interface CharacterMeta {
 
 export const CHARACTER_CATALOG: CharacterMeta[] = [
   {
+    id: 'trixcy',
+    name: 'Trixcy',
+    role: 'Áo khoác · Đa góc 8 lớp',
+    defaultShirt: '#14171A',
+    defaultPose: 'wave',
+    heightRatio: 0.96,
+    aspect: 0.39,
+  },
+  {
     id: 'jim',
     name: 'Jim',
-    role: 'Vest đen · Công sở',
+    role: 'Âu phục đen · Công sở',
     defaultShirt: '#14171A',
     defaultPose: 'walk',
     heightRatio: 1,
@@ -45,7 +54,7 @@ export const CHARACTER_CATALOG: CharacterMeta[] = [
   {
     id: 'alex',
     name: 'Alex',
-    role: 'Gile · Kính cận',
+    role: 'Áo gi-lê · Kính cận',
     defaultShirt: '#14171A',
     defaultPose: 'phone',
     heightRatio: 0.99,
@@ -72,7 +81,7 @@ export const CHARACTER_CATALOG: CharacterMeta[] = [
   {
     id: 'mina',
     name: 'Mina',
-    role: 'Tóc bob · Áo cổ lọ',
+    role: 'Tóc ngắn ngang cằm · Áo cổ lọ',
     defaultShirt: '#14171A',
     defaultPose: 'think',
     heightRatio: 0.92,
@@ -121,6 +130,10 @@ export function getCharacterBounds(
       break;
     case 'wave':
       left = Math.min(left, 6);
+      right = Math.max(right, 212);
+      break;
+    case 'peace':
+      left = Math.min(left, 0);
       right = Math.max(right, 212);
       break;
     case 'explain':

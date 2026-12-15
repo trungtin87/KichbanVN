@@ -1,12 +1,27 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --color-ink: #14171a;
-  --color-studio: #f5f6f8;
-  --color-selection: #2196f3;
-  --color-accent: #7c3aed;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: "Newsreader", Georgia, serif;
+  --font-mono: "Space Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-paper: #f7f5f0;
+  --color-paper-soft: #f2efe9;
+  --color-surface: #ffffff;
+  --color-ink: #1b1814;
+  --color-studio: #f7f5f0;
+  --color-selection: #b23a22;
+  --color-accent: #b23a22;
+}
+
+:root {
+  --bg: #f7f5f0;
+  --surface: #ffffff;
+  --surface-soft: #f2efe9;
+  --ink: #1b1814;
+  --accent: #b23a22;
+  --ink-faint: rgba(27, 24, 20, 0.12);
+  --ink-subtle: rgba(27, 24, 20, 0.62);
+  --line: rgba(27, 24, 20, 0.16);
 }
 
 @layer base {
@@ -18,10 +33,64 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: #f5f6f8;
-    color: #14171a;
+    background-color: var(--bg);
+    color: var(--ink);
     overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
   }
+
+  ::selection {
+    background: var(--accent);
+    color: #ffffff;
+  }
+}
+
+/* Architectural ledger lines grid pattern */
+.ledger-grid {
+  background-color: #f7f5f0;
+  background-image:
+    linear-gradient(to right, rgba(27, 24, 20, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(27, 24, 20, 0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Brutalist hard-shadow button helpers */
+.btn-ink-outline {
+  border: 1.5px solid #1b1814;
+  background-color: #ffffff;
+  color: #1b1814;
+  box-shadow: 3px 3px 0 #1b1814;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms ease;
+}
+
+.btn-ink-outline:hover:not(:disabled) {
+  background-color: #f2efe9;
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #1b1814;
+}
+
+.btn-ink-outline:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 #1b1814;
+}
+
+.btn-ink-solid {
+  border: 1.5px solid #1b1814;
+  background-color: #1b1814;
+  color: #ffffff;
+  box-shadow: 3px 3px 0 #b23a22;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms ease;
+}
+
+.btn-ink-solid:hover:not(:disabled) {
+  background-color: #2b2620;
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #b23a22;
+}
+
+.btn-ink-solid:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 #b23a22;
 }
 
 /* Custom subtle scrollbars for studio panels */
@@ -35,20 +104,29 @@
 }
 
 .studio-scroll::-webkit-scrollbar-thumb {
-  background: rgba(20, 23, 26, 0.14);
-  border-radius: 9999px;
+  background: rgba(27, 24, 20, 0.2);
+  border-radius: 0;
 }
 
 .studio-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(20, 23, 26, 0.28);
+  background: rgba(27, 24, 20, 0.38);
 }
 
 /* Artboard grid overlay */
 .artboard-grid {
   background-image:
-    linear-gradient(to right, rgba(33, 150, 243, 0.14) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(33, 150, 243, 0.14) 1px, transparent 1px);
+    linear-gradient(to right, rgba(178, 58, 34, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(178, 58, 34, 0.16) 1px, transparent 1px);
   background-size: 33.333% 33.333%;
+}
+
+/* Authentic Final Draft screenplay font stack */
+.font-screenplay {
+  font-family: "Courier Prime", "Courier New", Courier, "Space Mono", monospace;
+}
+
+.screenplay-print-only {
+  display: none;
 }
 
 @media print {
@@ -58,7 +136,32 @@
   .print-only {
     display: block !important;
   }
-  body {
+  .screenplay-print-only {
+    display: block !important;
+    page: screenplay;
+  }
+  html,
+  body,
+  #root,
+  main,
+  .print-root {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    display: block !important;
     background: #ffffff !important;
+    background-image: none !important;
+  }
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+  @page screenplay {
+    size: letter portrait;
+    margin: 0.9in 0.9in 0.9in 1.35in;
+  }
+  .screenplay-page-break {
+    page-break-before: always;
+    break-before: page;
   }
 }

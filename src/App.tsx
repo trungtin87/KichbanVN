@@ -7,10 +7,13 @@ import {
   Copy,
   Download,
   FileCode2,
+  FileDown,
+  FileText,
   Home,
   Image as ImageIcon,
   LayoutGrid,
   MoreVertical,
+  Package,
   Printer,
   ScrollText,
   Settings,
@@ -29,10 +32,13 @@ import { createBlankProject, createId, createSeedProject } from './data/presets'
 import { parseScriptText } from './utils/scriptParser';
 import { exportProjectJson } from './utils/export';
 import { exportProjectToVectorSvg } from './utils/vectorExport';
+import { exportStoryboardProPackage } from './utils/storyboardProExport';
+import { buildScreenplayFromProject, exportFinalDraftFdxFile } from './utils/finalDraft';
 import { CreateHomeView } from './components/views/CreateHomeView';
 import { StoryboardView } from './components/views/StoryboardView';
 import { CanvasEditor } from './components/canvas/CanvasEditor';
 import { ScriptView } from './components/views/ScriptView';
+import { ScreenplayView } from './components/views/ScreenplayView';
 import { StoryBibleView } from './components/views/StoryBibleView';
 import { VideoView } from './components/views/VideoView';
 import { ImportScriptModal } from './components/modals/ImportScriptModal';
@@ -41,11 +47,12 @@ import { ProjectSettingsModal } from './components/modals/ProjectSettingsModal';
 const STORAGE_KEY = 'inkboard_projects_v4';
 
 const VIEW_META: { id: EditorView; label: string; icon: React.ReactNode }[] = [
-  { id: 'bible', label: 'Story Bible', icon: <BookOpen className="w-4 h-4" /> },
-  { id: 'script', label: 'Script', icon: <ScrollText className="w-4 h-4" /> },
-  { id: 'storyboard', label: 'Storyboard', icon: <LayoutGrid className="w-4 h-4" /> },
-  { id: 'canvas', label: 'Canvas', icon: <ImageIcon className="w-4 h-4" /> },
-  { id: 'video', label: 'Video', icon: <Clapperboard className="w-4 h-4" /> },
+  { id: 'bible', label: 'Hồ sơ câu chuyện', icon: <BookOpen className="w-4 h-4" /> },
+  { id: 'screenplay', label: 'Viết kịch bản', icon: <FileText className="w-4 h-4" /> },
+  { id: 'script', label: 'Kịch bản theo cảnh', icon: <ScrollText className="w-4 h-4" /> },
+  { id: 'storyboard', label: 'Bảng phân cảnh', icon: <LayoutGrid className="w-4 h-4" /> },
+  { id: 'canvas', label: 'Bàn dựng khung hình', icon: <ImageIcon className="w-4 h-4" /> },
+  { id: 'video', label: 'Xem trước & Xuất phim', icon: <Clapperboard className="w-4 h-4" /> },
 ];
 
 function loadInitialProjects(): Project[] {
@@ -74,6 +81,7 @@ export default function App() {
   const [showRightMenu, setShowRightMenu] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
+  const [exportProgress, setExportProgress] = useState<string | null>(null);
   const importJsonRef = useRef<HTMLInputElement>(null);
 
   // History stack for Undo/Redo within the active project
@@ -365,7 +373,7 @@ export default function App() {
   }
 
   return (
-    <div className="h-[100dvh] w-screen flex flex-col bg-[#F5F6F8] overflow-hidden overscroll-none">
+    <div className="print-root h-[100dvh] w-screen flex flex-col bg-[#F7F5F0] text-[#1B1814] overflow-hidden overscroll-none">
       <input
         ref={importJsonRef}
         type="file"
@@ -374,82 +382,83 @@ export default function App() {
         onChange={handleImportJsonFile}
       />
 
-      {/* TOP STUDIO HEADER (matching screenshots 1, 2, 3, 4, 6, 9!) */}
-      <header className="no-print relative z-40 h-14 px-3 sm:px-4 bg-white border-b border-black/[0.08] flex items-center justify-between gap-2 shrink-0">
-        {/* Left: Home icon */}
-        <button
-          onClick={() => {
-            setShowViewMenu(false);
-            setShowRightMenu(false);
-            setRoute('home');
-          }}
-          className="p-2 rounded-xl text-[#14171A] hover:bg-neutral-100 transition-colors shrink-0"
-          title="Về trang tạo dự án"
-        >
-          <Home className="w-5 h-5" />
-        </button>
-
-        {/* Center: StoryTribe-style Mode Switcher Dropdown */}
-        <div className="relative">
+      {/* TOP STUDIO HEADER (Variation 1 architectural ledger style) */}
+      <header className="no-print relative z-40 h-16 px-4 sm:px-10 bg-white border-b-[1.5px] border-[#1B1814] flex items-center justify-between gap-4 shrink-0">
+        {/* Left: Home button + Mode switcher */}
+        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
           <button
             onClick={() => {
-              setShowViewMenu((v) => !v);
+              setShowViewMenu(false);
               setShowRightMenu(false);
+              setRoute('home');
             }}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-xl bg-white border border-black/[0.12] hover:bg-neutral-50 shadow-[0_1px_2px_rgba(0,0,0,0.03)] text-sm font-semibold text-[#14171A] transition-colors whitespace-nowrap"
+            className="w-[38px] h-[38px] border border-[#1B1814] rounded-[2px] bg-transparent text-[#1B1814] hover:bg-[#F2EFE9] inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            title="Về trang tạo dự án"
           >
-            {currentViewMeta.icon}
-            <span>{currentViewMeta.label}</span>
-            {showViewMenu ? (
-              <ChevronUp className="w-4 h-4 text-neutral-500" />
-            ) : (
-              <ChevronDown className="w-4 h-4 text-neutral-500" />
-            )}
+            <Home className="w-[18px] h-[18px]" />
           </button>
 
-          {showViewMenu && (
-            <>
-              <div
-                className="fixed inset-0 z-40"
-                onClick={() => setShowViewMenu(false)}
-              />
-              <div className="absolute left-1/2 -translate-x-1/2 top-12 w-56 bg-white rounded-2xl border border-black/[0.08] shadow-[0_12px_36px_rgba(0,0,0,0.12)] py-2 z-50">
-                {VIEW_META.map((item) => {
-                  const active = item.id === view;
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => {
-                        setView(item.id);
-                        setShowViewMenu(false);
-                      }}
-                      className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm transition-colors text-left ${
-                        active
-                          ? 'bg-neutral-100 font-semibold text-[#14171A]'
-                          : 'text-neutral-700 hover:bg-neutral-50'
-                      }`}
-                    >
-                      <span className={active ? 'text-[#14171A]' : 'text-neutral-500'}>
-                        {item.icon}
-                      </span>
-                      {item.label}
-                    </button>
-                  );
-                })}
-                <div className="my-1.5 h-px bg-black/[0.06]" />
-                <button
-                  onClick={() => {
-                    setShowViewMenu(false);
-                    setShowSettingsModal(true);
-                  }}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-neutral-700 hover:bg-neutral-50 transition-colors text-left"
-                >
-                  <Settings className="w-4 h-4 text-neutral-500" />
-                  Cài đặt dự án
-                </button>
-              </div>
-            </>
-          )}
+          <div className="relative">
+            <button
+              onClick={() => {
+                setShowViewMenu((v) => !v);
+                setShowRightMenu(false);
+              }}
+              className="inline-flex items-center gap-2.5 px-4 py-1.5 bg-white border-[1.5px] border-[#1B1814] shadow-[2px_2px_0_#1B1814] hover:bg-[#F2EFE9] font-mono text-xs font-bold tracking-[0.08em] uppercase text-[#1B1814] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {currentViewMeta.icon}
+              <span>{currentViewMeta.label}</span>
+              {showViewMenu ? (
+                <ChevronUp className="w-3.5 h-3.5 text-[#1B1814]" />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5 text-[#1B1814]" />
+              )}
+            </button>
+
+            {showViewMenu && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setShowViewMenu(false)}
+                />
+                <div className="absolute left-0 top-12 w-60 bg-white border-[1.5px] border-[#1B1814] shadow-[4px_4px_0_#1B1814] py-1.5 z-50">
+                  {VIEW_META.map((item) => {
+                    const active = item.id === view;
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => {
+                          setView(item.id);
+                          setShowViewMenu(false);
+                        }}
+                        className={`w-full flex items-center gap-3 px-4 py-2.5 font-mono text-xs tracking-[0.06em] uppercase transition-colors text-left cursor-pointer ${
+                          active
+                            ? 'bg-[#1B1814] text-white font-bold'
+                            : 'text-[#1B1814] hover:bg-[#F2EFE9]'
+                        }`}
+                      >
+                        <span className={active ? 'text-[#FFFFFF]' : 'text-[#1B1814]/70'}>
+                          {item.icon}
+                        </span>
+                        {item.label}
+                      </button>
+                    );
+                  })}
+                  <div className="my-1.5 h-px bg-[#1B1814]/15" />
+                  <button
+                    onClick={() => {
+                      setShowViewMenu(false);
+                      setShowSettingsModal(true);
+                    }}
+                    className="w-full flex items-center gap-3 px-4 py-2.5 font-mono text-xs tracking-[0.06em] uppercase text-[#1B1814] hover:bg-[#F2EFE9] transition-colors text-left cursor-pointer"
+                  >
+                    <Settings className="w-4 h-4 text-[#1B1814]/70" />
+                    Cài đặt dự án
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Right: Overflow menu */}
@@ -459,10 +468,10 @@ export default function App() {
               setShowRightMenu((v) => !v);
               setShowViewMenu(false);
             }}
-            className="p-2 rounded-xl text-[#14171A] hover:bg-neutral-100 transition-colors"
+            className="w-[38px] h-[38px] border border-[#1B1814] rounded-[2px] bg-transparent text-[#1B1814] hover:bg-[#F2EFE9] inline-flex items-center justify-center transition-colors cursor-pointer"
             title="Tùy chọn dự án"
           >
-            <MoreVertical className="w-5 h-5" />
+            <MoreVertical className="w-[18px] h-[18px]" />
           </button>
 
           {showRightMenu && (
@@ -471,55 +480,89 @@ export default function App() {
                 className="fixed inset-0 z-40"
                 onClick={() => setShowRightMenu(false)}
               />
-              <div className="absolute right-0 top-12 w-52 bg-white rounded-2xl border border-black/[0.08] shadow-[0_12px_36px_rgba(0,0,0,0.12)] py-2 z-50 text-sm">
+              <div className="absolute right-0 top-12 w-60 bg-white border-[1.5px] border-[#1B1814] shadow-[4px_4px_0_#1B1814] py-1.5 z-50 text-xs">
                 <button
                   onClick={() => {
                     setShowRightMenu(false);
                     setShowSettingsModal(true);
                   }}
-                  className="w-full flex items-center gap-2.5 px-4 py-2 hover:bg-neutral-50 text-left text-neutral-800"
+                  className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#F2EFE9] text-left text-[#1B1814] font-medium cursor-pointer"
                 >
-                  <Settings className="w-4 h-4 text-neutral-500" />
+                  <Settings className="w-4 h-4 text-[#1B1814]/65" />
                   Cài đặt dự án
+                </button>
+                <button
+                  onClick={async () => {
+                    setShowRightMenu(false);
+                    if (exportProgress) return;
+                    setExportProgress('Đang chuẩn bị gói Storyboard Pro...');
+                    try {
+                      await exportStoryboardProPackage(activeProject, (cur, total, label) => {
+                        setExportProgress(`${label} (${cur}/${total})`);
+                      });
+                    } finally {
+                      setExportProgress(null);
+                    }
+                  }}
+                  disabled={Boolean(exportProgress)}
+                  className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#F2EFE9] text-left text-[#B23A22] font-bold disabled:opacity-50 cursor-pointer"
+                >
+                  <Package className="w-4 h-4 text-[#B23A22]" />
+                  Xuất gói Storyboard Pro (.zip)
+                </button>
+                <button
+                  onClick={() => {
+                    setShowRightMenu(false);
+                    const blocks =
+                      activeProject.screenplay && activeProject.screenplay.length > 0
+                        ? activeProject.screenplay
+                        : buildScreenplayFromProject(activeProject);
+                    exportFinalDraftFdxFile(activeProject, blocks);
+                  }}
+                  className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#F2EFE9] text-left text-[#1B1814] font-semibold cursor-pointer"
+                >
+                  <FileDown className="w-4 h-4 text-[#B23A22]" />
+                  Xuất tệp kịch bản (.fdx)
                 </button>
                 <button
                   onClick={() => {
                     setShowRightMenu(false);
                     exportProjectToVectorSvg(activeProject);
                   }}
-                  className="w-full flex items-center gap-2.5 px-4 py-2 hover:bg-violet-50 text-left text-violet-800 font-medium"
+                  className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#F2EFE9] text-left text-[#1B1814] font-semibold cursor-pointer"
                 >
-                  <FileCode2 className="w-4 h-4 text-violet-600" />
-                  Xuất AI / Inkscape (.svg)
+                  <FileCode2 className="w-4 h-4 text-[#1B1814]/75" />
+                  Xuất hình vẽ nét vector (.svg)
                 </button>
+                <div className="my-1 h-px bg-[#1B1814]/15" />
                 <button
                   onClick={() => {
                     setShowRightMenu(false);
                     exportProjectJson(activeProject);
                   }}
-                  className="w-full flex items-center gap-2.5 px-4 py-2 hover:bg-neutral-50 text-left text-neutral-800"
+                  className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#F2EFE9] text-left text-[#1B1814] cursor-pointer"
                 >
-                  <Download className="w-4 h-4 text-neutral-500" />
-                  Sao lưu JSON
+                  <Download className="w-4 h-4 text-[#1B1814]/65" />
+                  Sao lưu dự án (.json)
                 </button>
                 <button
                   onClick={() => {
                     setShowRightMenu(false);
                     importJsonRef.current?.click();
                   }}
-                  className="w-full flex items-center gap-2.5 px-4 py-2 hover:bg-neutral-50 text-left text-neutral-800"
+                  className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#F2EFE9] text-left text-[#1B1814] cursor-pointer"
                 >
-                  <Upload className="w-4 h-4 text-neutral-500" />
-                  Mở tệp JSON
+                  <Upload className="w-4 h-4 text-[#1B1814]/65" />
+                  Mở bản sao lưu (.json)
                 </button>
                 <button
                   onClick={() => {
                     setShowRightMenu(false);
                     handleDuplicateProject(activeProject.id);
                   }}
-                  className="w-full flex items-center gap-2.5 px-4 py-2 hover:bg-neutral-50 text-left text-neutral-800"
+                  className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#F2EFE9] text-left text-[#1B1814] cursor-pointer"
                 >
-                  <Copy className="w-4 h-4 text-neutral-500" />
+                  <Copy className="w-4 h-4 text-[#1B1814]/65" />
                   Nhân bản dự án
                 </button>
                 <button
@@ -528,9 +571,9 @@ export default function App() {
                     setView('video');
                     setTimeout(() => window.print(), 150);
                   }}
-                  className="w-full flex items-center gap-2.5 px-4 py-2 hover:bg-neutral-50 text-left text-neutral-800"
+                  className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#F2EFE9] text-left text-[#1B1814] cursor-pointer"
                 >
-                  <Printer className="w-4 h-4 text-neutral-500" />
+                  <Printer className="w-4 h-4 text-[#1B1814]/65" />
                   In bảng phân cảnh
                 </button>
               </div>
@@ -609,6 +652,34 @@ export default function App() {
           />
         )}
 
+        {view === 'screenplay' && (
+          <ScreenplayView
+            project={activeProject}
+            onUpdateProject={updateActiveProject}
+            onSyncToStoryboard={(data, mode) => {
+              updateActiveProject(
+                (proj) =>
+                  mode === 'append'
+                    ? {
+                        ...proj,
+                        scenes: [...proj.scenes, ...data.scenes],
+                        shots: [...proj.shots, ...data.shots],
+                      }
+                    : {
+                        ...proj,
+                        scenes: data.scenes,
+                        shots: data.shots,
+                      },
+                true
+              );
+              if (data.shots[0]?.id) {
+                setActiveShotId(data.shots[0].id);
+              }
+              setView('storyboard');
+            }}
+          />
+        )}
+
         {view === 'script' && (
           <ScriptView
             project={activeProject}
@@ -659,6 +730,17 @@ export default function App() {
           />
         )}
       </main>
+
+      {view !== 'canvas' && view !== 'screenplay' && (
+        <footer className="no-print h-[36px] bg-[#1B1814] text-white flex items-center justify-between px-4 sm:px-10 font-mono text-[10px] tracking-[0.12em] uppercase shrink-0 gap-4">
+          <span className="truncate">
+            InkBoard — {activeProject.title || 'Chưa có tiêu đề'}
+          </span>
+          <span className="whitespace-nowrap shrink-0 tabular-nums text-white/85">
+            {activeProject.scenes.length} phân cảnh · {activeProject.shots.length} cảnh quay · {activeProject.canvasWidth}×{activeProject.canvasHeight}
+          </span>
+        </footer>
+      )}
 
       {/* Modals */}
       {showSettingsModal && (
@@ -717,6 +799,12 @@ export default function App() {
           onClose={() => setShowImportModal(false)}
           onImport={handleImportIntoProject}
         />
+      )}
+
+      {exportProgress && (
+        <div className="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 bg-[#1B1814] text-white border-[1.5px] border-[#1B1814] shadow-[3px_3px_0_#B23A22] font-mono text-xs font-bold whitespace-nowrap">
+          {exportProgress}
+        </div>
       )}
     </div>
   );

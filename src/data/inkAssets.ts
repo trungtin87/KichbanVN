@@ -54,7 +54,7 @@ export const INK_CHARACTER_CATALOG: InkCharacterAsset[] = [
     id: 'ink-alex',
     rigId: 'alex',
     name: 'Alex',
-    role: 'Creator · Cầm ĐT',
+    role: 'Người sáng tạo · Cầm điện thoại',
     src: charAlexInk,
     aspect: 369 / 1168,
     heightRatio: 0.98,

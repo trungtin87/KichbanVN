@@ -35,7 +35,7 @@ interface CharacterBuilderSheetProps {
 
 /** Crisp inline ink SVG icons mirroring the 8-tab StoryTribe character builder */
 const TabIcon: React.FC<{ tab: CharacterPartTab; active: boolean }> = ({ tab, active }) => {
-  const c = active ? '#6D28D9' : '#14171A';
+  const c = active ? '#B23A22' : '#1B1814';
   switch (tab) {
     case 'hair':
       return (
@@ -191,15 +191,15 @@ export const CharacterBuilderSheet: React.FC<CharacterBuilderSheetProps> = ({
   };
 
   return (
-    <div className="relative bg-white border-t border-black/[0.08] shadow-[0_-14px_36px_rgba(0,0,0,0.12)] rounded-t-3xl shrink-0 z-40">
-      {/* Dark StoryTribe-style radio filter popover */}
+    <div className="relative bg-white border-t-[1.5px] border-[#1B1814] shadow-[0_-6px_0_rgba(27,24,20,0.08)] shrink-0 z-40">
+      {/* Dark ink radio filter popover */}
       {filterMenuOpen && (
         <>
           <div
             className="fixed inset-0 z-40"
             onClick={() => setFilterMenuOpen(false)}
           />
-          <div className="absolute left-4 right-4 bottom-full mb-2 max-w-sm mx-auto bg-[#23252A] text-white rounded-2xl shadow-2xl overflow-hidden z-50 border border-white/10">
+          <div className="absolute left-4 right-4 bottom-full mb-2 max-w-sm mx-auto bg-[#1B1814] text-white border-[1.5px] border-[#1B1814] shadow-[4px_4px_0_#B23A22] overflow-hidden z-50">
             {tabConfig.filters.map((f, idx) => {
               const selected = activeFilter === f.id;
               return (
@@ -209,17 +209,17 @@ export const CharacterBuilderSheet: React.FC<CharacterBuilderSheetProps> = ({
                     setFilterByTab((prev) => ({ ...prev, [activeTab]: f.id }));
                     setFilterMenuOpen(false);
                   }}
-                  className={`w-full flex items-center justify-between px-4 py-3 text-sm font-medium transition-colors ${
-                    idx > 0 ? 'border-t border-white/10' : ''
-                  } ${selected ? 'bg-white/10 text-white' : 'text-neutral-200 hover:bg-white/5'}`}
+                  className={`w-full flex items-center justify-between px-4 py-3 font-mono text-xs font-bold uppercase tracking-[0.05em] transition-colors cursor-pointer ${
+                    idx > 0 ? 'border-t border-white/15' : ''
+                  } ${selected ? 'bg-white/10 text-white' : 'text-white/75 hover:bg-white/5'}`}
                 >
                   <span>{f.label}</span>
                   <span
-                    className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                      selected ? 'border-sky-400' : 'border-neutral-400'
+                    className={`w-4 h-4 border-2 flex items-center justify-center ${
+                      selected ? 'border-[#B23A22]' : 'border-white/40'
                     }`}
                   >
-                    {selected && <span className="w-2.5 h-2.5 rounded-full bg-sky-400" />}
+                    {selected && <span className="w-2 h-2 bg-[#B23A22]" />}
                   </span>
                 </button>
               );
@@ -228,19 +228,19 @@ export const CharacterBuilderSheet: React.FC<CharacterBuilderSheetProps> = ({
         </>
       )}
 
-      {/* Drag handle */}
-      <div className="w-10 h-1 rounded-full bg-black/15 mx-auto mt-2 mb-1.5" />
+      {/* Drag handle bar */}
+      <div className="w-10 h-1 bg-[#1B1814]/25 mx-auto mt-2 mb-1.5" />
 
       {/* Category title + Style filter dropdown + Search + Close */}
       <div className="flex items-center justify-between gap-2 px-3.5 pb-2">
-        <span className="text-sm font-bold text-[#14171A] truncate">
+        <span className="font-mono text-xs font-bold uppercase tracking-[0.08em] text-[#1B1814] truncate">
           {tabConfig.label}
         </span>
 
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             onClick={() => setFilterMenuOpen((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-3 h-8 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-xs font-medium text-neutral-800 border border-black/[0.07] whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 h-8 bg-[#F2EFE9] hover:bg-[#E7E2D8] font-mono text-[11px] font-bold uppercase text-[#1B1814] border border-[#1B1814] whitespace-nowrap cursor-pointer"
           >
             {activeFilterLabel}
             {filterMenuOpen ? (
@@ -252,8 +252,8 @@ export const CharacterBuilderSheet: React.FC<CharacterBuilderSheetProps> = ({
 
           <button
             onClick={() => exportCharacterRigTemplateSvg(character)}
-            className="w-8 h-8 flex items-center justify-center rounded-full bg-violet-50 text-violet-700 hover:bg-violet-100 border border-violet-200 transition-colors"
-            title="Tải bộ mẫu thiết kế 4 góc &amp; 8 lớp (AI / Inkscape SVG)"
+            className="w-8 h-8 flex items-center justify-center bg-white text-[#B23A22] hover:bg-[#F2EFE9] border border-[#1B1814] transition-colors cursor-pointer"
+            title="Tải bộ mẫu thiết kế 4 góc và 8 lớp (.svg)"
           >
             <Download className="w-3.5 h-3.5" />
           </button>
@@ -263,8 +263,8 @@ export const CharacterBuilderSheet: React.FC<CharacterBuilderSheetProps> = ({
               setSearchOpen((v) => !v);
               setSearchQuery('');
             }}
-            className={`w-8 h-8 flex items-center justify-center rounded-full transition-colors ${
-              searchOpen ? 'bg-violet-100 text-violet-700' : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
+            className={`w-8 h-8 flex items-center justify-center border border-[#1B1814] transition-colors cursor-pointer ${
+              searchOpen ? 'bg-[#1B1814] text-white' : 'bg-white text-[#1B1814] hover:bg-[#F2EFE9]'
             }`}
             title="Tìm kiếm"
           >
@@ -273,7 +273,7 @@ export const CharacterBuilderSheet: React.FC<CharacterBuilderSheetProps> = ({
 
           <button
             onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-full bg-neutral-100 text-neutral-700 hover:bg-neutral-200"
+            className="w-8 h-8 flex items-center justify-center bg-white border border-[#1B1814] text-[#1B1814] hover:bg-[#1B1814] hover:text-white transition-colors cursor-pointer"
             title="Thu gọn"
           >
             <X className="w-4 h-4" />
@@ -289,7 +289,7 @@ export const CharacterBuilderSheet: React.FC<CharacterBuilderSheetProps> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={`Tìm ${tabConfig.label.toLowerCase()}...`}
-            className="w-full px-3 py-1.5 text-xs bg-neutral-100 rounded-xl outline-none focus:ring-2 focus:ring-violet-500/35"
+            className="w-full px-3 py-1.5 text-xs bg-[#F7F5F0] border border-[#1B1814] outline-none focus:border-[#B23A22]"
           />
         </div>
       )}
@@ -299,10 +299,10 @@ export const CharacterBuilderSheet: React.FC<CharacterBuilderSheetProps> = ({
         {allowNone && !searchQuery.trim() && (
           <button
             onClick={() => handleSelectPart('none')}
-            className={`w-[72px] h-[72px] rounded-2xl shrink-0 snap-start flex items-center justify-center text-xs font-medium border transition-all ${
+            className={`w-[72px] h-[72px] shrink-0 snap-start flex items-center justify-center font-mono text-[10px] font-bold uppercase border-[1.5px] transition-all cursor-pointer ${
               activePartId === 'none'
-                ? 'bg-sky-100 border-sky-400 text-sky-900 font-semibold'
-                : 'bg-neutral-100 border-black/[0.06] text-neutral-500 hover:bg-neutral-200/70'
+                ? 'bg-[#1B1814] border-[#1B1814] text-white shadow-[2px_2px_0_#B23A22]'
+                : 'bg-[#F2EFE9] border-[#1B1814]/40 text-[#1B1814]/70 hover:border-[#1B1814]'
             }`}
           >
             Không có
@@ -317,20 +317,20 @@ export const CharacterBuilderSheet: React.FC<CharacterBuilderSheetProps> = ({
               key={item.id}
               onClick={() => handleSelectPart(item.id)}
               title={item.label}
-              className={`relative w-[76px] h-[76px] rounded-2xl shrink-0 snap-start p-1.5 flex items-center justify-center border transition-all active:scale-95 ${
+              className={`relative w-[76px] h-[76px] shrink-0 snap-start p-1.5 flex items-center justify-center border-[1.5px] transition-all active:scale-95 cursor-pointer ${
                 isSelected
-                  ? 'bg-[#BBD2E1]/65 border-[#2196F3] ring-1 ring-[#2196F3]/40'
-                  : 'bg-neutral-50 border-black/[0.07] hover:bg-neutral-100'
+                  ? 'bg-[#F2EFE9] border-[#B23A22] shadow-[3px_3px_0_#B23A22]'
+                  : 'bg-[#F7F5F0] border-[#1B1814]/30 hover:border-[#1B1814]'
               }`}
             >
               <PartThumbnail tab={activeTab} partId={item.id} className="w-full h-full" />
               <span
                 onClick={(e) => toggleFavorite(e, activeTab, item.id)}
-                className="absolute top-1 right-1 w-5 h-5 rounded-full bg-white/90 border border-black/10 flex items-center justify-center"
+                className="absolute top-1 right-1 w-5 h-5 bg-white border border-[#1B1814]/40 flex items-center justify-center"
               >
                 <Heart
                   className={`w-2.5 h-2.5 ${
-                    isFav ? 'fill-rose-500 text-rose-500' : 'text-neutral-500'
+                    isFav ? 'fill-[#B23A22] text-[#B23A22]' : 'text-[#1B1814]/55'
                   }`}
                 />
               </span>
@@ -339,8 +339,8 @@ export const CharacterBuilderSheet: React.FC<CharacterBuilderSheetProps> = ({
         })}
       </div>
 
-      {/* Bottom 8-Icon StoryTribe Category Bar */}
-      <div className="border-t border-black/[0.07] px-1.5 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-0.5 overflow-x-auto studio-scroll">
+      {/* Bottom 8-Icon Category Bar */}
+      <div className="border-t-[1.5px] border-[#1B1814] bg-[#F7F5F0] px-1.5 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-0.5 overflow-x-auto studio-scroll">
         {CHARACTER_PART_TABS.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
@@ -352,14 +352,16 @@ export const CharacterBuilderSheet: React.FC<CharacterBuilderSheetProps> = ({
                 setSearchQuery('');
               }}
               title={tab.label}
-              className={`flex flex-col items-center justify-center min-w-[44px] flex-1 py-1.5 rounded-xl transition-colors ${
-                isActive ? 'bg-violet-50' : 'hover:bg-neutral-100'
+              className={`flex flex-col items-center justify-center min-w-[44px] flex-1 py-1.5 border transition-colors cursor-pointer ${
+                isActive
+                  ? 'bg-white border-[#1B1814] shadow-[2px_2px_0_#B23A22]'
+                  : 'border-transparent hover:bg-[#F2EFE9]'
               }`}
             >
               <TabIcon tab={tab.id} active={isActive} />
               <span
-                className={`text-[9px] mt-0.5 leading-none whitespace-nowrap ${
-                  isActive ? 'text-violet-700 font-semibold' : 'text-neutral-500'
+                className={`font-mono text-[9px] uppercase tracking-[0.04em] mt-0.5 leading-none whitespace-nowrap ${
+                  isActive ? 'text-[#B23A22] font-bold' : 'text-[#1B1814]/65'
                 }`}
               >
                 {tab.id === 'facialHair'

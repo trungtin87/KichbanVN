@@ -18,11 +18,11 @@ export interface TemplateAssetItem {
 
 export const CATEGORY_META: { id: AssetCategory; label: string; description: string }[] = [
   { id: 'office', label: 'Văn phòng', description: 'Bàn làm việc, máy tính, bảng trắng' },
-  { id: 'devices', label: 'Thiết bị số', description: 'Laptop, điện thoại, drone, mic' },
-  { id: 'cafe', label: 'Cà phê & Nhà hàng', description: 'Quầy cà phê, tách, bàn bistro' },
+  { id: 'devices', label: 'Thiết bị số', description: 'Máy tính xách tay, điện thoại, máy bay quay phim, micro' },
+  { id: 'cafe', label: 'Cà phê & Nhà hàng', description: 'Quầy cà phê, tách, bàn tròn quán cà phê' },
   { id: 'school', label: 'Trường học', description: 'Trường, vở, bút chì, balo' },
-  { id: 'food', label: 'Đồ ăn', description: 'Pizza, bánh mì, donut, burger' },
-  { id: 'emoticon', label: 'Hiệu ứng truyện', description: 'OMG, bóng đèn, mồ hôi, ZZZ' },
+  { id: 'food', label: 'Đồ ăn', description: 'Bánh pizza, bánh mì, bánh vòng, bánh kẹp' },
+  { id: 'emoticon', label: 'Hiệu ứng truyện', description: 'Kinh ngạc, bóng đèn ý tưởng, mồ hôi, buồn ngủ' },
   { id: 'emoji', label: 'Biểu cảm', description: 'Cười, khóc, ngạc nhiên, giận' },
   { id: 'outdoors', label: 'Ngoài trời', description: 'Cây xanh, ô tô, mây, đèn đường' },
 ];
@@ -48,17 +48,17 @@ export const PROP_CATALOG: PropAssetItem[] = [
   { id: 'office-contract', name: 'Hợp đồng', category: 'office', keywords: ['contract', 'doc', 'hop dong', 'giay'], aspect: 0.78 },
 
   // Digital Devices
-  { id: 'dev-laptop', name: 'Laptop mở', category: 'devices', keywords: ['laptop', 'macbook', 'may tinh'], aspect: 1.35 },
+  { id: 'dev-laptop', name: 'Máy tính xách tay đang mở', category: 'devices', keywords: ['laptop', 'macbook', 'may tinh'], aspect: 1.35 },
   { id: 'dev-phone', name: 'Điện thoại thông minh', category: 'devices', keywords: ['phone', 'smartphone', 'dien thoai'], aspect: 0.56 },
-  { id: 'dev-drone', name: 'Drone quay phim', category: 'devices', keywords: ['drone', 'flycam', 'quay'], aspect: 1.45 },
+  { id: 'dev-drone', name: 'Máy bay quay phim từ trên cao', category: 'devices', keywords: ['drone', 'flycam', 'quay'], aspect: 1.45 },
   { id: 'dev-mic', name: 'Micro thu âm', category: 'devices', keywords: ['mic', 'microphone', 'thu am', 'podcast'], aspect: 0.52 },
   { id: 'dev-tablet', name: 'Máy tính bảng', category: 'devices', keywords: ['tablet', 'ipad', 'may tinh bang'], aspect: 1.25 },
-  { id: 'dev-camera', name: 'Máy ảnh DSLR', category: 'devices', keywords: ['camera', 'may anh', 'quay phim'], aspect: 1.3 },
+  { id: 'dev-camera', name: 'Máy ảnh chuyên nghiệp', category: 'devices', keywords: ['camera', 'may anh', 'quay phim'], aspect: 1.3 },
 
   // Cafe & Restaurant
   { id: 'cafe-shop', name: 'Mặt tiền quán cà phê', category: 'cafe', keywords: ['cafe', 'shop', 'quan ca phe'], aspect: 1.3 },
   { id: 'cafe-cup', name: 'Ly cà phê nóng', category: 'cafe', keywords: ['coffee', 'cup', 'ly ca phe', 'espresso'], aspect: 1.05 },
-  { id: 'cafe-table', name: 'Bàn bistro tròn', category: 'cafe', keywords: ['table', 'bistro', 'ban tron'], aspect: 0.9 },
+  { id: 'cafe-table', name: 'Bàn tròn quán cà phê', category: 'cafe', keywords: ['table', 'bistro', 'ban tron'], aspect: 0.9 },
   { id: 'cafe-menu', name: 'Bảng thực đơn đứng', category: 'cafe', keywords: ['menu', 'board', 'thuc don'], aspect: 0.72 },
   { id: 'cafe-croissant', name: 'Bánh sừng bò', category: 'cafe', keywords: ['croissant', 'banh', 'cafe'], aspect: 1.5 },
 
@@ -69,17 +69,17 @@ export const PROP_CATALOG: PropAssetItem[] = [
   { id: 'sch-backpack', name: 'Balo', category: 'school', keywords: ['backpack', 'balo', 'cap'], aspect: 0.82 },
 
   // Food
-  { id: 'food-pizza', name: 'Miếng pizza', category: 'food', keywords: ['pizza', 'do an'], aspect: 1.1 },
-  { id: 'food-burger', name: 'Burger', category: 'food', keywords: ['burger', 'hamburger'], aspect: 1.15 },
-  { id: 'food-donut', name: 'Bánh donut', category: 'food', keywords: ['donut', 'banh'], aspect: 1.05 },
+  { id: 'food-pizza', name: 'Miếng bánh pizza', category: 'food', keywords: ['pizza', 'do an'], aspect: 1.1 },
+  { id: 'food-burger', name: 'Bánh mì kẹp thịt', category: 'food', keywords: ['burger', 'hamburger'], aspect: 1.15 },
+  { id: 'food-donut', name: 'Bánh vòng ngọt', category: 'food', keywords: ['donut', 'banh'], aspect: 1.05 },
   { id: 'food-bowl', name: 'Tô mì nóng', category: 'food', keywords: ['noodle', 'bowl', 'pho', 'mi'], aspect: 1.25 },
 
   // Emoticon / Comic FX
-  { id: 'fx-omg', name: 'Bùng nổ OMG!', category: 'emoticon', keywords: ['omg', 'boom', 'ngac nhien'], aspect: 1.15 },
+  { id: 'fx-omg', name: 'Biểu cảm kinh ngạc!', category: 'emoticon', keywords: ['omg', 'boom', 'ngac nhien'], aspect: 1.15 },
   { id: 'fx-idea', name: 'Bóng đèn ý tưởng', category: 'emoticon', keywords: ['idea', 'bulb', 'y tuong', 'bong den'], aspect: 0.78 },
   { id: 'fx-exclaim', name: 'Dấu chấm than!', category: 'emoticon', keywords: ['exclamation', '!', 'bat ngo'], aspect: 0.55 },
   { id: 'fx-question', name: 'Dấu hỏi?', category: 'emoticon', keywords: ['question', '?', 'thac mac'], aspect: 0.72 },
-  { id: 'fx-zzz', name: 'Ngủ gật ZZZ', category: 'emoticon', keywords: ['zzz', 'sleep', 'ngu'], aspect: 1.1 },
+  { id: 'fx-zzz', name: 'Biểu cảm ngủ gật', category: 'emoticon', keywords: ['zzz', 'sleep', 'ngu'], aspect: 1.1 },
   { id: 'fx-lightning', name: 'Tia sét', category: 'emoticon', keywords: ['lightning', 'zap', 'set'], aspect: 0.68 },
   { id: 'fx-heart', name: 'Trái tim', category: 'emoticon', keywords: ['heart', 'love', 'tim', 'yeu'], aspect: 1.1 },
   { id: 'fx-sweat', name: 'Giọt mồ hôi', category: 'emoticon', keywords: ['sweat', 'mo hoi', 'lo lang'], aspect: 0.9 },
@@ -379,7 +379,7 @@ export const VectorPropSvg: React.FC<{
       return (
         <svg viewBox="0 0 120 104" className={className} fill="none">
           <path d="M22 30 C12 24 22 10 38 16 C44 4 68 4 74 16 C92 8 106 24 96 36 C112 44 106 68 90 68 C88 86 64 88 58 76 C44 88 22 80 24 64 C8 58 8 38 22 30 Z" fill={f} stroke={s} strokeWidth="2.6" strokeLinejoin="round" />
-          <text x="58" y="54" fontSize="22" fontWeight="800" textAnchor="middle" fill={s} fontFamily="sans-serif">OMG!</text>
+          <text x="58" y="55" fontSize="26" fontWeight="800" textAnchor="middle" fill={s} fontFamily="sans-serif">ÔI!</text>
         </svg>
       );
     case 'fx-idea':

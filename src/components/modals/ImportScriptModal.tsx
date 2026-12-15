@@ -39,40 +39,47 @@ export const ImportScriptModal: React.FC<ImportScriptModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 bg-[#1B1814]/50 flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
+        className="w-full sm:max-w-lg bg-white border-[1.5px] border-[#1B1814] shadow-[6px_6px_0_#1B1814] overflow-hidden max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-black/[0.06]">
-          <h2 className="text-base font-bold text-[#14171A]">Nhập kịch bản</h2>
-          <button onClick={onClose} className="p-1.5 rounded-full hover:bg-neutral-100">
-            <X className="w-4 h-4 text-neutral-600" />
+        <div className="flex items-center justify-between px-5 py-4 border-b-[1.5px] border-[#1B1814] bg-[#F2EFE9]">
+          <h2 className="font-serif text-xl font-semibold text-[#1B1814]">Nhập kịch bản</h2>
+          <button
+            onClick={onClose}
+            className="w-8 h-8 border border-[#1B1814] bg-white hover:bg-[#1B1814] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="p-5 overflow-y-auto studio-scroll space-y-4">
           {!preview ? (
             <>
-              <p className="text-xs text-neutral-600 leading-relaxed">
+              <p className="text-xs text-[#1B1814]/70 leading-relaxed">
                 Dán kịch bản bên dưới hoặc chọn tệp. Hệ thống sẽ tự động nhận diện phân cảnh và từng cảnh quay.
               </p>
               <textarea
                 rows={9}
                 value={rawText}
                 onChange={(e) => setRawText(e.target.value)}
-                placeholder={`NỘI. QUÁN CÀ PHÊ - SÁNG\nAlex ngồi bên cửa sổ, mở laptop.\n\nALEX: Ý tưởng này quá hay!\n\nNGOẠI. CÔNG VIÊN - CHIỀU\nJim và Mina chạy bộ dọc hàng cây.`}
-                className="w-full px-3.5 py-3 text-sm bg-white border border-black/15 focus:border-violet-500 rounded-xl outline-none resize-none leading-relaxed"
+                placeholder={`TRONG NHÀ. QUÁN CÀ PHÊ - SÁNG\nAlex ngồi bên cửa sổ, mở máy tính xách tay.\n\nALEX: Ý tưởng này quá hay!\n\nNGOÀI TRỜI. CÔNG VIÊN - CHIỀU\nJim và Mina chạy bộ dọc hàng cây.`}
+                className="w-full px-4 py-3 font-serif text-base bg-white border-[1.5px] border-[#1B1814] focus:border-[#B23A22] outline-none resize-none leading-relaxed placeholder:text-[#1B1814]/35"
               />
               <button
                 onClick={() => fileRef.current?.click()}
-                className="w-full py-5 border-2 border-dashed border-black/15 hover:border-violet-500 rounded-xl flex flex-col items-center justify-center gap-1 text-neutral-600 hover:text-violet-700 transition-colors"
+                className="w-full py-5 border-[1.5px] border-dashed border-[#1B1814] bg-[#F7F5F0] hover:bg-[#F2EFE9] flex flex-col items-center justify-center gap-1 text-[#1B1814] transition-colors cursor-pointer"
               >
-                <FileUp className="w-5 h-5" />
-                <span className="text-xs font-semibold">Chọn tệp kịch bản từ máy</span>
-                <span className="text-[11px] text-neutral-400">.fdx, .fountain, hoặc .txt</span>
+                <FileUp className="w-5 h-5 text-[#B23A22]" />
+                <span className="font-mono text-xs font-bold uppercase tracking-[0.06em]">
+                  Chọn tệp kịch bản từ máy
+                </span>
+                <span className="font-mono text-[10px] text-[#1B1814]/55">
+                  Tệp kịch bản (.fdx), tệp văn bản (.fountain) hoặc tệp chữ (.txt)
+                </span>
               </button>
               <input
                 ref={fileRef}
@@ -84,24 +91,26 @@ export const ImportScriptModal: React.FC<ImportScriptModalProps> = ({
             </>
           ) : (
             <div className="space-y-3">
-              <div className="text-xs text-neutral-600">
-                Phát hiện <strong>{preview.scenes.length} phân cảnh</strong> và{' '}
-                <strong>{preview.shots.length} cảnh quay</strong>:
+              <div className="font-mono text-xs uppercase tracking-[0.06em] text-[#1B1814]/75">
+                Phát hiện <strong className="text-[#B23A22]">{preview.scenes.length} phân cảnh</strong> và{' '}
+                <strong className="text-[#B23A22]">{preview.shots.length} cảnh quay</strong>:
               </div>
-              <div className="max-h-72 overflow-y-auto studio-scroll space-y-2 border border-black/[0.08] rounded-xl p-3 bg-neutral-50">
+              <div className="max-h-72 overflow-y-auto studio-scroll space-y-3 border-[1.5px] border-[#1B1814] p-3.5 bg-[#F7F5F0]">
                 {preview.scenes.map((sc, i) => (
                   <div key={sc.id} className="space-y-1.5">
-                    <div className="text-[11px] font-bold text-[#14171A] uppercase">
-                      {i + 1}. {sc.title}
+                    <div className="font-mono text-[11px] font-bold text-[#1B1814] uppercase border-b border-[#1B1814]/20 pb-1">
+                      PHÂN CẢNH {String(i + 1).padStart(2, '0')} · {sc.title}
                     </div>
                     {preview.shots
                       .filter((sh) => sh.sceneId === sc.id)
                       .map((sh, j) => (
                         <div
                           key={sh.id}
-                          className="text-xs bg-white border border-black/[0.06] rounded-lg px-3 py-2 text-neutral-700"
+                          className="text-xs bg-white border border-[#1B1814]/25 px-3 py-2 text-[#1B1814] font-serif text-sm"
                         >
-                          <span className="font-mono text-neutral-400 mr-1.5">#{j + 1}</span>
+                          <span className="font-mono text-[11px] font-bold text-[#B23A22] mr-2">
+                            #{String(j + 1).padStart(2, '0')}
+                          </span>
                           {sh.scriptLines[0]?.speaker ? `${sh.scriptLines[0].speaker}: ` : ''}
                           {sh.scriptLines[0]?.text}
                         </div>
@@ -113,17 +122,17 @@ export const ImportScriptModal: React.FC<ImportScriptModalProps> = ({
           )}
         </div>
 
-        <div className="px-5 py-3.5 border-t border-black/[0.06] flex items-center justify-between bg-neutral-50/70">
+        <div className="px-5 py-3.5 border-t-[1.5px] border-[#1B1814] flex items-center justify-between bg-[#F2EFE9]">
           <button
             onClick={preview ? () => setPreview(null) : onClose}
-            className="px-4 py-2 text-xs font-medium text-neutral-600 hover:bg-neutral-200 rounded-xl"
+            className="btn-ink-outline px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.06em] cursor-pointer"
           >
             {preview ? 'Quay lại sửa' : 'Hủy'}
           </button>
           {preview ? (
             <button
               onClick={() => onImport(preview)}
-              className="px-5 py-2 text-xs font-semibold bg-[#14171A] text-white hover:bg-neutral-800 rounded-xl"
+              className="btn-ink-solid px-5 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.06em] cursor-pointer"
             >
               Tạo bảng phân cảnh
             </button>
@@ -131,7 +140,7 @@ export const ImportScriptModal: React.FC<ImportScriptModalProps> = ({
             <button
               onClick={handleReview}
               disabled={!rawText.trim()}
-              className="px-5 py-2 text-xs font-semibold bg-[#14171A] text-white hover:bg-neutral-800 disabled:bg-neutral-300 disabled:text-neutral-500 rounded-xl"
+              className="btn-ink-solid px-5 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.06em] disabled:opacity-40 cursor-pointer"
             >
               Xem trước
             </button>

@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import {
   AlignLeft,
   Check,
+  ExternalLink,
   FileText,
-  GripVertical,
   MessageSquare,
   Music,
   Plus,
@@ -17,11 +17,11 @@ import { LineType, Project, Shot } from '../../types/storyboard';
 import { createId } from '../../data/presets';
 
 const LINE_TYPES: { id: LineType; label: string; icon: React.ReactNode; hint: string }[] = [
-  { id: 'action', label: 'Hành động', icon: <AlignLeft className="w-4 h-4" />, hint: 'Mô tả hình ảnh & chuyển động' },
-  { id: 'dialogue', label: 'Thoại', icon: <MessageSquare className="w-4 h-4" />, hint: 'Lời nói nhân vật' },
-  { id: 'caption', label: 'Chú thích', icon: <Subtitles className="w-4 h-4" />, hint: 'Chữ hiển thị trên màn hình' },
-  { id: 'note', label: 'Ghi chú', icon: <StickyNote className="w-4 h-4" />, hint: 'Ghi chú sản xuất nội bộ' },
-  { id: 'lyric', label: 'Lời bài hát', icon: <Music className="w-4 h-4" />, hint: 'Âm nhạc & lời hát' },
+  { id: 'action', label: 'Hành động', icon: <AlignLeft className="w-3 h-3" />, hint: 'Mô tả hình ảnh & chuyển động' },
+  { id: 'dialogue', label: 'Thoại', icon: <MessageSquare className="w-3 h-3" />, hint: 'Lời nói nhân vật' },
+  { id: 'caption', label: 'Chú thích', icon: <Subtitles className="w-3 h-3" />, hint: 'Chữ hiển thị trên màn hình' },
+  { id: 'note', label: 'Ghi chú', icon: <StickyNote className="w-3 h-3" />, hint: 'Ghi chú sản xuất nội bộ' },
+  { id: 'lyric', label: 'Lời bài hát', icon: <Music className="w-3 h-3" />, hint: 'Âm nhạc & lời hát' },
 ];
 
 interface ScriptViewProps {
@@ -56,92 +56,106 @@ export const ScriptView: React.FC<ScriptViewProps> = ({
   const getLineMeta = (type: LineType) =>
     LINE_TYPES.find((t) => t.id === type) || LINE_TYPES[0];
 
+  const pad2 = (n: number) => String(n).padStart(2, '0');
+
   return (
-    <div className="relative flex flex-col flex-1 min-h-0 bg-[#F5F6F8]">
-      <div className="flex-1 overflow-y-auto studio-scroll px-4 sm:px-6 py-5 pb-24">
-        <div className="max-w-3xl mx-auto space-y-6">
-          {/* Action Row (matching screenshot 6!) */}
-          <div className="flex items-center justify-between gap-3 flex-wrap">
+    <div className="relative flex flex-col flex-1 min-h-0 ledger-grid">
+      <div className="flex-1 overflow-y-auto studio-scroll px-5 sm:px-10 lg:px-12 py-8 sm:py-10 pb-20 flex justify-center">
+        <div className="w-full max-w-[1080px] flex flex-col gap-10">
+          {/* Script Hero Metadata Strip */}
+          <section className="border-[1.5px] border-[#1B1814] bg-white px-6 sm:px-8 py-5 sm:py-6 shadow-[4px_4px_0_#1B1814] flex flex-wrap items-end justify-between gap-6">
             <div>
-              <h2 className="text-lg font-bold text-[#14171A]">Kịch bản</h2>
-              <p className="text-xs text-neutral-500">
+              <h1 className="font-serif text-[2.2rem] sm:text-[2.75rem] font-normal leading-[0.95] tracking-[-0.03em] text-[#1B1814]">
+                Kịch bản
+              </h1>
+              <div className="font-mono text-[11px] sm:text-[0.72rem] tracking-[0.12em] uppercase text-[#1B1814]/60 mt-2 tabular-nums">
                 {project.scenes.length} phân cảnh · {project.shots.length} cảnh quay
-              </p>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3 flex-wrap">
               <button
                 onClick={onAddScene}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-white border border-black/15 hover:bg-neutral-50 rounded-xl transition-colors whitespace-nowrap"
+                className="btn-ink-outline inline-flex items-center gap-2 px-4 sm:px-[18px] py-2.5 font-mono text-[11px] sm:text-xs font-bold tracking-[0.06em] uppercase whitespace-nowrap cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                 Phân cảnh mới
               </button>
               <button
                 onClick={onOpenImport}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#14171A] text-white hover:bg-neutral-800 rounded-xl transition-colors whitespace-nowrap"
+                className="btn-ink-solid inline-flex items-center gap-2 px-4 sm:px-[18px] py-2.5 font-mono text-[11px] sm:text-xs font-bold tracking-[0.06em] uppercase whitespace-nowrap cursor-pointer"
               >
-                <Upload className="w-3.5 h-3.5" />
+                <Upload className="w-3.5 h-3.5 stroke-[2.5]" />
                 Nhập kịch bản
               </button>
             </div>
-          </div>
+          </section>
 
-          {/* Scenes & Shots */}
+          {/* Scenes & Shot Slate Cards */}
           {project.scenes.map((scene, sIdx) => {
             const sceneShots = project.shots.filter((sh) => sh.sceneId === scene.id);
             return (
-              <div key={scene.id} className="space-y-3">
-                <div className="flex items-center gap-2 group">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#2D333B] text-white text-xs font-mono tabular-nums font-semibold shrink-0">
-                    {sIdx + 1}
+              <section key={scene.id} className="flex flex-col gap-5">
+                <div className="flex items-center gap-3 sm:gap-4 border-b-2 border-[#1B1814] pb-3 group">
+                  <span className="font-mono text-xs sm:text-[0.85rem] font-bold bg-[#B23A22] text-white px-3 py-1 shadow-[2px_2px_0_#1B1814] whitespace-nowrap shrink-0 tabular-nums">
+                    PHÂN CẢNH {pad2(sIdx + 1)}
                   </span>
                   <input
                     type="text"
                     value={scene.title}
                     onChange={(e) => onUpdateSceneTitle(scene.id, e.target.value)}
                     placeholder="PHÂN CẢNH CHƯA ĐẶT TÊN"
-                    className="flex-1 bg-transparent text-sm font-semibold text-neutral-700 focus:text-neutral-900 outline-none uppercase tracking-wide"
+                    className="flex-1 min-w-0 font-serif text-lg sm:text-[1.45rem] font-semibold tracking-[-0.01em] uppercase text-[#1B1814] bg-transparent border-none outline-none placeholder:text-[#1B1814]/35"
                   />
                   {project.scenes.length > 1 && (
                     <button
                       onClick={() => onDeleteScene(scene.id)}
-                      className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg text-neutral-400 hover:text-red-600 hover:bg-red-50 transition-all"
+                      className="text-[#1B1814]/45 hover:text-[#B23A22] p-1.5 transition-colors cursor-pointer shrink-0"
                       title="Xóa phân cảnh"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   )}
                 </div>
 
-                <div className="space-y-2.5">
+                <div className="flex flex-col gap-4">
                   {sceneShots.map((shot) => {
                     const globalIdx = project.shots.findIndex((x) => x.id === shot.id);
                     return (
-                      <div
+                      <article
                         key={shot.id}
-                        className="bg-white rounded-xl border border-black/[0.08] p-3 sm:p-4 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-2.5"
+                        className="bg-white border-[1.5px] border-[#1B1814] shadow-[3px_3px_0_rgba(27,24,20,0.15)] grid grid-cols-1 md:grid-cols-[220px_1fr]"
                       >
-                        <div className="flex items-center justify-between gap-2 pb-2 border-b border-black/[0.05]">
-                          <div className="flex items-center gap-2">
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-neutral-100 text-neutral-700 text-xs font-mono tabular-nums font-semibold">
-                              <GripVertical className="w-3 h-3 text-neutral-400" />
-                              {globalIdx + 1}
-                            </span>
-                            <span className="text-[11px] text-neutral-500">
-                              {shot.elements.length} phần tử vector · {shot.properties.duration}s
-                            </span>
+                        {/* Left Slate Sidebar */}
+                        <div className="bg-[#F2EFE9] md:border-r-[1.5px] border-b-[1.5px] md:border-b-0 border-[#1B1814] p-5 flex flex-row md:flex-col items-center md:items-stretch justify-between gap-4">
+                          <div className="min-w-0">
+                            <div className="flex items-baseline gap-1.5">
+                              <span className="font-mono text-2xl sm:text-[2.2rem] font-bold leading-none text-[#1B1814] tabular-nums">
+                                #{pad2(globalIdx + 1)}
+                              </span>
+                              <span className="font-mono text-[10px] tracking-[0.1em] uppercase text-[#1B1814]/60">
+                                CẢNH QUAY
+                              </span>
+                            </div>
+                            <div className="font-mono text-[11px] text-[#1B1814]/65 leading-relaxed mt-2 md:mt-2.5 md:pt-2.5 md:border-t md:border-dashed md:border-[#1B1814]/20 tabular-nums">
+                              {shot.elements.length} hình minh họa
+                              <span className="hidden md:inline"><br /></span>
+                              <span className="md:hidden"> · </span>
+                              Thời lượng: {shot.properties.duration.toFixed(1)} giây
+                            </div>
                           </div>
-                          <div className="flex items-center gap-1.5">
+
+                          <div className="flex items-center gap-2 shrink-0 md:mt-4">
                             <button
                               onClick={() => onEditShotCanvas(shot.id)}
-                              className="text-xs font-medium text-violet-700 hover:bg-violet-50 px-2.5 py-1 rounded-md transition-colors whitespace-nowrap"
+                              className="flex-1 inline-flex items-center justify-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.05em] bg-white border-[1.5px] border-[#1B1814] text-[#1B1814] px-3 py-2 shadow-[2px_2px_0_#1B1814] hover:bg-[#1B1814] hover:text-white transition-colors whitespace-nowrap cursor-pointer"
                             >
-                              Mở Canvas
+                              Mở bàn dựng
+                              <ExternalLink className="w-3 h-3" />
                             </button>
                             {project.shots.length > 1 && (
                               <button
                                 onClick={() => onDeleteShot(shot.id)}
-                                className="p-1.5 rounded-md text-neutral-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                                className="p-2 border border-[#1B1814]/25 bg-white text-[#1B1814]/55 hover:text-[#B23A22] hover:border-[#B23A22] transition-colors cursor-pointer"
                                 title="Xóa cảnh quay"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -150,12 +164,12 @@ export const ScriptView: React.FC<ScriptViewProps> = ({
                           </div>
                         </div>
 
-                        {/* Script lines */}
-                        <div className="space-y-2">
+                        {/* Right Script Lines Body */}
+                        <div className="p-5 sm:px-[26px] sm:py-[22px] flex flex-col gap-[18px] min-w-0">
                           {shot.scriptLines.map((line) => {
                             const meta = getLineMeta(line.type);
                             return (
-                              <div key={line.id} className="flex items-start gap-2 group/line">
+                              <div key={line.id} className="flex items-start gap-3 sm:gap-4 group/line">
                                 <button
                                   onClick={() =>
                                     setLineTypePicker({
@@ -164,13 +178,13 @@ export const ScriptView: React.FC<ScriptViewProps> = ({
                                       currentType: line.type,
                                     })
                                   }
-                                  className="mt-1 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-[11px] font-medium shrink-0 transition-colors whitespace-nowrap"
+                                  className="mt-0.5 inline-flex items-center gap-1.5 px-2.5 py-1 border border-[#1B1814] bg-[#FDFDFD] hover:bg-[#F2EFE9] font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#1B1814] w-[42px] sm:w-[114px] justify-center sm:justify-start shrink-0 transition-colors cursor-pointer whitespace-nowrap"
                                   title="Đổi loại dòng"
                                 >
                                   {meta.icon}
-                                  <span className="hidden sm:inline">{meta.label}</span>
+                                  <span className="hidden sm:inline truncate">{meta.label}</span>
                                 </button>
-                                <div className="flex-1 min-w-0 space-y-1">
+                                <div className="flex-1 min-w-0">
                                   {line.type === 'dialogue' && (
                                     <input
                                       type="text"
@@ -184,11 +198,11 @@ export const ScriptView: React.FC<ScriptViewProps> = ({
                                         }))
                                       }
                                       placeholder="TÊN NHÂN VẬT"
-                                      className="w-40 text-[11px] font-bold uppercase tracking-wider text-violet-700 bg-transparent outline-none placeholder:text-neutral-400"
+                                      className="font-mono text-xs font-bold tracking-[0.12em] uppercase text-[#B23A22] bg-transparent border-none outline-none block mb-1 w-full max-w-xs placeholder:text-[#B23A22]/40"
                                     />
                                   )}
                                   <textarea
-                                    rows={Math.max(1, Math.ceil((line.text.length || 1) / 68))}
+                                    rows={Math.max(1, Math.ceil((line.text.length || 1) / 62))}
                                     value={line.text}
                                     onChange={(e) =>
                                       onUpdateShot(shot.id, (prev) => ({
@@ -205,13 +219,13 @@ export const ScriptView: React.FC<ScriptViewProps> = ({
                                           ? 'Nhập chú thích hiển thị...'
                                           : 'Viết nội dung kịch bản...'
                                     }
-                                    className={`w-full text-sm bg-transparent resize-none outline-none leading-relaxed ${
+                                    className={`w-full border-none outline-none bg-transparent resize-none ${
                                       line.type === 'note'
-                                        ? 'italic text-neutral-500'
+                                        ? 'font-serif italic text-[1.05rem] leading-[1.45] text-[#1B1814]/65'
                                         : line.type === 'caption'
-                                          ? 'font-semibold text-neutral-800'
-                                          : 'text-neutral-900'
-                                    }`}
+                                          ? 'font-sans font-semibold text-[0.95rem] leading-[1.45] text-[#38342E]'
+                                          : 'font-serif text-[1.12rem] sm:text-[1.15rem] leading-[1.45] text-[#1B1814]'
+                                    } placeholder:text-[#1B1814]/30`}
                                   />
                                 </div>
                                 {shot.scriptLines.length > 1 && (
@@ -222,7 +236,8 @@ export const ScriptView: React.FC<ScriptViewProps> = ({
                                         scriptLines: prev.scriptLines.filter((l) => l.id !== line.id),
                                       }))
                                     }
-                                    className="opacity-0 group-hover/line:opacity-100 p-1 rounded text-neutral-400 hover:text-red-500 transition-opacity"
+                                    className="p-1 text-[#1B1814]/15 group-hover/line:text-[#1B1814]/60 hover:!text-[#B23A22] transition-colors cursor-pointer shrink-0"
+                                    title="Xóa dòng"
                                   >
                                     <X className="w-3.5 h-3.5" />
                                   </button>
@@ -241,59 +256,61 @@ export const ScriptView: React.FC<ScriptViewProps> = ({
                                 ],
                               }))
                             }
-                            className="inline-flex items-center gap-1 text-[11px] font-medium text-neutral-500 hover:text-neutral-900 pt-1"
+                            className="self-start inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.08em] uppercase text-[#1B1814]/60 hover:text-[#1B1814] py-1 border-b border-dashed border-[#1B1814]/25 hover:border-[#1B1814] transition-colors cursor-pointer"
                           >
                             <Plus className="w-3 h-3" />
                             Thêm dòng thoại / ghi chú
                           </button>
                         </div>
-                      </div>
+                      </article>
                     );
                   })}
                 </div>
 
-                <div className="flex justify-center pt-1">
+                <div className="flex justify-center pt-2">
                   <button
                     onClick={() => onAddShot(scene.id)}
-                    className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-white border border-black/10 hover:border-black/25 text-xs font-medium text-neutral-700 shadow-sm transition-colors"
+                    className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.1em] px-6 py-2.5 bg-white border-[1.5px] border-dashed border-[#1B1814] text-[#1B1814] shadow-[3px_3px_0_rgba(27,24,20,0.12)] hover:shadow-[3px_3px_0_#1B1814] transition-all cursor-pointer"
                   >
-                    <Plus className="w-3.5 h-3.5" />
+                    <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                     Thêm cảnh quay
                   </button>
                 </div>
-              </div>
+              </section>
             );
           })}
 
           {project.shots.length === 0 && (
-            <div className="text-center py-12 text-sm text-neutral-500">
-              <FileText className="w-8 h-8 mx-auto mb-2 text-neutral-300" />
+            <div className="border-[1.5px] border-dashed border-[#1B1814]/30 bg-white py-14 text-center font-mono text-xs uppercase tracking-[0.1em] text-[#1B1814]/55">
+              <FileText className="w-8 h-8 mx-auto mb-3 text-[#1B1814]/30" />
               Chưa có nội dung kịch bản.
             </div>
           )}
         </div>
       </div>
 
-      {/* Bottom Sheet: Line Type Picker (matching screenshot 6!) */}
+      {/* Line Type Picker Modal */}
       {lineTypePicker && (
         <div
-          className="fixed inset-0 z-50 bg-black/35 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#1B1814]/50 flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={() => setLineTypePicker(null)}
         >
           <div
-            className="w-full sm:max-w-sm bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden"
+            className="w-full sm:max-w-sm bg-white border-[1.5px] border-[#1B1814] shadow-[6px_6px_0_#1B1814] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-black/[0.06]">
-              <span className="text-sm font-bold text-[#14171A]">Loại dòng kịch bản</span>
+            <div className="flex items-center justify-between px-5 py-3.5 border-b-[1.5px] border-[#1B1814] bg-[#F2EFE9]">
+              <span className="font-mono text-xs font-bold uppercase tracking-[0.08em] text-[#1B1814]">
+                Loại dòng kịch bản
+              </span>
               <button
                 onClick={() => setLineTypePicker(null)}
-                className="p-1 rounded-full hover:bg-neutral-100"
+                className="w-7 h-7 border border-[#1B1814] bg-white hover:bg-[#1B1814] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer"
               >
-                <X className="w-4 h-4 text-neutral-500" />
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
-            <div className="p-2">
+            <div className="p-2 space-y-1">
               {LINE_TYPES.map((lt) => {
                 const active = lt.id === lineTypePicker.currentType;
                 return (
@@ -308,20 +325,26 @@ export const ScriptView: React.FC<ScriptViewProps> = ({
                       }));
                       setLineTypePicker(null);
                     }}
-                    className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-left transition-colors ${
-                      active ? 'bg-violet-50 text-violet-900' : 'hover:bg-neutral-50 text-neutral-800'
+                    className={`w-full flex items-center justify-between gap-3 px-4 py-3 text-left transition-colors cursor-pointer border ${
+                      active
+                        ? 'bg-[#1B1814] text-white border-[#1B1814]'
+                        : 'border-transparent hover:bg-[#F2EFE9] text-[#1B1814]'
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <span className={active ? 'text-violet-700' : 'text-neutral-500'}>
+                      <span className={active ? 'text-[#FFFFFF]' : 'text-[#B23A22]'}>
                         {lt.icon}
                       </span>
                       <div>
-                        <div className="text-sm font-semibold">{lt.label}</div>
-                        <div className="text-[11px] text-neutral-500">{lt.hint}</div>
+                        <div className="font-mono text-xs font-bold uppercase tracking-[0.05em]">
+                          {lt.label}
+                        </div>
+                        <div className={`text-[11px] mt-0.5 ${active ? 'text-white/75' : 'text-[#1B1814]/60'}`}>
+                          {lt.hint}
+                        </div>
                       </div>
                     </div>
-                    {active && <Check className="w-4 h-4 text-violet-700" />}
+                    {active && <Check className="w-4 h-4 text-[#B23A22] shrink-0" />}
                   </button>
                 );
               })}

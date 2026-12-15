@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import {
   BubbleElement,
   CanvasElement,
@@ -7,6 +7,7 @@ import {
 } from '../../types/storyboard';
 import { VectorCharacter } from './VectorCharacter';
 import { VectorPropSvg, VectorTemplateSvg } from './VectorAssets';
+import { fitBubbleTextLines, getBubbleSafeBox } from './bubbleLayout';
 
 export const renderBubbleSvg = (el: BubbleElement) => {
   const s = el.strokeColor || '#14171A';
@@ -253,12 +254,7 @@ export const ElementVisual: React.FC<ElementVisualProps> = ({ element, strokeCol
       return (
         <div className="relative w-full h-full pointer-events-none">
           {renderBubbleSvg(element)}
-          <div
-            className="absolute inset-0 flex items-center justify-center text-center px-[16%] pt-[12%] pb-[26%] leading-snug font-medium text-[#14171A] break-words overflow-hidden"
-            style={{ fontSize: `${element.fontSize}px` }}
-          >
-            {element.text}
-          </div>
+          <BubbleAutoFitText element={element} />
         </div>
       );
     case 'text':
@@ -285,8 +281,38 @@ export const ElementVisual: React.FC<ElementVisualProps> = ({ element, strokeCol
     case 'path':
       return <div className="w-full h-full pointer-events-none">{renderPathSvg(element)}</div>;
     case 'image': {
+      const insets = element.cropInsets;
+      if (
+        insets &&
+        (insets.top > 0.001 ||
+          insets.right > 0.001 ||
+          insets.bottom > 0.001 ||
+          insets.left > 0.001)
+      ) {
+        const visW = Math.max(0.05, 1 - insets.left - insets.right);
+        const visH = Math.max(0.05, 1 - insets.top - insets.bottom);
+        return (
+          <div className="relative w-full h-full overflow-hidden pointer-events-none select-none">
+            <img
+              src={element.src}
+              alt={element.name}
+              draggable={false}
+              referrerPolicy="no-referrer"
+              className="absolute pointer-events-none select-none max-w-none max-h-none"
+              style={{
+                width: `${(100 / visW).toFixed(3)}%`,
+                height: `${(100 / visH).toFixed(3)}%`,
+                left: `${(-(insets.left / visW) * 100).toFixed(3)}%`,
+                top: `${(-(insets.top / visH) * 100).toFixed(3)}%`,
+                objectFit: element.objectFit === 'cover' ? 'cover' : 'contain',
+              }}
+            />
+          </div>
+        );
+      }
+
       const crop = element.cropMode || 'full';
-      // Real visible zoom-in crop so Full / Medium / Close-up frames unmistakably change
+      // Real visible zoom-in crop so legacy Full / Medium / Close-up frames still work
       const cropTransform =
         crop === 'closeup'
           ? 'scale(2.8) translateY(2%)'
@@ -313,4 +339,82 @@ export const ElementVisual: React.FC<ElementVisualProps> = ({ element, strokeCol
       );
     }
   }
+};
+
+const BubbleAutoFitText: React.FC<{ element: BubbleElement }> = ({ element }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
+  const box = getBubbleSafeBox(element.bubble);
+  const maxFont = Math.max(10, Math.min(120, element.fontSize || 24));
+  const minFont = element.height < 80 ? 7 : 9;
+
+  const [fittedFont, setFittedFont] = useState<number>(() =>
+    fitBubbleTextLines(element.text, element.bubble, element.width, element.height, maxFont).fontSize
+  );
+
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    const textEl = textRef.current;
+    if (!container || !textEl) return;
+
+    const availW = container.clientWidth;
+    const availH = container.clientHeight;
+    if (availW <= 0 || availH <= 0) return;
+
+    // Use +1px sub-pixel tolerance: because textEl has w-full, its scrollWidth
+    // equals availW normally, so `availW - 1` always returned false!
+    const fits = (size: number) => {
+      textEl.style.fontSize = `${size}px`;
+      return textEl.scrollHeight <= availH + 1 && textEl.scrollWidth <= availW + 1;
+    };
+
+    if (fits(maxFont)) {
+      setFittedFont(maxFont);
+      return;
+    }
+
+    let lo = minFont;
+    let hi = maxFont;
+    let best = minFont;
+    for (let i = 0; i < 12; i++) {
+      const mid = Math.floor(((lo + hi) / 2) * 2) / 2;
+      if (fits(mid)) {
+        best = mid;
+        lo = mid + 0.5;
+      } else {
+        hi = mid - 0.5;
+      }
+      if (hi < lo) break;
+    }
+
+    textEl.style.fontSize = `${best}px`;
+    setFittedFont(best);
+  }, [element.text, element.bubble, element.width, element.height, maxFont, minFont]);
+
+  return (
+    <div
+      ref={containerRef}
+      className="absolute flex items-center justify-center overflow-hidden pointer-events-none select-none"
+      style={{
+        left: `${box.left * 100}%`,
+        right: `${box.right * 100}%`,
+        top: `${box.top * 100}%`,
+        bottom: `${box.bottom * 100}%`,
+      }}
+    >
+      <div
+        ref={textRef}
+        className="w-full max-w-full text-center font-medium text-[#14171A]"
+        style={{
+          fontSize: `${fittedFont}px`,
+          lineHeight: 1.24,
+          whiteSpace: 'pre-wrap',
+          overflowWrap: 'anywhere',
+          wordBreak: 'break-word',
+        }}
+      >
+        {element.text}
+      </div>
+    </div>
+  );
 };

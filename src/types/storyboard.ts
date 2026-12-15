@@ -1,6 +1,6 @@
 export type AppRoute = 'home' | 'editor';
 
-export type EditorView = 'bible' | 'script' | 'storyboard' | 'canvas' | 'video';
+export type EditorView = 'bible' | 'screenplay' | 'script' | 'storyboard' | 'canvas' | 'video';
 
 export type StoryboardLayout = 'tiles' | 'read';
 
@@ -8,7 +8,7 @@ export type LookStyle = 'ink' | 'charcoal' | 'sketch' | 'minimal';
 
 export type LineType = 'action' | 'dialogue' | 'caption' | 'note' | 'lyric';
 
-export type CharacterId = 'jim' | 'niko' | 'luna' | 'alex' | 'maya' | 'mina';
+export type CharacterId = 'trixcy' | 'jim' | 'niko' | 'luna' | 'alex' | 'maya' | 'mina';
 
 export type CharacterPose =
   | 'stand'
@@ -55,7 +55,8 @@ export type HairStyleId =
   | 'bun'
   | 'receding'
   | 'cap'
-  | 'beanie';
+  | 'beanie'
+  | 'trixcyHair';
 
 export type FaceStyleId =
   | 'none'
@@ -70,7 +71,9 @@ export type FaceStyleId =
   | 'sad'
   | 'angry'
   | 'webtoonSmile'
-  | 'webtoonSerious';
+  | 'webtoonSerious'
+  | 'trixcyCheer'
+  | 'trixcySmirk';
 
 export type TopStyleId =
   | 'suitBlack'
@@ -83,7 +86,8 @@ export type TopStyleId =
   | 'hoodieBlack'
   | 'dressBlack'
   | 'dressWhite'
-  | 'blouseWhite';
+  | 'blouseWhite'
+  | 'trixcyJacket';
 
 export type ArmStyleId =
   | 'none'
@@ -97,7 +101,8 @@ export type ArmStyleId =
   | 'phone'
   | 'explain'
   | 'pocket'
-  | 'run';
+  | 'run'
+  | 'peace';
 
 export type LegStyleId =
   | 'none'
@@ -113,7 +118,8 @@ export type LegStyleId =
   | 'sitBlack'
   | 'skirtWhite'
   | 'skirtBlack'
-  | 'dressLegs';
+  | 'dressLegs'
+  | 'trixcyWide';
 
 export type WrinkleStyleId =
   | 'none'
@@ -286,6 +292,13 @@ export interface PathElement extends BaseCanvasElement {
   eraser?: boolean;
 }
 
+export interface ImageCropInsets {
+  top: number; // 0..0.85 fraction cropped from top
+  right: number; // 0..0.85 fraction cropped from right
+  bottom: number; // 0..0.85 fraction cropped from bottom
+  left: number; // 0..0.85 fraction cropped from left
+}
+
 export interface ImageElement extends BaseCanvasElement {
   type: 'image';
   src: string;
@@ -293,7 +306,10 @@ export interface ImageElement extends BaseCanvasElement {
   blendMultiply?: boolean;
   isBackground?: boolean;
   cropMode?: CharacterCrop;
+  cropInsets?: ImageCropInsets;
 }
+
+export type CustomAssetCategory = 'character' | 'background' | 'prop';
 
 export interface CustomAssetItem {
   id: string;
@@ -301,6 +317,10 @@ export interface CustomAssetItem {
   src: string;
   aspect: number;
   createdAt: number;
+  category?: CustomAssetCategory;
+  group?: string;
+  source?: 'folder' | 'upload';
+  format?: string;
 }
 
 export type CanvasElement =
@@ -375,6 +395,30 @@ export interface ScriptDetails {
   version: string;
 }
 
+export type ScreenplayElementType =
+  | 'scene-heading'
+  | 'action'
+  | 'character'
+  | 'parenthetical'
+  | 'dialogue'
+  | 'transition'
+  | 'shot'
+  | 'general';
+
+export interface ScreenplayBlock {
+  id: string;
+  type: ScreenplayElementType;
+  text: string;
+  sceneNumber?: string;
+}
+
+export interface ScreenplayMeta {
+  credit?: string;
+  source?: string;
+  copyright?: string;
+  showSceneNumbers?: boolean;
+}
+
 export interface Project {
   id: string;
   title: string;
@@ -386,6 +430,8 @@ export interface Project {
   canvasHeight: number;
   sceneNumbering: 'automatic' | 'manual';
   scriptDetails: ScriptDetails;
+  screenplay?: ScreenplayBlock[];
+  screenplayMeta?: ScreenplayMeta;
   scenes: Scene[];
   shots: Shot[];
   bibleEntries: BibleEntry[];

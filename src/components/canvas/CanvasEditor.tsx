@@ -2,20 +2,19 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowLeft,
-  ArrowRight,
   ArrowUp,
   ChevronLeft,
   ChevronRight,
-  Circle,
   Cloud,
   Copy,
   Crop,
+  Check,
   Download,
-  Eraser,
   Eye,
   EyeOff,
   FileCode2,
   FlipHorizontal2,
+  Folder,
   FolderPlus,
   Grid3x3,
   Image as ImageIcon,
@@ -24,17 +23,16 @@ import {
   Maximize2,
   MessageCircle,
   MessageSquare,
-  Minus,
   MoreHorizontal,
   MoveHorizontal,
-  PenTool,
+  Package,
   Plus,
   Redo2,
+  RotateCcw,
   RotateCw,
   Search,
   Smile,
   Sparkles,
-  Square,
   Trash2,
   Type,
   Undo2,
@@ -57,11 +55,11 @@ import {
   CharacterId,
   CharacterParts,
   CharacterPose,
+  CustomAssetCategory,
   CustomAssetItem,
   HeadTurnValue,
+  ImageCropInsets,
   ImageElement,
-  PathElement,
-  ShapeKind,
   Shot,
   TemplateId,
   TextElement,
@@ -93,12 +91,23 @@ import {
 import { createId, LOOK_STYLES } from '../../data/presets';
 import { exportArtboardElementToPng, exportSelectedSvg, slugify } from '../../utils/export';
 import { exportProjectToVectorSvg, exportShotToVectorSvg } from '../../utils/vectorExport';
+import { exportStoryboardProPackage } from '../../utils/storyboardProExport';
+import { AUTO_LIBRARY_ASSETS } from '../../data/autoAssets';
+import {
+  addUploadedAssets,
+  loadUploadedAssets,
+  readAssetFiles,
+  removeUploadedAsset,
+  resolveAssetAspect,
+} from '../../utils/customAssetStore';
 import { ShotArtboardPreview } from './ShotArtboardPreview';
+import { fitBubbleTextLines, getBubbleSafeBox } from '../vector/bubbleLayout';
 
-type DrawerTab = 'none' | 'search' | 'add' | 'pen' | 'elements' | 'more';
+type DrawerTab = 'none' | 'search' | 'add' | 'elements' | 'more';
 type CharSubTab = 'none' | 'customize' | 'bodyTurn' | 'headTurn' | 'pose' | 'expression' | 'crop';
+type ResizeHandle = 'nw' | 'ne' | 'sw' | 'se' | 'n' | 's' | 'e' | 'w';
 
-const CUSTOM_ASSETS_KEY = 'inkboard_custom_assets_v1';
+const ASSET_FOLDER_HINT = 'src/assets/library/characters/';
 
 interface CanvasEditorProps {
   project: Project;
@@ -120,8 +129,8 @@ const POSE_OPTIONS: { id: CharacterPose; label: string }[] = [
   { id: 'walk', label: 'Đi bộ' },
   { id: 'run', label: 'Chạy' },
   { id: 'wave', label: 'Vẫy tay' },
-  { id: 'phone', label: 'Cầm ĐT' },
-  { id: 'laptop', label: 'Laptop' },
+  { id: 'phone', label: 'Cầm điện thoại' },
+  { id: 'laptop', label: 'Dùng máy tính' },
   { id: 'sit', label: 'Ngồi' },
   { id: 'point', label: 'Chỉ tay' },
   { id: 'think', label: 'Suy nghĩ' },
@@ -147,19 +156,6 @@ const SHIRT_COLORS = [
   { label: 'Xanh lá', value: '#047857' },
 ];
 
-function loadCustomAssets(): CustomAssetItem[] {
-  try {
-    const raw = localStorage.getItem(CUSTOM_ASSETS_KEY);
-    if (raw) {
-      const arr = JSON.parse(raw);
-      if (Array.isArray(arr)) return arr;
-    }
-  } catch {
-    // ignore storage errors
-  }
-  return [];
-}
-
 export const CanvasEditor: React.FC<CanvasEditorProps> = ({
   project,
   shot,
@@ -178,6 +174,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
   const artboardRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const customPackInputRef = useRef<HTMLInputElement>(null);
+  const customFolderInputRef = useRef<HTMLInputElement>(null);
 
   // Active two-finger touch pinch tracking
   const activeTouchesRef = useRef<Map<number, { x: number; y: number }>>(new Map());
@@ -189,7 +186,12 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
   const [addMode, setAddMode] = useState<'rig' | 'ink'>('rig');
   const [charSubTab, setCharSubTab] = useState<CharSubTab>('none');
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
-  const [customAssets, setCustomAssets] = useState<CustomAssetItem[]>(loadCustomAssets);
+  const [uploadedAssets, setUploadedAssets] = useState<CustomAssetItem[]>([]);
+  const [uploadCategory, setUploadCategory] = useState<CustomAssetCategory>('character');
+  const [customFilter, setCustomFilter] = useState<'all' | CustomAssetCategory>('all');
+  const [isDraggingAssets, setIsDraggingAssets] = useState<boolean>(false);
+  const [uploadNotice, setUploadNotice] = useState<{ text: string; tone: 'ok' | 'err' } | null>(null);
+  const [copiedFolderPath, setCopiedFolderPath] = useState<boolean>(false);
 
   // View helpers
   const [zoomMultiplier, setZoomMultiplier] = useState<number>(1);
@@ -207,11 +209,8 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
   const [libraryTab, setLibraryTab] = useState<'templates' | 'assets' | 'custom' | 'shapes'>('templates');
   const [activeCategory, setActiveCategory] = useState<AssetCategory | null>(null);
 
-  // Pen tool state
-  const [penMode, setPenMode] = useState<'draw' | 'erase'>('draw');
-  const [penColor, setPenColor] = useState<string>('#14171A');
-  const [penWidth, setPenWidth] = useState<number>(4);
-  const [activeStroke, setActiveStroke] = useState<{ x: number; y: number }[] | null>(null);
+  // Free image crop mode toggle
+  const [imageCropActive, setImageCropActive] = useState<boolean>(false);
 
   // Interaction state
   const [dragState, setDragState] = useState<{
@@ -225,7 +224,12 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
     origW: number;
     origH: number;
     origRot: number;
-    handle?: 'nw' | 'ne' | 'sw' | 'se';
+    handle?: ResizeHandle;
+    origCropBox?: CharacterCropBox;
+    origCropInsets?: ImageCropInsets;
+    origFlipX?: boolean;
+    origFlipY?: boolean;
+    origFontSize?: number;
     centerClientX?: number;
     centerClientY?: number;
     startAngle?: number;
@@ -238,13 +242,50 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
   );
   const scale = baseScale * zoomMultiplier;
 
+  const customAssets = useMemo(
+    () => [...AUTO_LIBRARY_ASSETS, ...uploadedAssets],
+    [uploadedAssets]
+  );
+
+  const characterLibraryAssets = useMemo(
+    () => customAssets.filter((a) => (a.category || 'character') === 'character'),
+    [customAssets]
+  );
+
+  const backgroundLibraryAssets = useMemo(
+    () => customAssets.filter((a) => a.category === 'background'),
+    [customAssets]
+  );
+
+  const filteredCustomAssets = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return customAssets.filter((item) => {
+      const cat = item.category || 'character';
+      if (customFilter !== 'all' && cat !== customFilter) return false;
+      if (!q) return true;
+      return (
+        item.name.toLowerCase().includes(q) ||
+        (item.group || '').toLowerCase().includes(q) ||
+        (item.format || '').toLowerCase().includes(q)
+      );
+    });
+  }, [customAssets, customFilter, searchQuery]);
+
   useEffect(() => {
-    try {
-      localStorage.setItem(CUSTOM_ASSETS_KEY, JSON.stringify(customAssets));
-    } catch {
-      // ignore quota errors
-    }
-  }, [customAssets]);
+    let active = true;
+    loadUploadedAssets().then((items) => {
+      if (active) setUploadedAssets(items);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!uploadNotice) return;
+    const t = window.setTimeout(() => setUploadNotice(null), 4200);
+    return () => window.clearTimeout(t);
+  }, [uploadNotice]);
 
   // Auto-fit artboard scale to available viewport
   useEffect(() => {
@@ -349,54 +390,274 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
           shouldRecord
         );
       } else if (dragState.mode === 'resize' && dragState.handle) {
+        const el = shot.elements.find((x) => x.id === dragState.elementId);
+        const handle = dragState.handle;
+        const isEdge = handle === 'n' || handle === 's' || handle === 'e' || handle === 'w';
+        const isCropActive =
+          el &&
+          ((el.type === 'character' && (charSubTab === 'crop' || isEdge)) ||
+            (el.type === 'image' && !el.isBackground && (imageCropActive || isEdge)));
+
+        // Transform delta into element local coordinates (respect rotation)
+        const rad = -((dragState.origRot || 0) * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        const ldx = dx * cos - dy * sin;
+        const ldy = dx * sin + dy * cos;
+
+        if (isCropActive && el?.type === 'character' && dragState.origCropBox) {
+          const ob = dragState.origCropBox;
+          const bw = Math.max(1, ob.right - ob.left);
+          const bh = Math.max(1, ob.bottom - ob.top);
+          const sx = dragState.origW / bw;
+          const sy = dragState.origH / bh;
+          const flipX = Boolean(dragState.origFlipX);
+          const flipY = Boolean(dragState.origFlipY);
+
+          const effLeftDx = flipX ? -ldx : ldx;
+          const effRightDx = flipX ? -ldx : ldx;
+          const effTopDy = flipY ? -ldy : ldy;
+          const effBottomDy = flipY ? -ldy : ldy;
+
+          let nextLeft = ob.left;
+          let nextRight = ob.right;
+          let nextTop = ob.top;
+          let nextBottom = ob.bottom;
+          let newX = dragState.origX;
+          let newY = dragState.origY;
+          let newW = dragState.origW;
+          let newH = dragState.origH;
+
+          if (handle.includes('w')) {
+            const delta = ldx / sx;
+            if (!flipX) {
+              nextLeft = Math.max(-140, Math.min(ob.right - 36, ob.left + delta));
+              const used = (nextLeft - ob.left) * sx;
+              newX = dragState.origX + used;
+              newW = dragState.origW - used;
+            } else {
+              nextRight = Math.min(360, Math.max(ob.left + 36, ob.right + effLeftDx / sx));
+              const used = (ob.right - nextRight) * sx;
+              newX = dragState.origX + used;
+              newW = dragState.origW - used;
+            }
+          }
+          if (handle.includes('e')) {
+            const delta = ldx / sx;
+            if (!flipX) {
+              nextRight = Math.min(360, Math.max(ob.left + 36, ob.right + delta));
+              newW = (nextRight - nextLeft) * sx;
+            } else {
+              nextLeft = Math.max(-140, Math.min(ob.right - 36, ob.left + effRightDx / sx));
+              newW = (nextRight - nextLeft) * sx;
+            }
+          }
+          if (handle.includes('n')) {
+            const delta = ldy / sy;
+            if (!flipY) {
+              nextTop = Math.max(-100, Math.min(ob.bottom - 36, ob.top + delta));
+              const used = (nextTop - ob.top) * sy;
+              newY = dragState.origY + used;
+              newH = dragState.origH - used;
+            } else {
+              nextBottom = Math.min(620, Math.max(ob.top + 36, ob.bottom + effTopDy / sy));
+              const used = (ob.bottom - nextBottom) * sy;
+              newY = dragState.origY + used;
+              newH = dragState.origH - used;
+            }
+          }
+          if (handle.includes('s')) {
+            const delta = ldy / sy;
+            if (!flipY) {
+              nextBottom = Math.min(620, Math.max(ob.top + 36, ob.bottom + delta));
+              newH = (nextBottom - nextTop) * sy;
+            } else {
+              nextTop = Math.max(-100, Math.min(ob.bottom - 36, ob.top + effBottomDy / sy));
+              newH = (nextBottom - nextTop) * sy;
+            }
+          }
+
+          onUpdateShot(
+            (prev) => ({
+              ...prev,
+              elements: prev.elements.map((item) =>
+                item.id === dragState.elementId && item.type === 'character'
+                  ? {
+                      ...item,
+                      x: Math.round(newX),
+                      y: Math.round(newY),
+                      width: Math.max(24, Math.round(newW)),
+                      height: Math.max(24, Math.round(newH)),
+                      cropBox: {
+                        left: Math.round(nextLeft * 10) / 10,
+                        right: Math.round(nextRight * 10) / 10,
+                        top: Math.round(nextTop * 10) / 10,
+                        bottom: Math.round(nextBottom * 10) / 10,
+                      },
+                    }
+                  : item
+              ),
+            }),
+            shouldRecord
+          );
+          return;
+        }
+
+        if (isCropActive && el?.type === 'image' && dragState.origCropInsets) {
+          const oi = dragState.origCropInsets;
+          const visW = Math.max(0.05, 1 - oi.left - oi.right);
+          const visH = Math.max(0.05, 1 - oi.top - oi.bottom);
+          const fullW = dragState.origW / visW;
+          const fullH = dragState.origH / visH;
+          const flipX = Boolean(dragState.origFlipX);
+          const flipY = Boolean(dragState.origFlipY);
+
+          let nextLeft = oi.left;
+          let nextRight = oi.right;
+          let nextTop = oi.top;
+          let nextBottom = oi.bottom;
+          let newX = dragState.origX;
+          let newY = dragState.origY;
+
+          if (handle.includes('w')) {
+            if (!flipX) {
+              nextLeft = Math.max(0, Math.min(1 - oi.right - 0.08, oi.left + ldx / fullW));
+              newX = dragState.origX + (nextLeft - oi.left) * fullW;
+            } else {
+              nextRight = Math.max(0, Math.min(1 - oi.left - 0.08, oi.right + ldx / fullW));
+              newX = dragState.origX + (nextRight - oi.right) * fullW;
+            }
+          }
+          if (handle.includes('e')) {
+            if (!flipX) {
+              nextRight = Math.max(0, Math.min(1 - nextLeft - 0.08, oi.right - ldx / fullW));
+            } else {
+              nextLeft = Math.max(0, Math.min(1 - nextRight - 0.08, oi.left - ldx / fullW));
+            }
+          }
+          if (handle.includes('n')) {
+            if (!flipY) {
+              nextTop = Math.max(0, Math.min(1 - oi.bottom - 0.08, oi.top + ldy / fullH));
+              newY = dragState.origY + (nextTop - oi.top) * fullH;
+            } else {
+              nextBottom = Math.max(0, Math.min(1 - oi.top - 0.08, oi.bottom + ldy / fullH));
+              newY = dragState.origY + (nextBottom - oi.bottom) * fullH;
+            }
+          }
+          if (handle.includes('s')) {
+            if (!flipY) {
+              nextBottom = Math.max(0, Math.min(1 - nextTop - 0.08, oi.bottom - ldy / fullH));
+            } else {
+              nextTop = Math.max(0, Math.min(1 - nextBottom - 0.08, oi.top - ldy / fullH));
+            }
+          }
+
+          const newW = (1 - nextLeft - nextRight) * fullW;
+          const newH = (1 - nextTop - nextBottom) * fullH;
+          const hasAnyCrop =
+            nextTop > 0.002 || nextRight > 0.002 || nextBottom > 0.002 || nextLeft > 0.002;
+
+          onUpdateShot(
+            (prev) => ({
+              ...prev,
+              elements: prev.elements.map((item) =>
+                item.id === dragState.elementId && item.type === 'image'
+                  ? {
+                      ...item,
+                      x: Math.round(newX),
+                      y: Math.round(newY),
+                      width: Math.max(24, Math.round(newW)),
+                      height: Math.max(24, Math.round(newH)),
+                      cropMode: 'full',
+                      cropInsets: hasAnyCrop
+                        ? {
+                            top: Math.round(nextTop * 1000) / 1000,
+                            right: Math.round(nextRight * 1000) / 1000,
+                            bottom: Math.round(nextBottom * 1000) / 1000,
+                            left: Math.round(nextLeft * 1000) / 1000,
+                          }
+                        : undefined,
+                    }
+                  : item
+              ),
+            }),
+            shouldRecord
+          );
+          return;
+        }
+
+        // Standard resize (corners keep aspect for characters/props/images; edges freely resize text/bubbles)
         const aspect = dragState.origW / Math.max(1, dragState.origH);
         let newX = dragState.origX;
         let newY = dragState.origY;
         let newW = dragState.origW;
         let newH = dragState.origH;
 
-        const el = shot.elements.find((x) => x.id === dragState.elementId);
         const keepAspect =
-          e.shiftKey || el?.type === 'character' || el?.type === 'prop' || el?.type === 'image';
+          !isEdge &&
+          (e.shiftKey || el?.type === 'character' || el?.type === 'prop' || el?.type === 'image');
 
-        if (dragState.handle.includes('e')) {
-          newW = Math.max(40, dragState.origW + dx);
+        if (handle.includes('e')) {
+          newW = Math.max(40, dragState.origW + ldx);
         }
-        if (dragState.handle.includes('s')) {
-          newH = Math.max(40, dragState.origH + dy);
+        if (handle.includes('s')) {
+          newH = Math.max(40, dragState.origH + ldy);
         }
-        if (dragState.handle.includes('w')) {
-          const proposed = Math.max(40, dragState.origW - dx);
+        if (handle.includes('w')) {
+          const proposed = Math.max(40, dragState.origW - ldx);
           newX = dragState.origX + (dragState.origW - proposed);
           newW = proposed;
         }
-        if (dragState.handle.includes('n')) {
-          const proposed = Math.max(40, dragState.origH - dy);
+        if (handle.includes('n')) {
+          const proposed = Math.max(40, dragState.origH - ldy);
           newY = dragState.origY + (dragState.origH - proposed);
           newH = proposed;
         }
 
         if (keepAspect) {
           newH = Math.max(40, newW / aspect);
-          if (dragState.handle.includes('n')) {
+          if (handle.includes('n')) {
             newY = dragState.origY + (dragState.origH - newH);
           }
         }
 
+        const nextBubbleFont =
+          el?.type === 'bubble' && dragState.origFontSize
+            ? Math.max(
+                10,
+                Math.min(
+                  120,
+                  Math.round(
+                    dragState.origFontSize *
+                      Math.sqrt((newW / Math.max(1, dragState.origW)) * (newH / Math.max(1, dragState.origH)))
+                  )
+                )
+              )
+            : undefined;
+
         onUpdateShot(
           (prev) => ({
             ...prev,
-            elements: prev.elements.map((item) =>
-              item.id === dragState.elementId
-                ? {
-                    ...item,
-                    x: Math.round(newX),
-                    y: Math.round(newY),
-                    width: Math.round(newW),
-                    height: Math.round(newH),
-                  }
-                : item
-            ),
+            elements: prev.elements.map((item) => {
+              if (item.id !== dragState.elementId) return item;
+              if (item.type === 'bubble' && nextBubbleFont !== undefined) {
+                return {
+                  ...item,
+                  x: Math.round(newX),
+                  y: Math.round(newY),
+                  width: Math.round(newW),
+                  height: Math.round(newH),
+                  fontSize: nextBubbleFont,
+                };
+              }
+              return {
+                ...item,
+                x: Math.round(newX),
+                y: Math.round(newY),
+                width: Math.round(newW),
+                height: Math.round(newH),
+              };
+            }),
           }),
           shouldRecord
         );
@@ -438,7 +699,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
       window.removeEventListener('pointerup', handleUp);
       window.removeEventListener('pointercancel', handleUp);
     };
-  }, [dragState, scale, onUpdateShot, shot.elements]);
+  }, [dragState, scale, onUpdateShot, shot.elements, charSubTab, imageCropActive]);
 
   // Two-finger pinch-to-zoom on mobile viewport
   const handleViewportPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -660,52 +921,66 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
     setDrawer('none');
   };
 
-  const addCustomAssetToCanvas = (asset: CustomAssetItem) => {
-    const h = Math.round(project.canvasHeight * 0.62);
-    const w = Math.round(h * asset.aspect);
+  const addCustomAssetToCanvas = async (asset: CustomAssetItem) => {
+    const cat = asset.category || 'character';
+    if (cat === 'background') {
+      onUpdateShot((prev) => {
+        const withoutBg = prev.elements.filter(
+          (el) => !(el.type === 'template' || (el.type === 'image' && el.isBackground))
+        );
+        const bgEl: ImageElement = {
+          id: createId('bg'),
+          type: 'image',
+          name: asset.name,
+          src: asset.src,
+          objectFit: 'cover',
+          isBackground: true,
+          x: 0,
+          y: 0,
+          width: project.canvasWidth,
+          height: project.canvasHeight,
+          rotation: 0,
+          locked: true,
+        };
+        return { ...prev, elements: [bgEl, ...withoutBg] };
+      }, true);
+      setDrawer('none');
+      return;
+    }
+
+    const aspect =
+      asset.source === 'folder'
+        ? await resolveAssetAspect(asset.src, asset.format)
+        : asset.aspect || 0.65;
+
+    const heightRatio = cat === 'character' ? 0.78 : 0.42;
+    const maxW = project.canvasWidth * (cat === 'character' ? 0.78 : 0.6);
+    let h = Math.round(project.canvasHeight * heightRatio);
+    let w = Math.round(h * aspect);
+    if (w > maxW) {
+      w = Math.round(maxW);
+      h = Math.max(40, Math.round(w / Math.max(0.05, aspect)));
+    }
+    const y =
+      cat === 'character'
+        ? Math.round(project.canvasHeight - h - project.canvasHeight * 0.025)
+        : Math.round((project.canvasHeight - h) / 2);
+
     addElement({
-      id: createId('custom'),
+      id: createId(cat === 'character' ? 'charimg' : 'custom'),
       type: 'image',
-      name: asset.name,
+      name: asset.group ? `${asset.group} · ${asset.name}` : asset.name,
       src: asset.src,
       objectFit: 'contain',
-      blendMultiply: true,
+      blendMultiply: asset.format !== 'svg',
       cropMode: 'full',
       x: Math.round((project.canvasWidth - w) / 2),
-      y: Math.round((project.canvasHeight - h) / 2),
+      y,
       width: w,
       height: h,
       rotation: 0,
     });
-  };
-
-  const addShape = (shape: ShapeKind) => {
-    const isLine = shape === 'line' || shape === 'arrow' || shape === 'double-arrow';
-    const w = isLine ? 280 : 180;
-    const h = isLine ? 48 : 180;
-    addElement({
-      id: createId('shape'),
-      type: 'shape',
-      name:
-        shape === 'rect'
-          ? 'Hình vuông'
-          : shape === 'circle'
-            ? 'Hình tròn'
-            : shape === 'line'
-              ? 'Đường thẳng'
-              : shape === 'arrow'
-                ? 'Mũi tên'
-                : 'Mũi tên 2 chiều',
-      shape,
-      strokeColor: '#14171A',
-      fillColor: isLine ? 'transparent' : '#FFFFFF',
-      strokeWidth: 4,
-      x: Math.round((project.canvasWidth - w) / 2),
-      y: Math.round((project.canvasHeight - h) / 2),
-      width: w,
-      height: h,
-      rotation: 0,
-    });
+    setDrawer('none');
   };
 
   const addBubble = (bubble: BubbleKind) => {
@@ -784,28 +1059,57 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
     e.target.value = '';
   };
 
-  const handleImportCustomPack = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const importFilesIntoLibrary = async (files: File[], targetCategory: CustomAssetCategory) => {
+    if (files.length === 0) return;
+    const { items, skipped } = await readAssetFiles(files, targetCategory, () =>
+      createId('myasset')
+    );
+    if (items.length > 0) {
+      await addUploadedAssets(items);
+      setUploadedAssets((prev) => [...items, ...prev]);
+      const catLabel =
+        targetCategory === 'character'
+          ? 'nhân vật'
+          : targetCategory === 'background'
+            ? 'bối cảnh'
+            : 'đạo cụ';
+      const skipNote = skipped > 0 ? ` (bỏ qua ${skipped} tệp không hỗ trợ)` : '';
+      setUploadNotice({
+        text: `Đã thêm ${items.length} tệp vào thư viện ${catLabel}${skipNote}.`,
+        tone: 'ok',
+      });
+    } else {
+      setUploadNotice({
+        text: 'Không tìm thấy tệp ảnh (.svg, .png, .webp hoặc .jpg) hợp lệ.',
+        tone: 'err',
+      });
+    }
+  };
+
+  const handleImportCustomPack = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    files.forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const src = String(reader.result || '');
-        const img = new Image();
-        img.onload = () => {
-          const item: CustomAssetItem = {
-            id: createId('myasset'),
-            name: file.name.replace(/\.[^.]+$/, ''),
-            src,
-            aspect: img.width / Math.max(1, img.height),
-            createdAt: Date.now(),
-          };
-          setCustomAssets((prev) => [item, ...prev]);
-        };
-        img.src = src;
-      };
-      reader.readAsDataURL(file);
-    });
     e.target.value = '';
+    await importFilesIntoLibrary(files, uploadCategory);
+  };
+
+  const handleDeleteUploadedAsset = async (id: string) => {
+    await removeUploadedAsset(id);
+    setUploadedAssets((prev) => prev.filter((x) => x.id !== id));
+  };
+
+  const openQuickCharacterUpload = () => {
+    setUploadCategory('character');
+    customPackInputRef.current?.click();
+  };
+
+  const copyAssetFolderPath = async () => {
+    try {
+      await navigator.clipboard.writeText(ASSET_FOLDER_HINT);
+      setCopiedFolderPath(true);
+      window.setTimeout(() => setCopiedFolderPath(false), 1800);
+    } catch {
+      // ignore clipboard errors
+    }
   };
 
   const duplicateElement = (id: string) => {
@@ -902,66 +1206,14 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
     updateElement<CharacterElement>(charEl.id, (el) => fitCharacterToBounds(el, parts, crop, cropBox));
   };
 
-  // Freehand Pen drawing pointer handlers on artboard
-  const toArtboardCoords = (clientX: number, clientY: number) => {
-    const rect = artboardRef.current!.getBoundingClientRect();
-    return {
-      x: (clientX - rect.left) / scale,
-      y: (clientY - rect.top) / scale,
-    };
-  };
-
   const handleArtboardPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (drawer === 'pen') {
-      e.stopPropagation();
-      const pt = toArtboardCoords(e.clientX, e.clientY);
-      setActiveStroke([pt]);
-      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-      return;
-    }
     if (e.target === e.currentTarget) {
       setSelectedId(null);
       setCharSubTab('none');
+      setImageCropActive(false);
       setEditingTextId(null);
       setShowMoreMenu(false);
     }
-  };
-
-  const handleArtboardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (drawer === 'pen' && activeStroke) {
-      const pt = toArtboardCoords(e.clientX, e.clientY);
-      setActiveStroke((prev) => (prev ? [...prev, pt] : [pt]));
-    }
-  };
-
-  const handleArtboardPointerUp = () => {
-    if (drawer === 'pen' && activeStroke && activeStroke.length >= 2) {
-      const xs = activeStroke.map((p) => p.x);
-      const ys = activeStroke.map((p) => p.y);
-      const minX = Math.min(...xs) - penWidth;
-      const minY = Math.min(...ys) - penWidth;
-      const maxX = Math.max(...xs) + penWidth;
-      const maxY = Math.max(...ys) + penWidth;
-      const pathEl: PathElement = {
-        id: createId('path'),
-        type: 'path',
-        name: penMode === 'erase' ? 'Nét tẩy' : 'Nét vẽ tay',
-        x: Math.round(minX),
-        y: Math.round(minY),
-        width: Math.max(8, Math.round(maxX - minX)),
-        height: Math.max(8, Math.round(maxY - minY)),
-        rotation: 0,
-        strokeColor: penMode === 'erase' ? shot.background || '#FFFFFF' : penColor,
-        strokeWidth: penMode === 'erase' ? penWidth * 3 : penWidth,
-        eraser: penMode === 'erase',
-        points: activeStroke.map((p) => ({
-          x: Math.round((p.x - minX) * 10) / 10,
-          y: Math.round((p.y - minY) * 10) / 10,
-        })),
-      };
-      onUpdateShot((prev) => ({ ...prev, elements: [...prev.elements, pathEl] }), true);
-    }
-    setActiveStroke(null);
   };
 
   const handleExportFrame = async () => {
@@ -1002,6 +1254,17 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
     }
   };
 
+  const handleExportStoryboardPro = async () => {
+    if (exportingSvg) return;
+    setExportingSvg(true);
+    try {
+      await exportStoryboardProPackage(project);
+    } finally {
+      setExportingSvg(false);
+      setDrawer('none');
+    }
+  };
+
   // Filtered library props & templates
   const filteredProps = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -1032,11 +1295,14 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
     e: React.PointerEvent,
     el: CanvasElement,
     mode: 'move' | 'resize' | 'rotate',
-    handle?: 'nw' | 'ne' | 'sw' | 'se'
+    handle?: ResizeHandle
   ) => {
-    if (drawer === 'pen' || el.locked || editingTextId === el.id) return;
+    if (el.locked || editingTextId === el.id) return;
     if (activeTouchesRef.current.size >= 2) return;
     e.stopPropagation();
+    if (selectedId !== el.id) {
+      setImageCropActive(false);
+    }
     setSelectedId(el.id);
     setShowMoreMenu(false);
     // Defer history snapshot until actual movement exceeds threshold
@@ -1064,6 +1330,23 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
       return;
     }
 
+    let origCropBox: CharacterCropBox | undefined;
+    let origCropInsets: ImageCropInsets | undefined;
+    let origFontSize: number | undefined;
+
+    if (mode === 'resize') {
+      if (el.type === 'character') {
+        const parts = resolveCharacterParts(el.characterId, el.pose, el.expression, el.parts);
+        origCropBox = getCharacterBounds(parts, el.crop, el.cropBox);
+      } else if (el.type === 'image' && !el.isBackground) {
+        origCropInsets = el.cropInsets
+          ? { ...el.cropInsets }
+          : { top: 0, right: 0, bottom: 0, left: 0 };
+      } else if (el.type === 'bubble') {
+        origFontSize = el.fontSize || 24;
+      }
+    }
+
     setDragState({
       mode,
       elementId: el.id,
@@ -1076,11 +1359,16 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
       origH: el.height,
       origRot: el.rotation || 0,
       handle,
+      origCropBox,
+      origCropInsets,
+      origFlipX: el.flipX,
+      origFlipY: el.flipY,
+      origFontSize,
     });
   };
 
   return (
-    <div className="relative flex flex-col flex-1 min-h-0 bg-[#F3F4F6] overflow-hidden select-none overscroll-none">
+    <div className="relative flex flex-col flex-1 min-h-0 ledger-grid overflow-hidden select-none overscroll-none">
       <input
         ref={fileInputRef}
         type="file"
@@ -1091,48 +1379,58 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
       <input
         ref={customPackInputRef}
         type="file"
-        accept="image/svg+xml,image/png,image/webp,image/jpeg"
+        accept=".svg,.png,.webp,.jpg,.jpeg,image/svg+xml,image/png,image/webp,image/jpeg"
         multiple
         className="hidden"
         onChange={handleImportCustomPack}
       />
+      <input
+        ref={customFolderInputRef}
+        type="file"
+        multiple
+        className="hidden"
+        onChange={handleImportCustomPack}
+        {...({ webkitdirectory: '', directory: '' } as Record<string, string>)}
+      />
 
       {/* Compact Shot Switcher Bar */}
-      <div className="flex items-center justify-between px-3 sm:px-4 py-1.5 bg-white border-b border-black/[0.06] shrink-0">
+      <div className="flex items-center justify-between px-3 sm:px-6 py-1.5 bg-[#F2EFE9] border-b-[1.5px] border-[#1B1814] shrink-0">
         <div className="flex items-center gap-1">
           <button
             onClick={() => onSelectShotByIndex(Math.max(0, shotIndex - 1))}
             disabled={shotIndex === 0}
-            className="w-9 h-9 flex items-center justify-center rounded-xl text-neutral-600 hover:bg-neutral-100 disabled:opacity-30"
+            className="w-8 h-8 flex items-center justify-center border border-[#1B1814]/40 bg-white text-[#1B1814] hover:border-[#1B1814] hover:bg-[#F7F5F0] disabled:opacity-30 cursor-pointer"
             title="Cảnh trước"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="text-xs font-semibold text-neutral-800 whitespace-nowrap font-mono tabular-nums px-1">
-            {shotIndex + 1} / {totalShots}
+          <span className="font-mono text-xs font-bold text-[#1B1814] whitespace-nowrap tabular-nums px-2">
+            #{String(shotIndex + 1).padStart(2, '0')} / {String(totalShots).padStart(2, '0')}
           </span>
           <button
             onClick={() => onSelectShotByIndex(Math.min(totalShots - 1, shotIndex + 1))}
             disabled={shotIndex >= totalShots - 1}
-            className="w-9 h-9 flex items-center justify-center rounded-xl text-neutral-600 hover:bg-neutral-100 disabled:opacity-30"
+            className="w-8 h-8 flex items-center justify-center border border-[#1B1814]/40 bg-white text-[#1B1814] hover:border-[#1B1814] hover:bg-[#F7F5F0] disabled:opacity-30 cursor-pointer"
             title="Cảnh tiếp"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
           <button
             onClick={onAddNewShot}
-            className="ml-1 inline-flex items-center gap-1 px-2.5 h-8 text-xs font-medium text-neutral-700 bg-neutral-100 hover:bg-neutral-200 rounded-lg whitespace-nowrap"
+            className="ml-1.5 inline-flex items-center gap-1 px-2.5 h-8 font-mono text-[11px] font-bold uppercase text-[#1B1814] bg-white border border-[#1B1814] hover:bg-[#1B1814] hover:text-white transition-colors whitespace-nowrap cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span className="hidden xs:inline">Cảnh mới</span>
           </button>
         </div>
 
-        <div className="flex items-center gap-1 text-xs text-neutral-600">
+        <div className="flex items-center gap-1 text-xs text-[#1B1814]">
           <button
             onClick={() => setShowGrid((v) => !v)}
-            className={`hidden sm:inline-flex items-center gap-1 px-2.5 h-8 rounded-lg transition-colors ${
-              showGrid ? 'bg-sky-50 text-sky-700 font-medium' : 'hover:bg-neutral-100'
+            className={`hidden sm:inline-flex items-center gap-1 px-2.5 h-8 border font-mono text-[11px] font-bold uppercase transition-colors cursor-pointer ${
+              showGrid
+                ? 'bg-[#1B1814] text-white border-[#1B1814]'
+                : 'bg-white border-[#1B1814]/30 hover:border-[#1B1814]'
             }`}
           >
             <Grid3x3 className="w-3.5 h-3.5" />
@@ -1141,8 +1439,10 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
           <button
             onClick={() => setShowSafeGuides((v) => !v)}
             title="Hiện khung an toàn dùng chung cho 16:9 & 9:16"
-            className={`hidden sm:inline-flex items-center gap-1 px-2.5 h-8 rounded-lg transition-colors whitespace-nowrap ${
-              showSafeGuides ? 'bg-blue-50 text-blue-700 font-medium' : 'hover:bg-neutral-100'
+            className={`hidden sm:inline-flex items-center gap-1 px-2.5 h-8 border font-mono text-[11px] font-bold uppercase transition-colors whitespace-nowrap cursor-pointer ${
+              showSafeGuides
+                ? 'bg-[#B23A22] text-white border-[#1B1814]'
+                : 'bg-white border-[#1B1814]/30 hover:border-[#1B1814]'
             }`}
           >
             16:9 / 9:16
@@ -1150,8 +1450,10 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
           <button
             onClick={() => setShowOnionSkin((v) => !v)}
             disabled={!previousShot}
-            className={`hidden sm:inline-flex items-center gap-1 px-2.5 h-8 rounded-lg transition-colors disabled:opacity-35 ${
-              showOnionSkin ? 'bg-violet-50 text-violet-700 font-medium' : 'hover:bg-neutral-100'
+            className={`hidden sm:inline-flex items-center gap-1 px-2.5 h-8 border font-mono text-[11px] font-bold uppercase transition-colors disabled:opacity-35 cursor-pointer ${
+              showOnionSkin
+                ? 'bg-[#1B1814] text-white border-[#1B1814]'
+                : 'bg-white border-[#1B1814]/30 hover:border-[#1B1814]'
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
@@ -1160,19 +1462,19 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
           <div className="hidden md:flex items-center gap-1 mx-1">
             <button
               onClick={() => setZoomMultiplier((z) => Math.max(0.5, +(z - 0.15).toFixed(2)))}
-              className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-neutral-100"
+              className="w-8 h-8 flex items-center justify-center bg-white border border-[#1B1814]/30 hover:border-[#1B1814] cursor-pointer"
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={() => setZoomMultiplier(1)}
-              className="px-1.5 font-mono tabular-nums text-[11px] hover:bg-neutral-100 rounded min-w-[42px] h-8"
+              className="px-1.5 font-mono tabular-nums text-[11px] font-bold bg-white border border-[#1B1814]/30 hover:border-[#1B1814] min-w-[46px] h-8 cursor-pointer"
             >
               {Math.round(zoomMultiplier * 100)}%
             </button>
             <button
               onClick={() => setZoomMultiplier((z) => Math.min(2.8, +(z + 0.15).toFixed(2)))}
-              className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-neutral-100"
+              className="w-8 h-8 flex items-center justify-center bg-white border border-[#1B1814]/30 hover:border-[#1B1814] cursor-pointer"
             >
               <ZoomIn className="w-3.5 h-3.5" />
             </button>
@@ -1180,22 +1482,25 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
           <button
             onClick={handleExportShotSvg}
             disabled={exportingSvg}
-            title="Xuất cảnh hiện tại ra file Vector SVG (Illustrator / Inkscape)"
-            className="inline-flex items-center gap-1 px-2.5 h-8 text-xs font-semibold text-[#14171A] bg-neutral-100 hover:bg-neutral-200 rounded-lg whitespace-nowrap disabled:opacity-50"
+            title="Xuất cảnh hiện tại ra tệp hình vẽ nét (.svg)"
+            className="inline-flex items-center gap-1 px-2.5 h-8 font-mono text-[11px] font-bold uppercase text-[#1B1814] bg-white border border-[#1B1814] hover:bg-[#F7F5F0] whitespace-nowrap disabled:opacity-50 cursor-pointer"
           >
             <FileCode2 className="w-3.5 h-3.5" />
-            SVG
+            Hình vẽ
           </button>
           <button
             onClick={handleExportFrame}
-            className="inline-flex items-center gap-1.5 px-3 h-8 text-xs font-semibold text-white bg-[#14171A] hover:bg-neutral-800 rounded-lg whitespace-nowrap"
+            title="Tải ảnh cảnh hiện tại (.png)"
+            className="inline-flex items-center gap-1.5 px-3 h-8 font-mono text-[11px] font-bold uppercase text-white bg-[#1B1814] border border-[#1B1814] shadow-[2px_2px_0_#B23A22] hover:bg-[#2b2620] whitespace-nowrap cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
-            PNG
+            Tải ảnh
           </button>
         </div>
       </div>
 
+      {/* Main Canvas Stage (keeps artboard height 100% locked — panels overlay above it) */}
+      <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
       {/* Main Centered Artboard Viewport with Pinch-to-Zoom */}
       <div
         ref={viewportRef}
@@ -1214,7 +1519,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
         }}
       >
         <div
-          className="relative shrink-0 shadow-[0_8px_36px_rgba(0,0,0,0.08)] ring-1 ring-black/[0.06]"
+          className="relative shrink-0 shadow-[6px_6px_0_rgba(27,24,20,0.16)] border-[1.5px] border-[#1B1814]"
           style={{
             width: `${project.canvasWidth * scale}px`,
             height: `${project.canvasHeight * scale}px`,
@@ -1224,11 +1529,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
           <div
             ref={artboardRef}
             onPointerDown={handleArtboardPointerDown}
-            onPointerMove={handleArtboardPointerMove}
-            onPointerUp={handleArtboardPointerUp}
-            className={`relative origin-top-left ${
-              drawer === 'pen' ? 'cursor-crosshair touch-none' : 'cursor-default'
-            }`}
+            className="relative origin-top-left cursor-default"
             style={{
               width: `${project.canvasWidth}px`,
               height: `${project.canvasHeight}px`,
@@ -1342,11 +1643,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                       }
                     }}
                     className={`absolute origin-center ${
-                      el.locked
-                        ? 'pointer-events-auto'
-                        : drawer === 'pen'
-                          ? 'pointer-events-none'
-                          : 'cursor-move touch-none'
+                      el.locked ? 'pointer-events-auto' : 'cursor-move touch-none'
                     }`}
                     style={{
                       left: `${el.x}px`,
@@ -1375,39 +1672,69 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                             fontWeight: el.bold ? 700 : 500,
                           }}
                         />
-                      ) : isEditing && el.type === 'bubble' ? (
-                        <div className="relative w-full h-full">
-                          <ElementVisual element={{ ...el, text: '' }} strokeColor={lookStroke} />
-                          <textarea
-                            autoFocus
-                            value={el.text}
-                            onChange={(e) =>
-                              updateElement<BubbleElement>(el.id, (b) => ({ ...b, text: e.target.value }), false)
-                            }
-                            onBlur={() => setEditingTextId(null)}
-                            className="absolute inset-0 bg-transparent resize-none outline-none text-center px-[16%] pt-[18%] pb-[26%] leading-snug font-medium text-[#14171A]"
-                            style={{ fontSize: `${el.fontSize}px` }}
-                          />
-                        </div>
-                      ) : (
+                      ) : isEditing && el.type === 'bubble' ? (() => {
+                        const box = getBubbleSafeBox(el.bubble);
+                        const fitted = fitBubbleTextLines(
+                          el.text,
+                          el.bubble,
+                          el.width,
+                          el.height,
+                          Math.max(10, el.fontSize || 24)
+                        );
+                        return (
+                          <div className="relative w-full h-full">
+                            <ElementVisual element={{ ...el, text: '' }} strokeColor={lookStroke} />
+                            <div
+                              className="absolute flex items-center justify-center"
+                              style={{
+                                left: `${box.left * 100}%`,
+                                right: `${box.right * 100}%`,
+                                top: `${box.top * 100}%`,
+                                bottom: `${box.bottom * 100}%`,
+                              }}
+                            >
+                              <textarea
+                                autoFocus
+                                rows={Math.max(1, fitted.lines.length)}
+                                value={el.text}
+                                onChange={(e) =>
+                                  updateElement<BubbleElement>(
+                                    el.id,
+                                    (b) => ({ ...b, text: e.target.value }),
+                                    false
+                                  )
+                                }
+                                onBlur={() => setEditingTextId(null)}
+                                className="w-full max-h-full bg-transparent resize-none outline-none text-center font-medium text-[#14171A] overflow-hidden"
+                                style={{
+                                  fontSize: `${fitted.fontSize}px`,
+                                  lineHeight: 1.24,
+                                  overflowWrap: 'anywhere',
+                                  wordBreak: 'break-word',
+                                }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })() : (
                         <ElementVisual element={el} strokeColor={lookStroke} />
                       )}
                     </div>
 
-                    {/* Selection Bounding Box + Smart Clamped Floating Blue Bar + Generous Touch Handles */}
+                    {/* Selection Bounding Box + Smart Clamped Floating Action Bar + Generous Touch Handles */}
                     {isSelected && !el.locked && (
                       <div
                         data-export-exclude="true"
                         className="absolute inset-0 pointer-events-none"
                       >
                         <div
-                          className="absolute inset-0 border-[#2196F3]"
+                          className="absolute inset-0 border-[#B23A22]"
                           style={{ borderWidth: `${Math.max(1.5, 2 / scale)}px` }}
                         />
 
-                        {/* Smart Floating Blue Action Pill on Desktop (mobile uses pinned top bar below shot switcher) */}
+                        {/* Smart Floating Action Bar on Desktop (mobile uses pinned top bar below shot switcher) */}
                         <div
-                          className="hidden sm:flex absolute left-1/2 pointer-events-auto items-center gap-0.5 bg-[#2196F3] text-white rounded-full shadow-lg px-2 py-1 touch-none"
+                          className="hidden sm:flex absolute left-1/2 pointer-events-auto items-center gap-0.5 bg-[#1B1814] text-white border border-[#1B1814] shadow-[3px_3px_0_#B23A22] px-1.5 py-1 touch-none"
                           style={{
                             ...(nearTopEdge
                               ? { bottom: `${-62 / scale}px`, transformOrigin: 'center top' }
@@ -1442,7 +1769,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                               if (wrapper) exportSelectedSvg(wrapper as HTMLElement, el.name);
                             }}
                             className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-white/20 active:bg-white/30"
-                            title="Tải SVG"
+                            title="Tải hình vẽ (.svg)"
                           >
                             <Download className="w-4 h-4" />
                           </button>
@@ -1476,7 +1803,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                               <MoreHorizontal className="w-4 h-4" />
                             </button>
                             {showMoreMenu && (
-                              <div className="absolute right-0 top-11 w-44 bg-white text-[#14171A] rounded-xl shadow-xl border border-black/10 py-1.5 text-xs font-medium z-50">
+                              <div className="absolute right-0 top-11 w-48 bg-white text-[#1B1814] border-[1.5px] border-[#1B1814] shadow-[4px_4px_0_#1B1814] py-1 text-xs font-medium z-50">
                                 <button
                                   onClick={() => {
                                     moveLayer(el.id, 'down');
@@ -1533,8 +1860,11 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                           </div>
                         </div>
 
-                        {/* 4 Corner Resize Handles with invisible 44×44px touch hitboxes */}
+                        {/* 4 Corner Handles (resize normally, free 2-axis crop in Khung/Crop mode) */}
                         {(['nw', 'ne', 'sw', 'se'] as const).map((h) => {
+                          const isCropping =
+                            (el.type === 'character' && charSubTab === 'crop') ||
+                            (el.type === 'image' && !el.isBackground && imageCropActive);
                           const posClass =
                             h === 'nw'
                               ? 'top-0 left-0 -translate-x-1/2 -translate-y-1/2 cursor-nwse-resize'
@@ -1554,21 +1884,66 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                               }}
                             >
                               <div
-                                className="rounded-full bg-white border-2 border-[#2196F3] shadow-sm pointer-events-none"
+                                className={`bg-white shadow-sm pointer-events-none ${
+                                  isCropping
+                                    ? 'rounded-none border-[#1B1814]'
+                                    : 'rounded-full border-[#B23A22]'
+                                }`}
                                 style={{
                                   width: `${15 / scale}px`,
                                   height: `${15 / scale}px`,
-                                  borderWidth: `${Math.max(1.8, 2.2 / scale)}px`,
+                                  borderWidth: `${Math.max(2, 2.5 / scale)}px`,
                                 }}
                               />
                             </div>
                           );
                         })}
 
-                        {/* Blue live dimension pill */}
+                        {/* 4 Edge Pill Handles (ALWAYS drag freely Top / Bottom / Left / Right to crop characters & images, or resize bubbles/text) */}
+                        {(['n', 's', 'w', 'e'] as const).map((h) => {
+                          const isHoriz = h === 'n' || h === 's';
+                          const posClass =
+                            h === 'n'
+                              ? 'top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 cursor-ns-resize'
+                              : h === 's'
+                                ? 'bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 cursor-ns-resize'
+                                : h === 'w'
+                                  ? 'left-0 top-1/2 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize'
+                                  : 'right-0 top-1/2 translate-x-1/2 -translate-y-1/2 cursor-ew-resize';
+                          const isCropping =
+                            (el.type === 'character' && charSubTab === 'crop') ||
+                            (el.type === 'image' && !el.isBackground && imageCropActive);
+                          return (
+                            <div
+                              key={h}
+                              onPointerDown={(e) => handleStartDrag(e, el, 'resize', h)}
+                              title="Kéo để cắt / mở rộng cạnh này"
+                              className={`absolute pointer-events-auto touch-none flex items-center justify-center ${posClass}`}
+                              style={{
+                                width: `${(isHoriz ? 56 : 36) / scale}px`,
+                                height: `${(isHoriz ? 36 : 56) / scale}px`,
+                              }}
+                            >
+                              <div
+                                className={`shadow-sm pointer-events-none border ${
+                                  isCropping
+                                    ? 'bg-[#1B1814] border-white'
+                                    : 'bg-white border-[#B23A22]'
+                                }`}
+                                style={{
+                                  width: `${(isHoriz ? 28 : 8) / scale}px`,
+                                  height: `${(isHoriz ? 8 : 28) / scale}px`,
+                                  borderWidth: `${Math.max(1.5, 2 / scale)}px`,
+                                }}
+                              />
+                            </div>
+                          );
+                        })}
+
+                        {/* Live dimension tag */}
                         {!nearTopEdge && (
                           <div
-                            className="absolute left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-[#2196F3] text-white text-[11px] font-mono tabular-nums font-semibold whitespace-nowrap shadow-sm"
+                            className="absolute left-1/2 -translate-x-1/2 px-2.5 py-0.5 bg-[#1B1814] text-white border border-[#1B1814] text-[11px] font-mono tabular-nums font-bold whitespace-nowrap shadow-[2px_2px_0_#B23A22]"
                             style={{
                               bottom: `${-28 / scale}px`,
                               transform: `translateX(-50%) scale(${1 / scale})`,
@@ -1583,23 +1958,6 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                   </div>
                 );
               })}
-
-            {/* Active Pen Stroke Preview */}
-            {activeStroke && activeStroke.length >= 2 && (
-              <svg
-                viewBox={`0 0 ${project.canvasWidth} ${project.canvasHeight}`}
-                className="absolute inset-0 w-full h-full pointer-events-none z-40"
-              >
-                <path
-                  d={activeStroke.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ')}
-                  fill="none"
-                  stroke={penMode === 'erase' ? '#FFFFFF' : penColor}
-                  strokeWidth={penMode === 'erase' ? penWidth * 3 : penWidth}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            )}
           </div>
         </div>
 
@@ -1607,7 +1965,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
         {selectedElement && !selectedElement.locked && drawer === 'none' && (
           <div
             data-export-exclude="true"
-            className="sm:hidden absolute top-2.5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-0.5 bg-[#2196F3] text-white rounded-full shadow-lg px-2 py-1 touch-none"
+            className="sm:hidden absolute top-2.5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-0.5 bg-[#1B1814] text-white border border-[#1B1814] shadow-[3px_3px_0_#B23A22] px-1.5 py-1 touch-none"
             onPointerDown={(e) => e.stopPropagation()}
           >
             {selectedElement.type === 'character' && (
@@ -1679,7 +2037,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                 <MoreHorizontal className="w-4 h-4" />
               </button>
               {showMoreMenu && (
-                <div className="absolute right-0 top-11 w-44 bg-white text-[#14171A] rounded-xl shadow-xl border border-black/10 py-1.5 text-xs font-medium z-50">
+                <div className="absolute right-0 top-11 w-48 bg-white text-[#1B1814] border-[1.5px] border-[#1B1814] shadow-[4px_4px_0_#1B1814] py-1 text-xs font-medium z-50">
                   <button
                     onClick={(e) => {
                       const wrapper = (e.currentTarget as HTMLElement)
@@ -1691,7 +2049,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     className="w-full flex items-center gap-2 px-3 py-2.5 hover:bg-neutral-100 text-left"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    Tải SVG
+                    Tải hình vẽ (.svg)
                   </button>
                   <button
                     onClick={() => {
@@ -1710,21 +2068,21 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
           </div>
         )}
 
-        {/* Floating Undo / Redo capsule */}
-        <div className="absolute right-3 bottom-3 flex items-center bg-white/95 backdrop-blur rounded-full shadow-md border border-black/[0.08] p-0.5 z-20">
+        {/* Floating Undo / Redo box */}
+        <div className="absolute right-3 bottom-3 flex items-center bg-white border-[1.5px] border-[#1B1814] shadow-[2px_2px_0_#1B1814] z-20">
           <button
             onClick={onUndo}
             disabled={!canUndo}
-            className="w-10 h-10 flex items-center justify-center rounded-full text-neutral-700 hover:bg-neutral-100 disabled:opacity-30"
+            className="w-10 h-10 flex items-center justify-center text-[#1B1814] hover:bg-[#F2EFE9] disabled:opacity-30 cursor-pointer"
             title="Hoàn tác"
           >
             <Undo2 className="w-4 h-4" />
           </button>
-          <div className="w-px h-4 bg-black/10" />
+          <div className="w-px h-6 bg-[#1B1814]/20" />
           <button
             onClick={onRedo}
             disabled={!canRedo}
-            className="w-10 h-10 flex items-center justify-center rounded-full text-neutral-700 hover:bg-neutral-100 disabled:opacity-30"
+            className="w-10 h-10 flex items-center justify-center text-[#1B1814] hover:bg-[#F2EFE9] disabled:opacity-30 cursor-pointer"
             title="Làm lại"
           >
             <Redo2 className="w-4 h-4" />
@@ -1735,27 +2093,23 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
       {/* BACKDROP FOR MOBILE BOTTOM SHEETS */}
       {(drawer === 'add' || drawer === 'search' || drawer === 'elements' || drawer === 'more') && (
         <div
-          className="fixed inset-0 bg-black/20 z-30 sm:hidden"
+          className="absolute inset-0 bg-[#1B1814]/25 z-30 sm:hidden"
           onClick={() => setDrawer('none')}
         />
       )}
 
-      {/* STORYTRIBE-STYLE 8-TAB VECTOR CHARACTER CUSTOMIZER */}
-      {selectedElement?.type === 'character' && charSubTab === 'customize' && drawer === 'none' && (
-        <CharacterBuilderSheet
-          character={selectedElement}
-          onUpdateParts={(nextParts) =>
-            updateElement<CharacterElement>(selectedElement.id, (c) =>
-              fitCharacterToBounds(c, nextParts, c.crop, c.cropBox)
-            )
-          }
-          onClose={() => setCharSubTab('none')}
-        />
-      )}
+      {/* OVERLAY CONTROL PANELS & DRAWERS (float above canvas with zero resize jitter) */}
+      <div className="absolute inset-x-0 bottom-0 z-40 flex flex-col justify-end pointer-events-none max-h-full">
+        {/* Image crop floating hint */}
+        {selectedElement?.type === 'image' && !selectedElement.isBackground && drawer === 'none' && imageCropActive && (
+          <div className="mx-auto mb-2 px-3.5 py-1.5 bg-[#1B1814] text-white border border-[#1B1814] shadow-[2px_2px_0_#B23A22] font-mono text-[11px] font-bold pointer-events-none">
+            Kéo trực tiếp 4 cạnh hoặc 4 góc trên ảnh để cắt / mở rộng tự do
+          </div>
+        )}
 
       {/* RIG CHARACTER CONTEXTUAL SUB-PANEL */}
       {selectedElement?.type === 'character' && charSubTab !== 'none' && charSubTab !== 'customize' && (
-        <div className="bg-white border-t border-black/[0.07] px-4 py-3 shrink-0 z-30">
+        <div className="pointer-events-auto bg-white border-t-[1.5px] border-[#1B1814] shadow-[0_-6px_0_rgba(27,24,20,0.08)] px-4 py-3">
           <div className="max-w-2xl mx-auto">
             {charSubTab === 'bodyTurn' && (
               <div className="space-y-3">
@@ -1782,7 +2136,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                           }))
                         }
                         className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-colors ${
-                          active ? 'bg-violet-50 ring-1 ring-violet-300 text-violet-800' : 'hover:bg-neutral-100 text-neutral-600'
+                          active ? 'bg-[#F2EFE9] border border-[#B23A22] text-[#B23A22] shadow-[2px_2px_0_#B23A22]' : 'border border-transparent hover:bg-[#F2EFE9] text-[#1B1814]/75'
                         }`}
                       >
                         <BodyTurnIcon angle={opt.key} active={active} />
@@ -1806,7 +2160,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                         false
                       )
                     }
-                    className="flex-1 accent-violet-600 h-6"
+                    className="flex-1 accent-[#B23A22] h-6"
                   />
                   <span className="text-[11px] font-mono tabular-nums text-neutral-500 w-9 text-right">
                     {selectedElement.bodyTurn}°
@@ -1830,7 +2184,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                           }))
                         }
                         className={`p-2 rounded-xl shrink-0 ${
-                          active ? 'bg-violet-50 ring-1 ring-violet-300' : 'hover:bg-neutral-100'
+                          active ? 'bg-[#F2EFE9] border border-[#B23A22] shadow-[2px_2px_0_#B23A22]' : 'border border-transparent hover:bg-[#F2EFE9]'
                         }`}
                       >
                         <HeadTurnIcon turn={t} active={active} />
@@ -1851,7 +2205,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                       false
                     )
                   }
-                  className="w-full accent-violet-600 h-6"
+                  className="w-full accent-[#B23A22] h-6"
                 />
               </div>
             )}
@@ -1873,7 +2227,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     }
                     className={`px-3.5 py-2 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 snap-start ${
                       selectedElement.pose === p.id
-                        ? 'bg-[#14171A] text-white'
+                        ? 'bg-[#1B1814] text-white border border-[#1B1814] shadow-[2px_2px_0_#B23A22]'
                         : 'bg-neutral-100 text-neutral-700'
                     }`}
                   >
@@ -1901,7 +2255,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                       }
                       className={`px-3.5 py-2 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 ${
                         selectedElement.expression === exp.id
-                          ? 'bg-[#14171A] text-white'
+                          ? 'bg-[#1B1814] text-white border border-[#1B1814] shadow-[2px_2px_0_#B23A22]'
                           : 'bg-neutral-100 text-neutral-700'
                       }`}
                     >
@@ -1922,7 +2276,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                       }
                       className={`w-7 h-7 rounded-full border ${
                         selectedElement.shirtColor === col.value
-                          ? 'ring-2 ring-violet-500 ring-offset-1 border-black/30'
+                          ? 'ring-2 ring-[#B23A22] ring-offset-1 border-[#1B1814]'
                           : 'border-black/20'
                       }`}
                       style={{ backgroundColor: col.value }}
@@ -1940,7 +2294,6 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                 selectedElement.parts
               );
               const currBounds = getCharacterBounds(currParts, selectedElement.crop, selectedElement.cropBox);
-              const autoBounds = getCharacterBounds(currParts, 'full');
               const setEdge = (edge: keyof CharacterCropBox, val: number) => {
                 const nextBox: CharacterCropBox = { ...currBounds, [edge]: val };
                 if (edge === 'left') nextBox.left = Math.min(val, nextBox.right - 40);
@@ -1953,109 +2306,68 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                   false
                 );
               };
-              const isKneePreset =
-                Boolean(selectedElement.cropBox) &&
-                Math.abs((selectedElement.cropBox?.bottom || 0) - 400) < 12;
-
               return (
-                <div className="space-y-3">
-                  <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 px-1">
+                    <span className="text-[11px] text-neutral-600 leading-snug">
+                      Kéo trực tiếp 4 cạnh hoặc 4 góc trên khung hình để cắt / mở rộng tự do
+                    </span>
                     <button
                       onClick={() => handleCropChange(selectedElement, 'full', undefined)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors ${
-                        !selectedElement.cropBox && selectedElement.crop === 'full'
-                          ? 'bg-[#14171A] text-white'
-                          : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
-                      }`}
+                      className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-[11px] font-semibold text-neutral-800"
                     >
-                      Tự động (Đầy đủ)
-                    </button>
-                    <button
-                      onClick={() =>
-                        handleCropChange(selectedElement, 'full', {
-                          left: autoBounds.left,
-                          top: autoBounds.top,
-                          right: autoBounds.right,
-                          bottom: 400,
-                        })
-                      }
-                      className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors ${
-                        isKneePreset
-                          ? 'bg-[#14171A] text-white'
-                          : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
-                      }`}
-                    >
-                      Trên gối
-                    </button>
-                    <button
-                      onClick={() => handleCropChange(selectedElement, 'medium', undefined)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors ${
-                        !selectedElement.cropBox && selectedElement.crop === 'medium'
-                          ? 'bg-[#14171A] text-white'
-                          : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
-                      }`}
-                    >
-                      Trung cảnh
-                    </button>
-                    <button
-                      onClick={() => handleCropChange(selectedElement, 'closeup', undefined)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors ${
-                        !selectedElement.cropBox && selectedElement.crop === 'closeup'
-                          ? 'bg-[#14171A] text-white'
-                          : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
-                      }`}
-                    >
-                      Cận mặt
+                      <RotateCcw className="w-3 h-3" />
+                      Đặt lại
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-2 px-1">
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 px-1">
                     <label className="flex items-center gap-2 text-[11px] text-neutral-600">
-                      <span className="w-12 shrink-0">Cắt trên</span>
-                      <input
-                        type="range"
-                        min={-20}
-                        max={240}
-                        step={4}
-                        value={Math.round(currBounds.top)}
-                        onChange={(e) => setEdge('top', Number(e.target.value))}
-                        className="flex-1 accent-violet-600 h-5"
-                      />
-                    </label>
-                    <label className="flex items-center gap-2 text-[11px] text-neutral-600">
-                      <span className="w-12 shrink-0">Cắt dưới</span>
-                      <input
-                        type="range"
-                        min={120}
-                        max={560}
-                        step={4}
-                        value={Math.round(currBounds.bottom)}
-                        onChange={(e) => setEdge('bottom', Number(e.target.value))}
-                        className="flex-1 accent-violet-600 h-5"
-                      />
-                    </label>
-                    <label className="flex items-center gap-2 text-[11px] text-neutral-600">
-                      <span className="w-12 shrink-0">Mở trái</span>
+                      <span className="w-10 shrink-0">Trên</span>
                       <input
                         type="range"
                         min={-80}
-                        max={100}
-                        step={4}
-                        value={Math.round(currBounds.left)}
-                        onChange={(e) => setEdge('left', Number(e.target.value))}
-                        className="flex-1 accent-violet-600 h-5"
+                        max={280}
+                        step={2}
+                        value={Math.round(currBounds.top)}
+                        onChange={(e) => setEdge('top', Number(e.target.value))}
+                        className="flex-1 accent-[#1B1814] h-5"
                       />
                     </label>
-                    <label className="flex items-center gap-2 text-[11px] text-neutral-600">
-                      <span className="w-12 shrink-0">Mở phải</span>
+                    <label className="flex items-center gap-2 text-[11px] text-[#1B1814]/70">
+                      <span className="w-10 shrink-0">Dưới</span>
                       <input
                         type="range"
-                        min={100}
-                        max={300}
-                        step={4}
+                        min={80}
+                        max={600}
+                        step={2}
+                        value={Math.round(currBounds.bottom)}
+                        onChange={(e) => setEdge('bottom', Number(e.target.value))}
+                        className="flex-1 accent-[#1B1814] h-5"
+                      />
+                    </label>
+                    <label className="flex items-center gap-2 text-[11px] text-[#1B1814]/70">
+                      <span className="w-10 shrink-0">Trái</span>
+                      <input
+                        type="range"
+                        min={-120}
+                        max={120}
+                        step={2}
+                        value={Math.round(currBounds.left)}
+                        onChange={(e) => setEdge('left', Number(e.target.value))}
+                        className="flex-1 accent-[#1B1814] h-5"
+                      />
+                    </label>
+                    <label className="flex items-center gap-2 text-[11px] text-[#1B1814]/70">
+                      <span className="w-10 shrink-0">Phải</span>
+                      <input
+                        type="range"
+                        min={80}
+                        max={340}
+                        step={2}
                         value={Math.round(currBounds.right)}
                         onChange={(e) => setEdge('right', Number(e.target.value))}
-                        className="flex-1 accent-violet-600 h-5"
+                        className="flex-1 accent-[#1B1814] h-5"
                       />
                     </label>
                   </div>
@@ -2068,7 +2380,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
 
       {/* BUBBLE / TEXT QUICK EDIT BAR */}
       {selectedElement && (selectedElement.type === 'bubble' || selectedElement.type === 'text') && (
-        <div className="bg-white border-t border-black/[0.07] px-3 py-2.5 shrink-0 z-30">
+        <div className="pointer-events-auto bg-white border-t-[1.5px] border-[#1B1814] shadow-[0_-6px_0_rgba(27,24,20,0.08)] px-3 py-2.5">
           <div className="max-w-3xl mx-auto flex flex-wrap items-center gap-2">
             <input
               type="text"
@@ -2081,7 +2393,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                 )
               }
               placeholder="Nội dung..."
-              className="flex-1 min-w-[160px] px-3 py-2 text-sm bg-neutral-100 rounded-xl outline-none focus:ring-2 focus:ring-sky-500/40"
+              className="flex-1 min-w-[160px] px-3 py-2 text-sm bg-[#F7F5F0] border border-[#1B1814] outline-none focus:border-[#B23A22]"
             />
             <div className="flex items-center gap-1">
               <button
@@ -2099,7 +2411,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                 onClick={() =>
                   updateElement(selectedElement.id, (el) => ({
                     ...(el as BubbleElement | TextElement),
-                    fontSize: Math.min(72, (el as BubbleElement | TextElement).fontSize + 2),
+                    fontSize: Math.min(120, (el as BubbleElement | TextElement).fontSize + 2),
                   }))
                 }
                 className="w-9 h-9 text-xs font-semibold bg-neutral-100 rounded-lg"
@@ -2118,7 +2430,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     }
                     className={`px-2.5 h-9 text-[11px] font-medium rounded-lg ${
                       selectedElement.tailSide === side
-                        ? 'bg-[#14171A] text-white'
+                        ? 'bg-[#1B1814] text-white border border-[#1B1814]'
                         : 'bg-neutral-100 text-neutral-700'
                     }`}
                   >
@@ -2130,85 +2442,24 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
         </div>
       )}
 
-      {/* PEN TOOL BAR */}
-      {drawer === 'pen' && (
-        <div className="bg-white border-t border-black/[0.08] px-4 py-3 shrink-0 z-40 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <div className="max-w-xl mx-auto flex items-center justify-between gap-3 flex-wrap">
-            <div className="flex items-center gap-1 p-1 bg-neutral-100 rounded-xl">
-              <button
-                onClick={() => setPenMode('draw')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium ${
-                  penMode === 'draw' ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-600'
-                }`}
-              >
-                <PenTool className="w-3.5 h-3.5" />
-                Vẽ mực
-              </button>
-              <button
-                onClick={() => setPenMode('erase')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium ${
-                  penMode === 'erase' ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-600'
-                }`}
-              >
-                <Eraser className="w-3.5 h-3.5" />
-                Tẩy
-              </button>
-            </div>
-            <div className="flex items-center gap-2">
-              {['#14171A', '#2196F3', '#DC2626', '#16A34A', '#7C3AED'].map((c) => (
-                <button
-                  key={c}
-                  onClick={() => {
-                    setPenColor(c);
-                    setPenMode('draw');
-                  }}
-                  className={`w-7 h-7 rounded-full border ${
-                    penColor === c && penMode === 'draw'
-                      ? 'ring-2 ring-offset-1 ring-neutral-900 border-white'
-                      : 'border-black/15'
-                  }`}
-                  style={{ backgroundColor: c }}
-                />
-              ))}
-            </div>
-            <div className="flex items-center gap-2">
-              <input
-                type="range"
-                min={2}
-                max={16}
-                value={penWidth}
-                onChange={(e) => setPenWidth(Number(e.target.value))}
-                className="w-20 accent-[#14171A]"
-              />
-              <button
-                onClick={() => setDrawer('none')}
-                className="px-3.5 py-2 text-xs font-semibold bg-[#14171A] text-white rounded-xl"
-              >
-                Xong
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ADD DRAWER (100% Pure Vector Characters + Custom SVG/PNG Import) */}
+      {/* ADD DRAWER (100% Pure Vector Characters + Custom SVG/PNG/WebP Import) */}
       {drawer === 'add' && (
-        <div className="bg-white border-t border-black/[0.08] shadow-[0_-16px_40px_rgba(0,0,0,0.12)] rounded-t-3xl px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] shrink-0 z-40 max-h-[60vh] overflow-y-auto studio-scroll">
-          <div className="w-10 h-1 rounded-full bg-black/15 mx-auto mb-3" />
+        <div className="pointer-events-auto bg-white border-t-[1.5px] border-[#1B1814] shadow-[0_-6px_0_rgba(27,24,20,0.08)] px-4 pt-2 pb-4 max-h-[60vh] overflow-y-auto studio-scroll">
+          <div className="w-10 h-1 bg-[#1B1814]/25 mx-auto mb-3" />
           <div className="flex items-center justify-between gap-2 mb-3">
             <div className="flex items-center gap-1 p-1 bg-neutral-100 rounded-xl">
               <button
                 onClick={() => setAddMode('rig')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
-                  addMode === 'rig' ? 'bg-white text-[#14171A] shadow-sm' : 'text-neutral-600'
+                  addMode === 'rig' ? 'bg-white text-[#1B1814] border border-[#1B1814] shadow-[1px_1px_0_#1B1814]' : 'text-[#1B1814]/65 border border-transparent'
                 }`}
               >
-                Nhân vật Vector
+                Nhân vật tùy chỉnh
               </button>
               <button
                 onClick={() => setAddMode('ink')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
-                  addMode === 'ink' ? 'bg-white text-[#14171A] shadow-sm' : 'text-neutral-600'
+                className={`px-3 py-1.5 text-xs font-mono font-bold uppercase transition-all whitespace-nowrap cursor-pointer ${
+                  addMode === 'ink' ? 'bg-white text-[#1B1814] border border-[#1B1814] shadow-[1px_1px_0_#1B1814]' : 'text-[#1B1814]/65 border border-transparent'
                 }`}
               >
                 Ảnh minh họa
@@ -2224,9 +2475,21 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
 
           <div className="text-[11px] text-neutral-500 mb-2.5">
             {addMode === 'rig'
-              ? '100% Vector SVG sắc nét — tùy biến 8 lớp (tóc, mặt, áo, tay, chân, nếp nhăn, râu, kính) & xoay đầu/thân mượt mà'
-              : 'Ảnh PNG minh họa tách nền (dùng tạm nếu không cần xoay góc) hoặc nhập bộ SVG/PNG riêng của bạn'}
+              ? 'Hình vẽ sắc nét — tùy biến 8 lớp (tóc, mặt, áo, tay, chân, nếp nhăn, râu, kính) và xoay đầu/thân mượt mà'
+              : 'Ảnh minh họa tách nền (dùng nhanh nếu không cần xoay góc) hoặc tải lên bộ ảnh riêng của bạn'}
           </div>
+
+          {uploadNotice && (
+            <div
+              className={`mb-2.5 px-3 py-2 rounded-xl text-xs font-medium ${
+                uploadNotice.tone === 'ok'
+                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                  : 'bg-red-50 text-red-700 border border-red-200'
+              }`}
+            >
+              {uploadNotice.text}
+            </div>
+          )}
 
           {/* Character Horizontal Snap Carousel */}
           {addMode === 'rig' ? (
@@ -2251,12 +2514,51 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                   </span>
                 </div>
               ))}
+              {characterLibraryAssets.map((item) => (
+                <div
+                  key={item.id}
+                  onClick={() => addCustomAssetToCanvas(item)}
+                  className="relative group flex flex-col items-center shrink-0 w-24 sm:w-28 snap-start cursor-pointer active:scale-[0.98] transition-transform"
+                >
+                  {item.source !== 'folder' && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteUploadedAsset(item.id);
+                      }}
+                      title="Xóa khỏi thư viện"
+                      className="absolute top-1.5 right-1.5 z-10 w-6 h-6 rounded-full bg-white/95 border border-black/15 flex items-center justify-center text-neutral-500 hover:text-red-600 opacity-90 sm:opacity-0 group-hover:opacity-100"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                  <div className="w-24 h-40 sm:w-28 sm:h-44 rounded-xl bg-neutral-50 border border-black/[0.08] flex items-end justify-center mb-1.5 p-1.5 overflow-hidden">
+                    <img
+                      src={item.src}
+                      alt={item.name}
+                      draggable={false}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                  <span className="text-xs font-bold text-neutral-900 truncate max-w-full">{item.name}</span>
+                  <span className="text-[10px] text-neutral-500 mb-1.5 truncate max-w-full">
+                    {item.group
+                      ? item.group
+                      : item.source === 'folder'
+                        ? `Thư mục · ${(item.format || 'ảnh').toUpperCase()}`
+                        : `Tải lên · ${(item.format || 'ảnh').toUpperCase()}`}
+                  </span>
+                  <span className="w-full py-1.5 text-center text-xs font-semibold text-neutral-900 bg-white border border-black/20 rounded-lg">
+                    Thêm
+                  </span>
+                </div>
+              ))}
               <div
-                onClick={() => customPackInputRef.current?.click()}
-                className="flex flex-col items-center justify-center shrink-0 w-24 h-[212px] snap-start rounded-xl border-2 border-dashed border-black/20 text-neutral-600 cursor-pointer hover:border-violet-500 hover:text-violet-700 px-2.5 text-center gap-2"
+                onClick={openQuickCharacterUpload}
+                className="flex flex-col items-center justify-center shrink-0 w-24 h-[212px] snap-start border-[1.5px] border-dashed border-[#1B1814]/50 text-[#1B1814]/70 cursor-pointer hover:border-[#B23A22] hover:text-[#B23A22] px-2.5 text-center gap-2"
               >
                 <FolderPlus className="w-6 h-6" />
-                <span className="text-[11px] font-semibold leading-tight">Nhập SVG / PNG riêng</span>
+                <span className="text-[11px] font-semibold leading-tight">Tải ảnh nhân vật</span>
               </div>
             </div>
           ) : (
@@ -2282,29 +2584,63 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                   </span>
                 </div>
               ))}
+              {characterLibraryAssets.map((item) => (
+                <div
+                  key={item.id}
+                  onClick={() => addCustomAssetToCanvas(item)}
+                  className="relative group flex flex-col items-center shrink-0 w-28 sm:w-32 snap-start cursor-pointer active:scale-[0.98] transition-transform"
+                >
+                  {item.source !== 'folder' && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteUploadedAsset(item.id);
+                      }}
+                      title="Xóa khỏi thư viện"
+                      className="absolute top-1.5 right-1.5 z-10 w-6 h-6 rounded-full bg-white/95 border border-black/15 flex items-center justify-center text-neutral-500 hover:text-red-600 opacity-90 sm:opacity-0 group-hover:opacity-100"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                  <div className="w-28 h-40 sm:w-32 sm:h-44 rounded-xl bg-white border border-black/[0.08] overflow-hidden flex items-center justify-center mb-1.5 p-1">
+                    <img
+                      src={item.src}
+                      alt={item.name}
+                      draggable={false}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                  <span className="text-xs font-bold text-neutral-900 truncate max-w-full">{item.name}</span>
+                  <span className="text-[10px] text-neutral-500 mb-1.5 truncate max-w-full">
+                    {item.group
+                      ? item.group
+                      : item.source === 'folder'
+                        ? `Thư mục · ${(item.format || 'ảnh').toUpperCase()}`
+                        : `Tải lên · ${(item.format || 'ảnh').toUpperCase()}`}
+                  </span>
+                  <span className="w-full py-1.5 text-center text-xs font-semibold text-neutral-900 bg-white border border-black/20 rounded-lg">
+                    Thêm
+                  </span>
+                </div>
+              ))}
               <div
-                onClick={() => customPackInputRef.current?.click()}
-                className="flex flex-col items-center justify-center shrink-0 w-28 h-[212px] snap-start rounded-xl border-2 border-dashed border-black/20 text-neutral-600 cursor-pointer hover:border-violet-500 hover:text-violet-700 px-3 text-center gap-2"
+                onClick={openQuickCharacterUpload}
+                className="flex flex-col items-center justify-center shrink-0 w-28 h-[212px] snap-start border-[1.5px] border-dashed border-[#1B1814]/50 text-[#1B1814]/70 cursor-pointer hover:border-[#B23A22] hover:text-[#B23A22] px-3 text-center gap-2"
               >
                 <FolderPlus className="w-6 h-6" />
-                <span className="text-xs font-semibold leading-tight">Nhập bộ SVG / PNG riêng</span>
+                <span className="text-xs font-semibold leading-tight">Tải ảnh nhân vật</span>
               </div>
             </div>
           )}
 
           <div className="h-px bg-black/[0.07] my-3" />
 
-          {/* Shapes, Speech Bubbles, Upload grid */}
-          <div className="grid grid-cols-5 sm:grid-cols-10 gap-1">
+          {/* Layout essentials: Text, Speech Bubbles, Upload (geometric shapes removed) */}
+          <div className="grid grid-cols-5 gap-1">
             <QuickToolBtn icon={<Type className="w-5 h-5" />} label="Chữ" onClick={addText} />
-            <QuickToolBtn icon={<Square className="w-5 h-5" />} label="Vuông" onClick={() => addShape('rect')} />
-            <QuickToolBtn icon={<Circle className="w-5 h-5" />} label="Tròn" onClick={() => addShape('circle')} />
-            <QuickToolBtn icon={<Minus className="w-5 h-5 -rotate-45" />} label="Đường" onClick={() => addShape('line')} />
-            <QuickToolBtn icon={<ArrowRight className="w-5 h-5 -rotate-45" />} label="Mũi tên" onClick={() => addShape('arrow')} />
-            <QuickToolBtn icon={<MoveHorizontal className="w-5 h-5 -rotate-45" />} label="2 chiều" onClick={() => addShape('double-arrow')} />
             <QuickToolBtn icon={<MessageSquare className="w-5 h-5" />} label="Thoại" onClick={() => addBubble('speech-rect')} />
-            <QuickToolBtn icon={<MessageCircle className="w-5 h-5" />} label="Oval" onClick={() => addBubble('speech-oval')} />
-            <QuickToolBtn icon={<Cloud className="w-5 h-5" />} label="Nghĩ" onClick={() => addBubble('thought')} />
+            <QuickToolBtn icon={<MessageCircle className="w-5 h-5" />} label="Thoại tròn" onClick={() => addBubble('speech-oval')} />
+            <QuickToolBtn icon={<Cloud className="w-5 h-5" />} label="Suy nghĩ" onClick={() => addBubble('thought')} />
             <QuickToolBtn icon={<Upload className="w-5 h-5" />} label="Tải ảnh" onClick={() => fileInputRef.current?.click()} />
           </div>
         </div>
@@ -2312,8 +2648,8 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
 
       {/* SEARCH & ASSET LIBRARY DRAWER (with Phông nền Pro, Đạo cụ, Thư viện riêng!) */}
       {drawer === 'search' && (
-        <div className="bg-white border-t border-black/[0.08] shadow-[0_-16px_40px_rgba(0,0,0,0.12)] rounded-t-3xl px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] shrink-0 z-40 h-[62vh] flex flex-col">
-          <div className="w-10 h-1 rounded-full bg-black/15 mx-auto mb-2.5 shrink-0" />
+        <div className="pointer-events-auto bg-white border-t-[1.5px] border-[#1B1814] shadow-[0_-6px_0_rgba(27,24,20,0.08)] px-4 pt-2 pb-4 h-[62vh] max-h-full flex flex-col">
+          <div className="w-10 h-1 bg-[#1B1814]/25 mx-auto mb-2.5 shrink-0" />
           <div className="flex items-center gap-2 mb-2.5 shrink-0">
             {activeCategory && libraryTab === 'assets' && (
               <button
@@ -2330,7 +2666,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tìm đạo cụ, bối cảnh, biểu tượng..."
-                className="w-full pl-9 pr-8 py-2 text-sm bg-neutral-100 rounded-xl outline-none focus:ring-2 focus:ring-violet-500/30"
+                className="w-full pl-9 pr-8 py-2 text-sm bg-[#F7F5F0] border border-[#1B1814] outline-none focus:border-[#B23A22]"
               />
               {searchQuery && (
                 <button
@@ -2356,14 +2692,14 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                 { id: 'templates', label: 'Bối cảnh' },
                 { id: 'assets', label: 'Đạo cụ' },
                 { id: 'custom', label: `Thư viện riêng (${customAssets.length})` },
-                { id: 'shapes', label: 'Khung & Thoại' },
+                { id: 'shapes', label: 'Chữ & Thoại' },
               ] as const
             ).map((t) => (
               <button
                 key={t.id}
                 onClick={() => setLibraryTab(t.id)}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 transition-colors ${
-                  libraryTab === t.id ? 'bg-[#14171A] text-white' : 'text-neutral-600 hover:bg-neutral-100'
+                  libraryTab === t.id ? 'bg-[#1B1814] text-white border border-[#1B1814]' : 'text-[#1B1814]/70 border border-transparent hover:bg-[#F2EFE9]'
                 }`}
               >
                 {t.label}
@@ -2374,12 +2710,42 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
           <div className="flex-1 overflow-y-auto studio-scroll">
             {libraryTab === 'templates' && (
               <div className="space-y-4">
+                {backgroundLibraryAssets.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="text-[11px] font-semibold text-neutral-500">
+                      Bối cảnh từ thư mục & tải lên ({backgroundLibraryAssets.length})
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {backgroundLibraryAssets.map((bg) => (
+                        <button
+                          key={bg.id}
+                          onClick={() => addCustomAssetToCanvas(bg)}
+                          className="relative border-[1.5px] border-[#1B1814]/40 hover:border-[#B23A22] overflow-hidden bg-white text-left transition-all cursor-pointer"
+                        >
+                          <div className="aspect-video w-full bg-white">
+                            <img
+                              src={bg.src}
+                              alt={bg.name}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <span className="absolute top-2 left-2 px-2 py-0.5 font-mono text-[10px] font-bold uppercase bg-[#1B1814] text-white">
+                            {bg.source === 'folder' ? 'Thư mục' : 'Tải lên'}
+                          </span>
+                          <div className="px-3 py-2 text-xs font-semibold text-[#1B1814] border-t border-[#1B1814]/15 truncate">
+                            {bg.name}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {INK_TEMPLATE_CATALOG.map((tpl) => (
                     <button
                       key={tpl.id}
                       onClick={() => addInkTemplate(tpl)}
-                      className="relative rounded-xl border border-black/15 hover:border-[#2196F3] overflow-hidden bg-white text-left transition-all"
+                      className="relative border-[1.5px] border-[#1B1814]/40 hover:border-[#B23A22] overflow-hidden bg-white text-left transition-all cursor-pointer"
                     >
                       <div className="aspect-video w-full bg-white">
                         <img
@@ -2388,22 +2754,22 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                           className="w-full h-full object-cover"
                         />
                       </div>
-                      <span className="absolute top-2 left-2 px-2 py-0.5 text-[10px] font-bold bg-[#14171A] text-white rounded">
-                        Ảnh nền nét mực (PNG)
+                      <span className="absolute top-2 left-2 px-2 py-0.5 font-mono text-[10px] font-bold uppercase bg-[#1B1814] text-white">
+                        Ảnh nền nét mực
                       </span>
-                      <div className="px-3 py-2 text-xs font-semibold text-neutral-900 border-t border-black/[0.06]">
+                      <div className="px-3 py-2 text-xs font-semibold text-[#1B1814] border-t border-[#1B1814]/15">
                         {tpl.name}
                       </div>
                     </button>
                   ))}
                 </div>
-                <div className="text-[11px] font-semibold text-neutral-500">Mẫu vector cơ bản</div>
+                <div className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#1B1814]/60">Mẫu bối cảnh cơ bản</div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                   {TEMPLATE_CATALOG.map((tpl) => (
                     <button
                       key={tpl.id}
                       onClick={() => addTemplate(tpl.id)}
-                      className="relative rounded-xl border border-black/10 hover:border-[#2196F3] overflow-hidden bg-white text-left"
+                      className="relative border-[1.5px] border-[#1B1814]/35 hover:border-[#B23A22] overflow-hidden bg-white text-left cursor-pointer"
                     >
                       <div className="aspect-video w-full">
                         <VectorTemplateSvg templateId={tpl.id} className="w-full h-full" />
@@ -2481,56 +2847,192 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
             )}
 
             {libraryTab === 'custom' && (
-              <div className="space-y-4">
-                <button
-                  onClick={() => customPackInputRef.current?.click()}
-                  className="w-full py-5 border-2 border-dashed border-black/20 hover:border-violet-500 rounded-2xl flex flex-col items-center justify-center gap-1.5 text-neutral-700 hover:text-violet-700 bg-neutral-50/70"
+              <div className="space-y-3.5">
+                {/* Auto-scanned folder path helper */}
+                <div className="rounded-xl bg-neutral-50 border border-black/[0.08] px-3 py-2.5 flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-neutral-900">
+                      <Folder className="w-3.5 h-3.5 text-neutral-600 shrink-0" />
+                      <span>Thư mục tự động quét ảnh</span>
+                    </div>
+                    <p className="text-[11px] text-neutral-500 mt-0.5 leading-relaxed">
+                      Thả tệp ảnh vào <span className="font-mono text-neutral-800">{ASSET_FOLDER_HINT}</span> (hoặc{' '}
+                      <span className="font-mono text-neutral-800">backgrounds/</span>,{' '}
+                      <span className="font-mono text-neutral-800">props/</span>). Ứng dụng sẽ tự động quét khi đóng gói.
+                    </p>
+                  </div>
+                  <button
+                    onClick={copyAssetFolderPath}
+                    className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-black/15 text-[11px] font-semibold text-neutral-800 hover:bg-neutral-100"
+                  >
+                    {copiedFolderPath ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                    {copiedFolderPath ? 'Đã chép' : 'Chép đường dẫn'}
+                  </button>
+                </div>
+
+                {/* Upload category + drag-and-drop zone */}
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsDraggingAssets(true);
+                  }}
+                  onDragLeave={() => setIsDraggingAssets(false)}
+                  onDrop={async (e) => {
+                    e.preventDefault();
+                    setIsDraggingAssets(false);
+                    const files = Array.from(e.dataTransfer.files || []);
+                    await importFilesIntoLibrary(files, uploadCategory);
+                  }}
+                  className={`w-full p-4 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center gap-2.5 text-center transition-colors ${
+                    isDraggingAssets
+                      ? 'border-[#B23A22] bg-[#F2EFE9] text-[#B23A22]'
+                      : 'border-[#1B1814]/45 bg-[#F7F5F0] text-[#1B1814]'
+                  }`}
                 >
-                  <FolderPlus className="w-6 h-6" />
-                  <span className="text-sm font-semibold">Nhập file SVG / PNG / WebP của bạn</span>
-                  <span className="text-xs text-neutral-500">Chọn nhiều file cùng lúc để lưu vào thư viện cá nhân</span>
-                </button>
-                {customAssets.length > 0 && (
-                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
-                    {customAssets.map((item) => (
-                      <div
-                        key={item.id}
-                        className="relative group rounded-xl border border-black/10 p-2 bg-white flex flex-col items-center cursor-pointer hover:border-[#2196F3]"
-                        onClick={() => addCustomAssetToCanvas(item)}
+                  <div className="flex items-center gap-1 p-0.5 bg-white border border-[#1B1814]">
+                    {(
+                      [
+                        { id: 'character', label: 'Nhân vật' },
+                        { id: 'background', label: 'Bối cảnh' },
+                        { id: 'prop', label: 'Đạo cụ' },
+                      ] as const
+                    ).map((cat) => (
+                      <button
+                        key={cat.id}
+                        onClick={() => setUploadCategory(cat.id)}
+                        className={`px-2.5 py-1 font-mono text-[10px] font-bold uppercase transition-colors cursor-pointer ${
+                          uploadCategory === cat.id
+                            ? 'bg-[#1B1814] text-white'
+                            : 'text-[#1B1814]/70 hover:bg-[#F2EFE9]'
+                        }`}
                       >
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setCustomAssets((prev) => prev.filter((x) => x.id !== item.id));
-                          }}
-                          className="absolute top-1 right-1 w-6 h-6 rounded-full bg-white/90 border border-black/10 flex items-center justify-center text-neutral-500 hover:text-red-600 opacity-80 sm:opacity-0 group-hover:opacity-100"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
-                        <img
-                          src={item.src}
-                          alt={item.name}
-                          className="w-full h-24 object-contain mix-blend-multiply mb-1.5"
-                        />
-                        <span className="text-[11px] font-medium text-neutral-700 truncate w-full text-center">
-                          {item.name}
-                        </span>
-                      </div>
+                        {cat.label}
+                      </button>
                     ))}
+                  </div>
+                  <div className="text-xs text-[#1B1814]/65">
+                    Kéo thả tệp ảnh (.svg, .png, .webp) vào đây hoặc chọn trực tiếp (lưu ngay trên trình duyệt này)
+                  </div>
+                  <div className="flex items-center gap-2 flex-wrap justify-center">
+                    <button
+                      onClick={() => customPackInputRef.current?.click()}
+                      className="btn-ink-solid inline-flex items-center gap-1.5 px-3.5 py-2 font-mono text-[11px] font-bold uppercase cursor-pointer"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      Chọn tệp ảnh từ máy
+                    </button>
+                    <button
+                      onClick={() => customFolderInputRef.current?.click()}
+                      className="btn-ink-outline inline-flex items-center gap-1.5 px-3.5 py-2 font-mono text-[11px] font-bold uppercase cursor-pointer"
+                    >
+                      <FolderPlus className="w-3.5 h-3.5" />
+                      Chọn cả thư mục
+                    </button>
+                  </div>
+                </div>
+
+                {uploadNotice && (
+                  <div
+                    className={`px-3 py-2 rounded-xl text-xs font-medium ${
+                      uploadNotice.tone === 'ok'
+                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                        : 'bg-red-50 text-red-700 border border-red-200'
+                    }`}
+                  >
+                    {uploadNotice.text}
+                  </div>
+                )}
+
+                {customAssets.length > 0 && (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                      {(
+                        [
+                          { id: 'all', label: `Tất cả (${customAssets.length})` },
+                          { id: 'character', label: 'Nhân vật' },
+                          { id: 'background', label: 'Bối cảnh' },
+                          { id: 'prop', label: 'Đạo cụ' },
+                        ] as const
+                      ).map((f) => (
+                        <button
+                          key={f.id}
+                          onClick={() => setCustomFilter(f.id)}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap ${
+                            customFilter === f.id
+                              ? 'bg-neutral-900 text-white'
+                              : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {filteredCustomAssets.length === 0 ? (
+                      <div className="py-6 text-center text-xs text-neutral-400">
+                        Không có tài nguyên nào trong mục này.
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
+                        {filteredCustomAssets.map((item) => (
+                          <div
+                            key={item.id}
+                            className="relative group border-[1.5px] border-[#1B1814]/35 p-2 bg-white flex flex-col items-center cursor-pointer hover:border-[#B23A22]"
+                            onClick={() => addCustomAssetToCanvas(item)}
+                          >
+                            {item.source === 'folder' ? (
+                              <span
+                                title="Tự động quét từ thư mục src/assets/library"
+                                className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-neutral-100 border border-black/10 flex items-center justify-center text-neutral-600"
+                              >
+                                <Folder className="w-2.5 h-2.5" />
+                              </span>
+                            ) : (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDeleteUploadedAsset(item.id);
+                                }}
+                                title="Xóa khỏi thư viện"
+                                className="absolute top-1 right-1 w-6 h-6 rounded-full bg-white/90 border border-black/10 flex items-center justify-center text-neutral-500 hover:text-red-600 opacity-80 sm:opacity-0 group-hover:opacity-100"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            )}
+                            <img
+                              src={item.src}
+                              alt={item.name}
+                              className={`w-full h-24 object-contain mb-1.5 ${
+                                item.format === 'svg' ? '' : 'mix-blend-multiply'
+                              }`}
+                            />
+                            <span className="text-[11px] font-medium text-neutral-800 truncate w-full text-center">
+                              {item.name}
+                            </span>
+                            <span className="text-[10px] text-neutral-400 truncate w-full text-center">
+                              {item.group
+                                ? item.group
+                                : item.category === 'background'
+                                  ? 'Bối cảnh'
+                                  : item.category === 'prop'
+                                    ? 'Đạo cụ'
+                                    : 'Nhân vật'}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
             )}
 
             {libraryTab === 'shapes' && (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <QuickToolBtn icon={<Type className="w-6 h-6" />} label="Hộp văn bản" onClick={addText} large />
                 <QuickToolBtn icon={<MessageSquare className="w-6 h-6" />} label="Bóng thoại vuông" onClick={() => addBubble('speech-rect')} large />
                 <QuickToolBtn icon={<MessageCircle className="w-6 h-6" />} label="Bóng thoại tròn" onClick={() => addBubble('speech-oval')} large />
                 <QuickToolBtn icon={<Cloud className="w-6 h-6" />} label="Bóng suy nghĩ" onClick={() => addBubble('thought')} large />
-                <QuickToolBtn icon={<Square className="w-6 h-6" />} label="Hình chữ nhật" onClick={() => addShape('rect')} large />
-                <QuickToolBtn icon={<Circle className="w-6 h-6" />} label="Hình tròn" onClick={() => addShape('circle')} large />
-                <QuickToolBtn icon={<ArrowRight className="w-6 h-6" />} label="Mũi tên chỉ dẫn" onClick={() => addShape('arrow')} large />
                 <QuickToolBtn icon={<ImageIcon className="w-6 h-6" />} label="Tải ảnh lên" onClick={() => fileInputRef.current?.click()} large />
               </div>
             )}
@@ -2540,8 +3042,8 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
 
       {/* ELEMENTS / LAYERS DRAWER */}
       {drawer === 'elements' && (
-        <div className="bg-white border-t border-black/[0.08] shadow-[0_-16px_40px_rgba(0,0,0,0.12)] rounded-t-3xl px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] shrink-0 z-40 max-h-[48vh] flex flex-col">
-          <div className="w-10 h-1 rounded-full bg-black/15 mx-auto mb-2.5" />
+        <div className="pointer-events-auto bg-white border-t-[1.5px] border-[#1B1814] shadow-[0_-6px_0_rgba(27,24,20,0.08)] px-4 pt-2 pb-4 max-h-[48vh] flex flex-col">
+          <div className="w-10 h-1 bg-[#1B1814]/25 mx-auto mb-2.5" />
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-neutral-800">
               Thành phần & Lớp ({shot.elements.length})
@@ -2561,7 +3063,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                   key={el.id}
                   onClick={() => setSelectedId(el.id)}
                   className={`flex items-center gap-3 py-2 px-2 rounded-xl cursor-pointer ${
-                    el.id === selectedId ? 'bg-sky-50' : 'hover:bg-neutral-50'
+                    el.id === selectedId ? 'bg-[#F2EFE9] border border-[#B23A22]' : 'border border-transparent hover:bg-[#F7F5F0]'
                   }`}
                 >
                   <div className="w-10 h-10 rounded-lg border border-black/10 bg-white flex items-center justify-center p-0.5 shrink-0 overflow-hidden">
@@ -2599,24 +3101,32 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
 
       {/* MORE ACTIONS DRAWER */}
       {drawer === 'more' && (
-        <div className="bg-white border-t border-black/[0.08] shadow-[0_-16px_40px_rgba(0,0,0,0.12)] rounded-t-3xl px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] shrink-0 z-40">
-          <div className="w-10 h-1 rounded-full bg-black/15 mx-auto mb-2.5" />
+        <div className="pointer-events-auto bg-white border-t-[1.5px] border-[#1B1814] shadow-[0_-6px_0_rgba(27,24,20,0.08)] px-4 pt-2 pb-4">
+          <div className="w-10 h-1 bg-[#1B1814]/25 mx-auto mb-2.5" />
           <div className="max-w-2xl mx-auto">
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-3">
+            <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 mb-3">
+              <button
+                onClick={handleExportStoryboardPro}
+                disabled={exportingSvg}
+                className="flex flex-col items-center gap-1.5 p-3 border-[1.5px] border-[#1B1814] bg-[#B23A22] text-white shadow-[2px_2px_0_#1B1814] font-mono text-[11px] font-bold uppercase disabled:opacity-50 cursor-pointer"
+              >
+                <Package className="w-5 h-5" />
+                Gói Storyboard Pro
+              </button>
               <button
                 onClick={handleExportProjectSvg}
                 disabled={exportingSvg}
-                className="flex flex-col items-center gap-1.5 p-3 rounded-xl border border-violet-200 bg-violet-50/70 text-violet-900 text-xs font-semibold disabled:opacity-50"
+                className="flex flex-col items-center gap-1.5 p-3 border-[1.5px] border-[#1B1814] bg-[#1B1814] text-white shadow-[2px_2px_0_#B23A22] font-mono text-[11px] font-bold uppercase disabled:opacity-50 cursor-pointer"
               >
                 <FileCode2 className="w-5 h-5" />
-                Xuất AI / Inkscape
+                Xuất hình vẽ (.svg)
               </button>
               <button
                 onClick={() => {
                   setShowGrid((v) => !v);
                   setDrawer('none');
                 }}
-                className="flex flex-col items-center gap-1.5 p-3 rounded-xl border border-black/10 text-xs font-medium"
+                className="flex flex-col items-center gap-1.5 p-3 border border-[#1B1814] bg-white hover:bg-[#F2EFE9] font-mono text-[11px] font-bold uppercase cursor-pointer"
               >
                 <Grid3x3 className="w-5 h-5" />
                 {showGrid ? 'Ẩn lưới 1/3' : 'Hiện lưới 1/3'}
@@ -2626,10 +3136,10 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                   setShowSafeGuides((v) => !v);
                   setDrawer('none');
                 }}
-                className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border text-xs font-medium ${
+                className={`flex flex-col items-center gap-1.5 p-3 border font-mono text-[11px] font-bold uppercase cursor-pointer ${
                   showSafeGuides
-                    ? 'border-sky-300 bg-sky-50 text-sky-800'
-                    : 'border-black/10 text-neutral-700'
+                    ? 'border-[#1B1814] bg-[#B23A22] text-white'
+                    : 'border-[#1B1814] bg-white text-[#1B1814] hover:bg-[#F2EFE9]'
                 }`}
               >
                 <Maximize2 className="w-5 h-5" />
@@ -2685,12 +3195,15 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
         </div>
       )}
 
-      {/* CONTEXTUAL BOTTOM TOOLBAR */}
-      {selectedElement?.type === 'character' && charSubTab === 'customize' && drawer === 'none' ? null : selectedElement?.type === 'character' && drawer === 'none' ? (
-        <div className="bg-white border-t border-black/[0.08] px-1 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 z-30">
+      </div>
+      </div>
+
+      {/* CONTEXTUAL BOTTOM TOOLBAR (fixed height so canvas never jumps) */}
+      {selectedElement?.type === 'character' && drawer === 'none' ? (
+        <div className="relative bg-white border-t-[1.5px] border-[#1B1814] px-1 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 z-40">
           <div className="max-w-2xl mx-auto grid grid-cols-7 gap-0.5">
             <ToolbarBtn
-              icon={<Sparkles className="w-5 h-5 text-violet-700" />}
+              icon={<Sparkles className="w-5 h-5 text-[#B23A22]" />}
               label="Tùy biến"
               active={charSubTab === 'customize'}
               onClick={() => setCharSubTab('customize')}
@@ -2738,12 +3251,15 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
       ) : selectedElement?.type === 'image' && !selectedElement.isBackground && drawer === 'none' ? (
         (() => {
           const matchedInk = matchInkCharacter(selectedElement);
+          const hasCustomCrop =
+            Boolean(selectedElement.cropInsets) ||
+            (selectedElement.cropMode && selectedElement.cropMode !== 'full');
           return (
-            <div className="bg-white border-t border-black/[0.08] px-1.5 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 z-30">
-              <div className={`max-w-2xl mx-auto grid ${matchedInk ? 'grid-cols-6' : 'grid-cols-5'} gap-0.5`}>
+            <div className="relative bg-white border-t-[1.5px] border-[#1B1814] px-2 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 z-40">
+              <div className={`max-w-2xl mx-auto grid ${matchedInk ? 'grid-cols-5' : 'grid-cols-4'} gap-1`}>
                 {matchedInk && (
                   <ToolbarBtn
-                    icon={<RotateCw className="w-5 h-5 text-violet-700" />}
+                    icon={<RotateCw className="w-5 h-5 text-[#B23A22]" />}
                     label="Xoay góc"
                     onClick={() => switchInkToRig(selectedElement, matchedInk.rigId)}
                   />
@@ -2757,40 +3273,50 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                 />
                 <ToolbarBtn
                   icon={<Crop className="w-5 h-5" />}
-                  label="Toàn thân"
-                  active={(selectedElement.cropMode || 'full') === 'full'}
-                  onClick={() =>
-                    updateElement<ImageElement>(selectedElement.id, (im) => ({ ...im, cropMode: 'full' }))
-                  }
+                  label="Cắt khung"
+                  active={imageCropActive}
+                  onClick={() => setImageCropActive((v) => !v)}
                 />
                 <ToolbarBtn
-                  icon={<UserRound className="w-5 h-5" />}
-                  label="Trung cảnh"
-                  active={selectedElement.cropMode === 'medium'}
-                  onClick={() =>
-                    updateElement<ImageElement>(selectedElement.id, (im) => ({ ...im, cropMode: 'medium' }))
-                  }
-                />
-                <ToolbarBtn
-                  icon={<Smile className="w-5 h-5" />}
-                  label="Cận mặt"
-                  active={selectedElement.cropMode === 'closeup'}
-                  onClick={() =>
-                    updateElement<ImageElement>(selectedElement.id, (im) => ({ ...im, cropMode: 'closeup' }))
-                  }
+                  icon={<RotateCcw className="w-5 h-5" />}
+                  label={hasCustomCrop ? 'Khung gốc' : 'Đầy đủ'}
+                  onClick={() => {
+                    updateElement<ImageElement>(selectedElement.id, (im) => {
+                      if (!im.cropInsets) {
+                        return { ...im, cropMode: 'full', cropInsets: undefined };
+                      }
+                      const visW = Math.max(0.05, 1 - im.cropInsets.left - im.cropInsets.right);
+                      const visH = Math.max(0.05, 1 - im.cropInsets.top - im.cropInsets.bottom);
+                      const fullW = im.width / visW;
+                      const fullH = im.height / visH;
+                      return {
+                        ...im,
+                        x: Math.round(im.x - im.cropInsets.left * fullW),
+                        y: Math.round(im.y - im.cropInsets.top * fullH),
+                        width: Math.round(fullW),
+                        height: Math.round(fullH),
+                        cropMode: 'full',
+                        cropInsets: undefined,
+                      };
+                    });
+                    setImageCropActive(false);
+                  }}
                 />
                 <ToolbarBtn
                   icon={<X className="w-5 h-5" />}
                   label="Xong"
-                  onClick={() => setSelectedId(null)}
+                  onClick={() => {
+                    setImageCropActive(false);
+                    setSelectedId(null);
+                  }}
                 />
               </div>
             </div>
           );
         })()
       ) : (
-        <div className="bg-white border-t border-black/[0.08] px-2 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 z-30">
-          <div className="max-w-2xl mx-auto grid grid-cols-5 gap-1">
+        <div className="relative bg-white border-t-[1.5px] border-[#1B1814] px-2 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 z-40">
+          <div className="max-w-2xl mx-auto grid grid-cols-4 gap-1">
             <ToolbarBtn
               icon={<Search className="w-5 h-5" />}
               label="Thư viện"
@@ -2802,15 +3328,6 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
               label="Thêm"
               active={drawer === 'add'}
               onClick={() => setDrawer((d) => (d === 'add' ? 'none' : 'add'))}
-            />
-            <ToolbarBtn
-              icon={<PenTool className="w-5 h-5" />}
-              label="Bút vẽ"
-              active={drawer === 'pen'}
-              onClick={() => {
-                setSelectedId(null);
-                setDrawer((d) => (d === 'pen' ? 'none' : 'pen'));
-              }}
             />
             <ToolbarBtn
               icon={<Layers className="w-5 h-5" />}
@@ -2827,6 +3344,21 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
           </div>
         </div>
       )}
+
+      {/* 8-TAB VECTOR CHARACTER CUSTOMIZER (overlays bottom without resizing canvas) */}
+      {selectedElement?.type === 'character' && charSubTab === 'customize' && drawer === 'none' && (
+        <div className="absolute inset-x-0 bottom-0 z-50">
+          <CharacterBuilderSheet
+            character={selectedElement}
+            onUpdateParts={(nextParts) =>
+              updateElement<CharacterElement>(selectedElement.id, (c) =>
+                fitCharacterToBounds(c, nextParts, c.crop, c.cropBox)
+              )
+            }
+            onClose={() => setCharSubTab('none')}
+          />
+        </div>
+      )}
     </div>
   );
 };
@@ -2839,12 +3371,16 @@ const ToolbarBtn: React.FC<{
 }> = ({ icon, label, active, onClick }) => (
   <button
     onClick={onClick}
-    className={`flex flex-col items-center justify-center gap-0.5 min-h-[48px] py-1 px-1 rounded-xl transition-colors active:scale-95 ${
-      active ? 'text-violet-700 bg-violet-50 font-semibold' : 'text-neutral-700 hover:bg-neutral-100'
+    className={`flex flex-col items-center justify-center gap-0.5 min-h-[48px] py-1 px-1 border transition-colors active:scale-95 cursor-pointer ${
+      active
+        ? 'text-[#B23A22] bg-[#F2EFE9] border-[#1B1814] shadow-[2px_2px_0_#B23A22] font-bold'
+        : 'text-[#1B1814] border-transparent hover:bg-[#F2EFE9]'
     }`}
   >
     {icon}
-    <span className="text-[10px] sm:text-[11px] leading-tight whitespace-nowrap">{label}</span>
+    <span className="font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.04em] leading-tight whitespace-nowrap">
+      {label}
+    </span>
   </button>
 );
 
@@ -2856,13 +3392,15 @@ const QuickToolBtn: React.FC<{
 }> = ({ icon, label, onClick, large }) => (
   <button
     onClick={onClick}
-    className={`flex flex-col items-center justify-center gap-1 rounded-xl transition-colors active:scale-95 ${
+    className={`flex flex-col items-center justify-center gap-1 transition-colors active:scale-95 cursor-pointer ${
       large
-        ? 'p-4 border border-black/[0.08] hover:border-black/25 bg-white'
-        : 'min-h-[48px] py-1.5 px-1 hover:bg-neutral-100 text-neutral-700'
+        ? 'p-4 border-[1.5px] border-[#1B1814] hover:bg-[#F2EFE9] bg-white shadow-[2px_2px_0_rgba(27,24,20,0.15)]'
+        : 'min-h-[48px] py-1.5 px-1 border border-transparent hover:border-[#1B1814]/30 hover:bg-[#F2EFE9] text-[#1B1814]'
     }`}
   >
     {icon}
-    <span className="text-[10px] sm:text-[11px] font-medium whitespace-nowrap">{label}</span>
+    <span className="font-mono text-[10px] uppercase tracking-[0.04em] font-bold whitespace-nowrap">
+      {label}
+    </span>
   </button>
 );

@@ -216,6 +216,27 @@ export const renderHairBack = (hair: HairStyleId, ctx: InkRenderCtx) => {
           />
         </g>
       );
+    case 'trixcyHair':
+      // Layered shoulder wolf-cut with airy flicked ends behind head & neck
+      return (
+        <path
+          d={`M ${cx - 27} ${headCy - 14}
+              C ${cx - 38} ${headCy - 2}, ${cx - 38} ${headCy + 18}, ${cx - 41} ${headCy + 38}
+              Q ${cx - 33} ${headCy + 36} ${cx - 29} ${headCy + 30}
+              L ${cx - 33} ${headCy + 48}
+              Q ${cx - 21} ${headCy + 44} ${cx - 15} ${headCy + 36}
+              L ${cx + 15} ${headCy + 36}
+              Q ${cx + 21} ${headCy + 44} ${cx + 33} ${headCy + 48}
+              L ${cx + 29} ${headCy + 30}
+              Q ${cx + 33} ${headCy + 36} ${cx + 41} ${headCy + 38}
+              C ${cx + 38} ${headCy + 18}, ${cx + 38} ${headCy - 2}, ${cx + 27} ${headCy - 14}
+              C ${cx + 22} ${headCy - 40}, ${cx - 22} ${headCy - 40}, ${cx - 27} ${headCy - 14} Z`}
+          fill={ink}
+          stroke={ink}
+          strokeWidth="2.1"
+          strokeLinejoin="round"
+        />
+      );
     default:
       return null;
   }
@@ -259,6 +280,31 @@ export const renderHairFront = (hair: HairStyleId, ctx: InkRenderCtx) => {
         </g>
       );
     }
+    if (hair === 'trixcyHair') {
+      return (
+        <g>
+          <path
+            d={`M ${headCx - headRx - 5} ${headCy + 12}
+                C ${headCx - headRx - 9} ${headCy - 32}, ${headCx + headRx + 9} ${headCy - 32}, ${headCx + headRx + 5} ${headCy + 12}
+                L ${headCx + 30} ${headCy + 36}
+                Q ${headCx + 18} ${headCy + 30} ${headCx + 10} ${headCy + 38}
+                Q ${headCx} ${headCy + 32} ${headCx - 10} ${headCy + 38}
+                Q ${headCx - 18} ${headCy + 30} ${headCx - 30} ${headCy + 36} Z`}
+            fill={ink}
+            stroke={ink}
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <path
+            d={`M ${headCx - 14} ${headCy - 14} Q ${headCx} ${headCy - 20} ${headCx + 14} ${headCy - 14}`}
+            fill="none"
+            stroke={paper}
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+        </g>
+      );
+    }
     return (
       <path
         d={`M ${headCx - headRx - 2} ${headCy + 6}
@@ -274,6 +320,49 @@ export const renderHairFront = (hair: HairStyleId, ctx: InkRenderCtx) => {
   const s = headOffsetX * 0.25;
 
   switch (hair) {
+    case 'trixcyHair':
+      // Signature airy curtain bangs + feathered cheek-framing strands + top crown shine
+      return (
+        <g>
+          <path
+            d={`M ${headCx - 24} ${headCy + 4}
+                C ${headCx - 28} ${headCy - 16}, ${headCx - 20} ${headCy - 37}, ${headCx + 1 + s} ${headCy - 36}
+                C ${headCx + 22} ${headCy - 37}, ${headCx + 29} ${headCy - 16}, ${headCx + 24} ${headCy + 4}
+                C ${headCx + 21} ${headCy - 8}, ${headCx + 16} ${headCy - 15}, ${headCx + 7 + s} ${headCy - 16}
+                Q ${headCx + 2 + s} ${headCy - 8} ${headCx - 1 + s} ${headCy - 19}
+                Q ${headCx - 8 + s} ${headCy - 11} ${headCx - 16} ${headCy - 14}
+                C ${headCx - 20} ${headCy - 11}, ${headCx - 22} ${headCy - 4}, ${headCx - 24} ${headCy + 4} Z`}
+            fill={ink}
+            stroke={ink}
+            strokeWidth="1.9"
+            strokeLinejoin="round"
+          />
+          {/* Cheek-framing feathered strands */}
+          <path
+            d={`M ${headCx - 23} ${headCy - 2} Q ${headCx - 27} ${headCy + 14} ${headCx - 20} ${headCy + 25} Q ${headCx - 18} ${headCy + 14} ${headCx - 19} ${headCy - 2} Z`}
+            fill={ink}
+          />
+          <path
+            d={`M ${headCx + 23} ${headCy - 2} Q ${headCx + 27} ${headCy + 14} ${headCx + 20} ${headCy + 25} Q ${headCx + 18} ${headCy + 14} ${headCx + 19} ${headCy - 2} Z`}
+            fill={ink}
+          />
+          {/* Crisp editorial white ink hair shine */}
+          <path
+            d={`M ${headCx - 13 + s} ${headCy - 26} Q ${headCx + s} ${headCy - 30} ${headCx + 13 + s} ${headCy - 24}`}
+            fill="none"
+            stroke={paper}
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+          <path
+            d={`M ${headCx - 18 + s} ${headCy - 18} Q ${headCx - 9 + s} ${headCy - 24} ${headCx - 2 + s} ${headCy - 21}`}
+            fill="none"
+            stroke={paper}
+            strokeWidth="1.1"
+            strokeLinecap="round"
+          />
+        </g>
+      );
     case 'swept':
       // StoryTribe-style sharp swept businessman hair (like screenshot 2!)
       return (
@@ -500,6 +589,31 @@ export const renderFace = (face: FaceStyleId, ctx: InkRenderCtx) => {
         </g>
       );
     }
+    if (face === 'trixcyCheer' || face === 'trixcySmirk') {
+      const lashDir = isRight ? 1 : -1;
+      return (
+        <g>
+          <path
+            d={`M ${ex - 4.4} ${eyeY - 1.2} Q ${ex} ${eyeY - 4.4} ${ex + 4.4} ${eyeY - 1.2}`}
+            stroke={ink}
+            strokeWidth="2.2"
+            fill="none"
+            strokeLinecap="round"
+          />
+          <line
+            x1={ex + lashDir * 4.2}
+            y1={eyeY - 1.4}
+            x2={ex + lashDir * 6.2}
+            y2={eyeY - 3.6}
+            stroke={ink}
+            strokeWidth="1.7"
+            strokeLinecap="round"
+          />
+          <ellipse cx={ex} cy={eyeY + 1} rx="2.1" ry="2.7" fill={ink} />
+          <circle cx={ex - 0.8} cy={eyeY} r="0.85" fill={paper} />
+        </g>
+      );
+    }
     return <ellipse cx={ex} cy={eyeY} rx="1.9" ry="2.6" fill={ink} />;
   };
 
@@ -531,6 +645,20 @@ export const renderFace = (face: FaceStyleId, ctx: InkRenderCtx) => {
       const s = isRight ? -1.4 : 1.4;
       return <line x1={ex - 5.5} y1={browY - s} x2={ex + 5.5} y2={browY + s} stroke={ink} strokeWidth="2.6" strokeLinecap="round" />;
     }
+    if (face === 'trixcyCheer') {
+      return <path d={`M ${ex - 5} ${browY - 1.5} Q ${ex} ${browY - 4.8} ${ex + 5} ${browY - 1.5}`} stroke={ink} strokeWidth="1.9" fill="none" strokeLinecap="round" />;
+    }
+    if (face === 'trixcySmirk') {
+      return (
+        <path
+          d={`M ${ex - 5} ${isRight ? browY - 3 : browY + 0.5} Q ${ex} ${isRight ? browY - 5.2 : browY - 1.2} ${ex + 5} ${isRight ? browY - 1 : browY + 0.5}`}
+          stroke={ink}
+          strokeWidth="2"
+          fill="none"
+          strokeLinecap="round"
+        />
+      );
+    }
     return <path d={`M ${ex - 5} ${browY} Q ${ex} ${browY - 2.2} ${ex + 5} ${browY}`} stroke={ink} strokeWidth={sw} fill="none" strokeLinecap="round" />;
   };
 
@@ -561,6 +689,15 @@ export const renderFace = (face: FaceStyleId, ctx: InkRenderCtx) => {
         return (
           <path d={`M ${mouthCx - 6} ${mouthY + 3} L ${mouthCx - 2} ${mouthY - 0.5} L ${mouthCx + 2} ${mouthY - 0.5} L ${mouthCx + 6} ${mouthY + 3}`} stroke={ink} strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
         );
+      case 'trixcyCheer':
+        return (
+          <g>
+            <path d={`M ${mouthCx - 7} ${mouthY - 2} Q ${mouthCx} ${mouthY + 8} ${mouthCx + 7} ${mouthY - 2} Z`} fill={paper} stroke={ink} strokeWidth="1.9" strokeLinejoin="round" />
+            <line x1={mouthCx - 5.5} y1={mouthY + 0.5} x2={mouthCx + 5.5} y2={mouthY + 0.5} stroke={ink} strokeWidth="1.1" />
+          </g>
+        );
+      case 'trixcySmirk':
+        return <path d={`M ${mouthCx - 5} ${mouthY + 0.8} Q ${mouthCx + 1.5} ${mouthY + 3.2} ${mouthCx + 8} ${mouthY - 2.6}`} stroke={ink} strokeWidth="2.1" fill="none" strokeLinecap="round" />;
       case 'webtoonSerious':
         return <line x1={mouthCx - 5.5} y1={mouthY} x2={mouthCx + 5.5} y2={mouthY} stroke={ink} strokeWidth="2" strokeLinecap="round" />;
       default:
@@ -1096,6 +1233,33 @@ export const renderSeamlessArms = (
     );
   }
 
+  if (arms === 'peace') {
+    // Trixcy's signature pose: left hand on hip, right hand flashing a crisp V-sign beside head
+    const ld = `M ${ls} ${ay} L ${ls - 25} ${ay + 44} L ${ls - 4} ${ay + 90}`;
+    const rd = `M ${rs} ${ay} L ${rs + 28} ${ay + 12} L ${rs + 40} ${ay - 44}`;
+    return (
+      <g>
+        {strokeArm(ld)}
+        {strokeArm(rd)}
+        {layer === 'front' && (
+          <>
+            <Hand x={ls - 2} y={ay + 95} angle={-24} ink={ink} paper={paper} />
+            <g transform={`translate(${rs + 40} ${ay - 54})`}>
+              {/* Crisp Peace / V-sign fingers */}
+              <path
+                d="M -6 8 C -8 2, -6 -3, -3 -3 L -8 -17 Q -6 -20 -3 -18 L 0 -5 L 3 -18 Q 6 -20 8 -17 L 3 -3 C 7 -2, 9 2, 7 8 C 5 11, -4 11, -6 8 Z"
+                fill={paper}
+                stroke={ink}
+                strokeWidth="1.9"
+                strokeLinejoin="round"
+              />
+            </g>
+          </>
+        )}
+      </g>
+    );
+  }
+
   // Relaxed arms
   const ld = `M ${ls} ${ay} Q ${ls - 12} ${ay + 36} ${ls - 11} ${ay + 62} L ${ls - 9} ${ay + 120}`;
   const rd = `M ${rs} ${ay} Q ${rs + 12} ${ay + 36} ${rs + 11} ${ay + 62} L ${rs + 9} ${ay + 120}`;
@@ -1277,6 +1441,53 @@ export const renderLegs = (legs: LegStyleId, ctx: InkRenderCtx) => {
     );
   }
 
+  if (legs === 'trixcyWide') {
+    // High-waisted wide-leg studio trousers with crisp cuff fold & chunky editorial sneakers
+    return (
+      <g>
+        {/* Chunky studio sneakers */}
+        <path
+          d={`M ${torsoCx - 12} ${ankleY - 4} L ${torsoCx - 48} ${ankleY + 2} Q ${torsoCx - 54} ${ankleY + 12} ${torsoCx - 46} ${ankleY + 15} L ${torsoCx - 10} ${ankleY + 15} Z`}
+          fill={paper}
+          stroke={ink}
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+        />
+        <line x1={torsoCx - 47} y1={ankleY + 10} x2={torsoCx - 11} y2={ankleY + 10} stroke={ink} strokeWidth="1.8" />
+        <path
+          d={`M ${torsoCx + 12} ${ankleY - 4} L ${torsoCx + 48} ${ankleY + 2} Q ${torsoCx + 54} ${ankleY + 12} ${torsoCx + 46} ${ankleY + 15} L ${torsoCx + 10} ${ankleY + 15} Z`}
+          fill={paper}
+          stroke={ink}
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+        />
+        <line x1={torsoCx + 11} y1={ankleY + 10} x2={torsoCx + 47} y2={ankleY + 10} stroke={ink} strokeWidth="1.8" />
+        {/* Single unified wide-leg trouser silhouette (zero exposed waist/hip seams!) */}
+        <path
+          d={`M ${torsoCx - 31} ${topY}
+              L ${torsoCx + 31} ${topY}
+              Q ${torsoCx + 42} ${kneeY} ${torsoCx + 41} ${ankleY - 1}
+              L ${torsoCx + 9} ${ankleY - 1}
+              Q ${torsoCx + 8} ${kneeY} ${torsoCx + 2} ${crotchY + 4}
+              Q ${torsoCx} ${crotchY} ${torsoCx - 2} ${crotchY + 4}
+              Q ${torsoCx - 8} ${kneeY} ${torsoCx - 9} ${ankleY - 1}
+              L ${torsoCx - 41} ${ankleY - 1}
+              Q ${torsoCx - 42} ${kneeY} ${torsoCx - 31} ${topY} Z`}
+          fill={paper}
+          stroke={ink}
+          strokeWidth="2.3"
+          strokeLinejoin="round"
+        />
+        {/* Crisp tailoring pleats, slant pockets & wide hem cuffs */}
+        <line x1={torsoCx} y1={topY + 8} x2={torsoCx} y2={crotchY + 1} stroke={ink} strokeWidth="1.4" opacity="0.55" />
+        <path d={`M ${torsoCx - 29} ${topY + 10} Q ${torsoCx - 24} ${topY + 26} ${torsoCx - 17} ${topY + 34}`} fill="none" stroke={ink} strokeWidth="1.4" />
+        <path d={`M ${torsoCx + 29} ${topY + 10} Q ${torsoCx + 24} ${topY + 26} ${torsoCx + 17} ${topY + 34}`} fill="none" stroke={ink} strokeWidth="1.4" />
+        <line x1={torsoCx - 40} y1={ankleY - 11} x2={torsoCx - 10} y2={ankleY - 11} stroke={ink} strokeWidth="1.5" opacity="0.5" />
+        <line x1={torsoCx + 10} y1={ankleY - 11} x2={torsoCx + 40} y2={ankleY - 11} stroke={ink} strokeWidth="1.5" opacity="0.5" />
+      </g>
+    );
+  }
+
   // Stand straight — SINGLE unified pelvis-to-ankle trousers silhouette!
   return (
     <g>
@@ -1334,6 +1545,14 @@ const getTorsoPath = (top: TopStyleId, ctx: InkRenderCtx) => {
       L ${fx} ${waistY + 18}
       L ${torsoCx - halfWaist} ${waistY + 8} Z`;
   }
+  if (top === 'trixcyJacket') {
+    // Tailored cropped studio jacket silhouette
+    return `M ${torsoCx - halfShoulder} ${shoulderY + 5}
+      Q ${torsoCx - halfShoulder + 10} ${shoulderY - 9} ${torsoCx} ${shoulderY - 8}
+      Q ${torsoCx + halfShoulder - 10} ${shoulderY - 9} ${torsoCx + halfShoulder} ${shoulderY + 5}
+      L ${torsoCx + halfWaist + 4} ${waistY + 6}
+      Q ${fx} ${waistY + 12} ${torsoCx - halfWaist - 4} ${waistY + 6} Z`;
+  }
   return `M ${torsoCx - halfShoulder} ${shoulderY + 4}
     Q ${torsoCx} ${shoulderY - 8} ${torsoCx + halfShoulder} ${shoulderY + 4}
     L ${torsoCx + halfWaist + 1} ${waistY + 16}
@@ -1347,7 +1566,8 @@ const getTopFill = (top: TopStyleId, ctx: InkRenderCtx) => {
     top === 'vestBlack' ||
     top === 'tshirtBlack' ||
     top === 'sweaterBlack' ||
-    top === 'hoodieBlack';
+    top === 'hoodieBlack' ||
+    top === 'trixcyJacket';
   return isDark ? ctx.ink : ctx.paper;
 };
 
@@ -1421,6 +1641,45 @@ export const renderTopDetails = (top: TopStyleId, ctx: InkRenderCtx) => {
         <line x1={fx + 6} y1={shoulderY + 4} x2={fx + 6} y2={shoulderY + 34} />
         <path d={`M ${fx - 20} ${waistY - 14} L ${fx + 20} ${waistY - 14} L ${fx + 16} ${waistY + 6} L ${fx - 16} ${waistY + 6} Z`} />
         <line x1={torsoCx - ctx.halfWaist} y1={waistY + 12} x2={torsoCx + ctx.halfWaist} y2={waistY + 12} strokeWidth="1.2" opacity="0.6" />
+      </g>
+    );
+  }
+  if (top === 'trixcyJacket') {
+    return (
+      <g>
+        {/* Crisp white inner tee panel */}
+        <path
+          d={`M ${fx - 13} ${shoulderY - 4} L ${fx - 9} ${waistY + 8} L ${fx + 9} ${waistY + 8} L ${fx + 13} ${shoulderY - 4} Z`}
+          fill={paper}
+          stroke={ink}
+          strokeWidth="1.6"
+        />
+        <path
+          d={`M ${fx - 11} ${shoulderY - 2} Q ${fx} ${shoulderY + 12} ${fx + 11} ${shoulderY - 2}`}
+          fill="none"
+          stroke={ink}
+          strokeWidth="1.6"
+        />
+        {/* Jacket lapel collars & diagonal pockets */}
+        <path
+          d={`M ${fx - 13} ${shoulderY - 4} L ${fx - 23} ${shoulderY + 22} L ${fx - 12} ${shoulderY + 30} L ${fx - 10} ${waistY + 6}`}
+          fill="none"
+          stroke={paper}
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+        />
+        <path
+          d={`M ${fx + 13} ${shoulderY - 4} L ${fx + 23} ${shoulderY + 22} L ${fx + 12} ${shoulderY + 30} L ${fx + 10} ${waistY + 6}`}
+          fill="none"
+          stroke={paper}
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+        />
+        <line x1={fx - 26} y1={waistY - 24} x2={fx - 17} y2={waistY - 12} stroke={paper} strokeWidth="1.4" strokeLinecap="round" />
+        <line x1={fx + 26} y1={waistY - 24} x2={fx + 17} y2={waistY - 12} stroke={paper} strokeWidth="1.4" strokeLinecap="round" />
+        {/* Cropped ribbed waistband */}
+        <line x1={torsoCx - ctx.halfWaist - 2} y1={waistY + 2} x2={fx - 9} y2={waistY + 2} stroke={paper} strokeWidth="1.3" opacity="0.65" />
+        <line x1={fx + 9} y1={waistY + 2} x2={torsoCx + ctx.halfWaist + 2} y2={waistY + 2} stroke={paper} strokeWidth="1.3" opacity="0.65" />
       </g>
     );
   }
@@ -1500,7 +1759,7 @@ export const PartThumbnail: React.FC<{
 
   if (tab === 'hair') {
     return (
-      <svg viewBox="48 16 104 102" className={className} fill="none">
+      <svg viewBox="46 16 108 106" className={className} fill="none">
         {renderHairBack(partId as HairStyleId, ctx)}
         {renderHeadBase(ctx)}
         {renderHairFront(partId as HairStyleId, ctx)}
@@ -1523,7 +1782,7 @@ export const PartThumbnail: React.FC<{
   }
   if (tab === 'arms') {
     return (
-      <svg viewBox="22 86 156 194" className={className} fill="none">
+      <svg viewBox="12 40 186 244" className={className} fill="none">
         {renderArms(partId as ArmStyleId, ctx)}
       </svg>
     );

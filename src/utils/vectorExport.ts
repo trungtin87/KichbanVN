@@ -11,6 +11,7 @@ import {
 } from '../types/storyboard';
 import { LOOK_STYLES } from '../data/presets';
 import { isTopDark, resolveCharacterParts } from '../data/characterParts';
+import { fitBubbleTextLines } from '../components/vector/bubbleLayout';
 import {
   InkRenderCtx,
   renderArms,
@@ -117,21 +118,26 @@ function renderBubbleMarkup(el: BubbleElement): string {
     shape = `<polygon points="100,4 118,22 148,10 152,32 188,26 174,50 196,66 170,76 184,102 148,94 134,114 106,96 76,114 66,92 26,102 38,76 8,66 32,48 16,24 54,32 64,8 88,22" fill="${esc(f)}" stroke="${esc(s)}" stroke-width="3" stroke-linejoin="round" />`;
   }
 
-  const fontSize = Math.max(12, el.fontSize || 22);
-  const usableWidth = el.width * 0.68;
-  const maxChars = Math.max(8, Math.floor(usableWidth / (fontSize * 0.56)));
-  const lines = wrapText(el.text, maxChars);
-  const lineH = fontSize * 1.28;
-  const blockH = lines.length * lineH;
-  const startY = el.height * 0.42 - blockH / 2 + fontSize * 0.85;
+  const fitted = fitBubbleTextLines(
+    el.text,
+    el.bubble,
+    el.width,
+    el.height,
+    Math.max(10, el.fontSize || 24)
+  );
+  const blockH = fitted.lines.length * fitted.lineHeight;
+  const startY = fitted.cy - blockH / 2 + fitted.fontSize * 0.88;
 
-  const tspans = lines
-    .map((ln, idx) => `<tspan x="${el.width / 2}" y="${(startY + idx * lineH).toFixed(1)}">${esc(ln)}</tspan>`)
+  const tspans = fitted.lines
+    .map(
+      (ln, idx) =>
+        `<tspan x="${fitted.cx.toFixed(1)}" y="${(startY + idx * fitted.lineHeight).toFixed(1)}">${esc(ln)}</tspan>`
+    )
     .join('');
 
   return [
     `<svg x="0" y="0" width="${el.width}" height="${el.height}" viewBox="0 0 ${vbW} ${vbH}" preserveAspectRatio="none">${shape}</svg>`,
-    `<text font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="${fontSize}" font-weight="600" fill="#14171A" text-anchor="middle">${tspans}</text>`,
+    `<text font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="${fitted.fontSize}" font-weight="600" fill="#14171A" text-anchor="middle">${tspans}</text>`,
   ].join('');
 }
 
@@ -249,8 +255,25 @@ async function serializeElement(
     case 'image': {
       const dataUrl = await toDataUrl(el.src);
       const preserve = el.objectFit === 'cover' ? 'xMidYMid slice' : 'xMidYMid meet';
-      const crop = el.cropMode || 'full';
+      const insets = el.cropInsets;
       const cid = `${clipPrefix}_img_${sanitizeId(el.id)}`;
+      if (
+        insets &&
+        (insets.top > 0.001 ||
+          insets.right > 0.001 ||
+          insets.bottom > 0.001 ||
+          insets.left > 0.001)
+      ) {
+        const visW = Math.max(0.05, 1 - insets.left - insets.right);
+        const visH = Math.max(0.05, 1 - insets.top - insets.bottom);
+        const imgW = el.width / visW;
+        const imgH = el.height / visH;
+        const ox = -insets.left * imgW;
+        const oy = -insets.top * imgH;
+        inner = `<defs><clipPath id="${cid}"><rect x="0" y="0" width="${el.width}" height="${el.height}" /></clipPath></defs><g clip-path="url(#${cid})"><image x="${ox.toFixed(1)}" y="${oy.toFixed(1)}" width="${imgW.toFixed(1)}" height="${imgH.toFixed(1)}" href="${esc(dataUrl)}" xlink:href="${esc(dataUrl)}" preserveAspectRatio="${preserve}" /></g>`;
+        break;
+      }
+      const crop = el.cropMode || 'full';
       if (crop === 'full') {
         inner = `<image x="0" y="0" width="${el.width}" height="${el.height}" href="${esc(dataUrl)}" xlink:href="${esc(dataUrl)}" preserveAspectRatio="${preserve}" />`;
       } else {
@@ -426,14 +449,14 @@ export async function exportProjectToVectorSvg(project: Project): Promise<void> 
 
   const totalDur = shots.reduce((sum, s) => sum + (s.properties.duration || 0), 0);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" width="${sheetW}" height="${sheetH}" viewBox="0 0 ${sheetW} ${sheetH}">
-  <title>${esc(project.title)} - Storyboard Vector (AI / Inkscape)</title>
+  <title>${esc(project.title)} - Bảng phân cảnh (.svg)</title>
   <defs>
     ${defsParts.join('\n    ')}
   </defs>
   <g inkscape:groupmode="layer" id="layer_background" inkscape:label="Nen &amp; Tieu de">
     <rect x="0" y="0" width="${sheetW}" height="${sheetH}" fill="#F3F4F6" />
     <text x="${padX}" y="68" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="42" font-weight="800" fill="#14171A">${esc(project.title || 'Kịch bản phân cảnh')}</text>
-    <text x="${padX}" y="106" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="22" font-weight="500" fill="#4B5563">${esc(`${shots.length} cảnh · Tổng thời lượng ${totalDur}s · File Vector 100% mở chỉnh sửa trực tiếp bằng Adobe Illustrator / Inkscape`)}</text>
+    <text x="${padX}" y="106" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="22" font-weight="500" fill="#4B5563">${esc(`${shots.length} cảnh · Tổng thời lượng ${totalDur} giây · Tệp hình vẽ nét có thể mở chỉnh sửa trực tiếp`)}</text>
   </g>
   ${layerParts.join('\n')}
 </svg>`;
@@ -468,10 +491,10 @@ export function exportCharacterRigTemplateSvg(character: CharacterElement): void
   const sleeveIsDark = sleeveFill.toLowerCase() !== '#ffffff';
 
   const angles = [
-    { key: 'front', label: '1. Thẳng (Front)', bodyTurn: 0, headTurn: 0 },
-    { key: 'three_quarter', label: '2. 3/4 Phải (3/4)', bodyTurn: 35, headTurn: 1 },
-    { key: 'profile', label: '3. Nghiêng (Profile)', bodyTurn: 45, headTurn: 2 },
-    { key: 'back', label: '4. Sau lưng (Back)', bodyTurn: -100, headTurn: 3 },
+    { key: 'front', label: '1. Nhìn thẳng', bodyTurn: 0, headTurn: 0 },
+    { key: 'three_quarter', label: '2. Nghiêng ba phần tư phải', bodyTurn: 35, headTurn: 1 },
+    { key: 'profile', label: '3. Nhìn ngang', bodyTurn: 45, headTurn: 2 },
+    { key: 'back', label: '4. Nhìn từ sau lưng', bodyTurn: -100, headTurn: 3 },
   ];
 
   const colW = 240;
@@ -562,13 +585,13 @@ export function exportCharacterRigTemplateSvg(character: CharacterElement): void
     .join('\n');
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" width="${sheetW}" height="${sheetH}" viewBox="0 0 ${sheetW} ${sheetH}">
-  <title>Bộ mẫu Rig nhân vật 4 góc x 8 lớp - ${esc(character.name)}</title>
+  <title>Bộ mẫu nhân vật 4 góc x 8 lớp - ${esc(character.name)}</title>
   <g inkscape:groupmode="layer" id="layer_sheet_bg" inkscape:label="Nen &amp; Huong dan">
     <rect x="0" y="0" width="${sheetW}" height="${sheetH}" fill="#F1F5F9" />
-    <text x="${padX}" y="42" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="24" font-weight="800" fill="#0F172A">${esc(`Bộ mẫu Rig nhân vật đa góc — ${character.name} (AI / Inkscape)`)}</text>
-    <text x="${padX}" y="68" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="500" fill="#475569">Khung chuẩn mỗi góc: 200 × 540 px · Giữ nguyên trục giữa (x=100), điểm cam (vai), đường hồng (mặt đất y=514) khi vẽ lại từng lớp</text>
+    <text x="${padX}" y="42" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="24" font-weight="800" fill="#0F172A">${esc(`Bộ mẫu nhân vật đa góc — ${character.name}`)}</text>
+    <text x="${padX}" y="68" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="500" fill="#475569">Khung chuẩn mỗi góc: 200 × 540 điểm ảnh · Giữ nguyên trục giữa (x=100), điểm cam (vai), đường hồng (mặt đất y=514) khi vẽ lại từng lớp</text>
     <text x="${padX}" y="${padTop + colH + 34}" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="700" fill="#1E293B">Quy tắc thiết kế bộ phận:</text>
-    <text x="${padX}" y="${padTop + colH + 56}" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12" fill="#475569">• Mỗi lớp (01_legs → 11_glasses) được tách sẵn thành group riêng để dễ đồ lại hoặc thay kiểu tóc, mặt, áo, tay, chân theo cùng khung 200 × 540 px.</text>
+    <text x="${padX}" y="${padTop + colH + 56}" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12" fill="#475569">• Mỗi lớp (chân → kính mắt) được tách sẵn thành nhóm riêng để dễ đồ lại hoặc thay kiểu tóc, mặt, áo, tay, chân theo cùng khung 200 × 540 điểm ảnh.</text>
     <text x="${padX}" y="${padTop + colH + 74}" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12" fill="#475569">• Chấm xanh: tâm đầu · Chấm cam: khớp vai xoay tay · Đường xanh đứt: trục giữa, vai, eo, hông · Đường hồng: chân chạm đất.</text>
   </g>
   ${columns}

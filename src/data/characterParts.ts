@@ -46,16 +46,17 @@ export const CHARACTER_PART_TABS: PartTabConfig[] = [
     ],
     items: [
       { id: 'swept', label: 'Vuốt lệch', categories: ['short'], keywords: ['nam', 'công sở', 'suit'] },
-      { id: 'undercut', label: 'Undercut', categories: ['short'], keywords: ['nam', 'hiện đại'] },
+      { id: 'undercut', label: 'Tóc ngắn cạo hai bên', categories: ['short'], keywords: ['nam', 'hiện đại', 'undercut'] },
       { id: 'curly', label: 'Xoăn ngắn', categories: ['short'], keywords: ['trẻ', 'năng động'] },
-      { id: 'afro', label: 'Tóc xù Afro', categories: ['short'], keywords: ['xoăn', 'đậm'] },
+      { id: 'afro', label: 'Tóc xù tròn', categories: ['short'], keywords: ['xoăn', 'đậm', 'afro'] },
       { id: 'wavyLong', label: 'Sóng dài', categories: ['long'], keywords: ['nữ', 'dài'] },
       { id: 'ponytail', label: 'Đuôi ngựa', categories: ['long'], keywords: ['nữ', 'buộc'] },
-      { id: 'bob', label: 'Tóc bob', categories: ['long', 'short'], keywords: ['nữ', 'ngắn'] },
+      { id: 'bob', label: 'Tóc ngắn ngang cằm', categories: ['long', 'short'], keywords: ['nữ', 'ngắn', 'bob'] },
       { id: 'bun', label: 'Búi cao', categories: ['long'], keywords: ['nữ', 'gọn'] },
       { id: 'receding', label: 'Tóc thưa', categories: ['bald'], keywords: ['trung niên', 'hói'] },
       { id: 'cap', label: 'Mũ lưỡi trai', categories: ['headwear'], keywords: ['nón', 'thể thao'] },
       { id: 'beanie', label: 'Mũ len', categories: ['headwear'], keywords: ['nón', 'mùa đông'] },
+      { id: 'trixcyHair', label: 'Tóc tỉa tầng cá tính', categories: ['long', 'short'], keywords: ['trixcy', 'nữ', 'cá tính'] },
     ],
   },
   {
@@ -64,7 +65,7 @@ export const CHARACTER_PART_TABS: PartTabConfig[] = [
     filters: [
       { id: 'all', label: 'Tất cả' },
       { id: 'basic', label: 'Cơ bản' },
-      { id: 'webtoon', label: 'Webtoon' },
+      { id: 'webtoon', label: 'Truyện tranh' },
       { id: 'expressive', label: 'Biểu cảm' },
     ],
     items: [
@@ -78,8 +79,10 @@ export const CHARACTER_PART_TABS: PartTabConfig[] = [
       { id: 'wink', label: 'Nháy mắt', categories: ['expressive'] },
       { id: 'sad', label: 'Buồn bã', categories: ['expressive'] },
       { id: 'angry', label: 'Tức giận', categories: ['expressive'] },
-      { id: 'webtoonSmile', label: 'Webtoon vui', categories: ['webtoon'] },
-      { id: 'webtoonSerious', label: 'Webtoon ngầu', categories: ['webtoon'] },
+      { id: 'webtoonSmile', label: 'Truyện tranh vui', categories: ['webtoon'] },
+      { id: 'webtoonSerious', label: 'Truyện tranh nghiêm túc', categories: ['webtoon'] },
+      { id: 'trixcyCheer', label: 'Trixcy rạng rỡ', categories: ['expressive', 'webtoon'], keywords: ['trixcy', 'cười'] },
+      { id: 'trixcySmirk', label: 'Trixcy cá tính', categories: ['expressive', 'webtoon'], keywords: ['trixcy', 'nhếch mép'] },
     ],
   },
   {
@@ -87,20 +90,21 @@ export const CHARACTER_PART_TABS: PartTabConfig[] = [
     label: 'Áo / Thân',
     filters: [
       { id: 'all', label: 'Tất cả' },
-      { id: 'formal', label: 'Công sở / Vest' },
+      { id: 'formal', label: 'Công sở / Âu phục' },
       { id: 'casual', label: 'Thường ngày' },
       { id: 'dress', label: 'Đầm / Váy' },
     ],
     items: [
-      { id: 'suitBlack', label: 'Vest đen cà vạt', categories: ['formal'], keywords: ['suit', 'nam'] },
-      { id: 'suitWhite', label: 'Vest trắng', categories: ['formal'], keywords: ['suit', 'sáng'] },
-      { id: 'vestBlack', label: 'Gile đen sơ mi', categories: ['formal'], keywords: ['công sở'] },
+      { id: 'suitBlack', label: 'Âu phục đen, cà vạt', categories: ['formal'], keywords: ['suit', 'nam'] },
+      { id: 'suitWhite', label: 'Âu phục trắng', categories: ['formal'], keywords: ['suit', 'sáng'] },
+      { id: 'vestBlack', label: 'Áo gi-lê đen mặc sơ mi', categories: ['formal'], keywords: ['công sở'] },
       { id: 'shirtWhite', label: 'Sơ mi trắng', categories: ['formal', 'casual'] },
       { id: 'blouseWhite', label: 'Áo kiểu nữ', categories: ['formal', 'casual'] },
       { id: 'tshirtWhite', label: 'Áo thun trắng', categories: ['casual'] },
       { id: 'tshirtBlack', label: 'Áo thun đen', categories: ['casual'] },
       { id: 'sweaterBlack', label: 'Áo len cổ lọ', categories: ['casual'] },
-      { id: 'hoodieBlack', label: 'Hoodie đen', categories: ['casual'] },
+      { id: 'hoodieBlack', label: 'Áo nỉ có mũ đen', categories: ['casual'] },
+      { id: 'trixcyJacket', label: 'Áo khoác Trixcy', categories: ['casual', 'formal'], keywords: ['trixcy', 'jacket', 'croptop'] },
       { id: 'dressBlack', label: 'Đầm đen', categories: ['dress'] },
       { id: 'dressWhite', label: 'Đầm trắng', categories: ['dress'] },
     ],
@@ -126,6 +130,7 @@ export const CHARACTER_PART_TABS: PartTabConfig[] = [
       { id: 'phone', label: 'Cầm điện thoại', categories: ['long', 'short', 'gesture'] },
       { id: 'pocket', label: 'Đút túi quần', categories: ['long'] },
       { id: 'run', label: 'Đang chạy', categories: ['short', 'gesture'] },
+      { id: 'peace', label: 'Giơ tay chữ V', categories: ['long', 'gesture'], keywords: ['trixcy', 'peace', 'hi'] },
     ],
   },
   {
@@ -146,11 +151,12 @@ export const CHARACTER_PART_TABS: PartTabConfig[] = [
       { id: 'standBlack', label: 'Đứng thẳng (đen)', categories: ['blackPants'] },
       { id: 'walkBlack', label: 'Đi bộ (đen)', categories: ['blackPants'] },
       { id: 'runPants', label: 'Chạy (quần dài)', categories: ['whitePants', 'blackPants'] },
-      { id: 'runShorts', label: 'Chạy (quần short)', categories: ['blackPants'] },
+      { id: 'runShorts', label: 'Chạy (quần ngắn)', categories: ['blackPants'] },
       { id: 'sitBlack', label: 'Ngồi (đen)', categories: ['blackPants'] },
       { id: 'skirtWhite', label: 'Váy trắng', categories: ['skirt'] },
       { id: 'skirtBlack', label: 'Váy đen', categories: ['skirt'] },
       { id: 'dressLegs', label: 'Chân đầm liền', categories: ['skirt'] },
+      { id: 'trixcyWide', label: 'Quần ống rộng Trixcy', categories: ['whitePants'], keywords: ['trixcy', 'sneaker', 'wide'] },
     ],
   },
   {
@@ -206,6 +212,17 @@ export const CHARACTER_PART_TABS: PartTabConfig[] = [
 ];
 
 export const DEFAULT_PARTS_BY_CHARACTER: Record<CharacterId, CharacterParts> = {
+  trixcy: {
+    hair: 'trixcyHair',
+    face: 'trixcyCheer',
+    top: 'trixcyJacket',
+    arms: 'peace',
+    legs: 'trixcyWide',
+    wrinkles: 'none',
+    facialHair: 'none',
+    glasses: 'catEye',
+    hairTone: 'dark',
+  },
   jim: {
     hair: 'swept',
     face: 'smirk',
@@ -387,6 +404,7 @@ export function isTopDark(top: TopStyleId): boolean {
     top === 'tshirtBlack' ||
     top === 'sweaterBlack' ||
     top === 'hoodieBlack' ||
+    top === 'trixcyJacket' ||
     top === 'dressBlack'
   );
 }

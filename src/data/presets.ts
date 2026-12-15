@@ -6,74 +6,74 @@ import tplOfficeInk from '../assets/images/tpl_office_ink_1797257435426.jpg';
 export const CANVAS_PRESETS: CanvasPreset[] = [
   {
     id: 'hd-16-9',
-    label: '1280 × 720 px (16:9)',
+    label: 'Màn hình ngang 1280 × 720 (16:9)',
     width: 1280,
     height: 720,
     ratio: '16:9',
-    platform: 'YouTube / Phim ngắn',
+    platform: 'Phim ngắn / Video ngang',
     previewColor: '#DBEAFE',
   },
   {
     id: 'ig-post',
-    label: 'Bài đăng Instagram (4:5)',
+    label: 'Ảnh dọc bài đăng (4:5)',
     width: 1080,
     height: 1350,
     ratio: '4:5',
-    platform: 'Instagram',
+    platform: 'Mạng xã hội',
     previewColor: '#FDE2E4',
   },
   {
     id: 'ig-story',
-    label: 'Story / Reels (9:16)',
+    label: 'Video dọc toàn màn hình (9:16)',
     width: 720,
     height: 1280,
     ratio: '9:16',
-    platform: 'TikTok / Reels',
+    platform: 'Video ngắn / Điện thoại',
     previewColor: '#EDE9FE',
   },
   {
     id: 'ig-reel',
-    label: 'Video ngắn dọc (9:16)',
+    label: 'Video ngắn dạng dọc (9:16)',
     width: 720,
     height: 1280,
     ratio: '9:16',
-    platform: 'Shorts',
+    platform: 'Đăng tải di động',
     previewColor: '#FFE5D9',
   },
   {
     id: 'square-16x16',
-    label: 'Vuông đa khung 16×16 (1:1)',
+    label: 'Khung vuông đa năng 16×16 (1:1)',
     width: 1600,
     height: 1600,
     ratio: '1:1',
-    platform: '16:9 & 9:16',
+    platform: 'Dùng chung ngang & dọc',
     previewColor: '#DBEAFE',
   },
   {
     id: 'square-1-1',
-    label: 'Vuông (1:1)',
+    label: 'Khung vuông (1:1)',
     width: 1080,
     height: 1080,
     ratio: '1:1',
-    platform: 'Facebook / Carousel',
+    platform: 'Bài đăng vuông',
     previewColor: '#E0F2FE',
   },
   {
     id: 'classic-4-3',
-    label: 'Cổ điển (4:3)',
+    label: 'Khung cổ điển (4:3)',
     width: 1024,
     height: 768,
     ratio: '4:3',
-    platform: 'Thuyết trình / TVC',
+    platform: 'Thuyết trình / Quảng cáo',
     previewColor: '#F1F5F9',
   },
   {
     id: 'cinema',
-    label: 'Điện ảnh (2.39:1)',
+    label: 'Khung điện ảnh màn rộng (2.39:1)',
     width: 1280,
     height: 536,
     ratio: '2.39:1',
-    platform: 'Cinema',
+    platform: 'Phim chiếu rạp',
     previewColor: '#FEE2E2',
   },
 ];
@@ -81,7 +81,7 @@ export const CANVAS_PRESETS: CanvasPreset[] = [
 export const LOOK_STYLES: { id: LookStyle; label: string; stroke: string; desc: string }[] = [
   { id: 'ink', label: 'Mực đen', stroke: '#14171A', desc: 'Nét mực truyện tranh sắc sảo' },
   { id: 'charcoal', label: 'Than chì', stroke: '#2B3038', desc: 'Đậm nét điện ảnh cổ điển' },
-  { id: 'sketch', label: 'Phác thảo', stroke: '#3B4A6B', desc: 'Nét xanh bút chì storyboard' },
+  { id: 'sketch', label: 'Phác thảo', stroke: '#3B4A6B', desc: 'Nét xanh bút chì phác thảo' },
   { id: 'minimal', label: 'Tối giản', stroke: '#4B5563', desc: 'Nét mảnh tinh gọn hiện đại' },
 ];
 
@@ -93,32 +93,32 @@ export const COVER_STYLES = [
 ];
 
 export const SHOT_SIZES = [
-  'Toàn cảnh rộng (ELS)',
-  'Toàn cảnh (LS)',
-  'Trung toàn (MLS)',
-  'Trung cảnh (MS)',
-  'Trung cận (MCU)',
-  'Cận cảnh (CU)',
-  'Đặc tả (ECU)',
+  'Toàn cảnh rộng (thấy rõ cả không gian lớn)',
+  'Toàn cảnh (thấy toàn thân nhân vật)',
+  'Trung toàn (từ đầu gối trở lên)',
+  'Trung cảnh (từ thắt lưng trở lên)',
+  'Trung cận (từ ngực trở lên)',
+  'Cận cảnh (gương mặt hoặc chi tiết)',
+  'Đặc tả (cực gần mắt, tay, đồ vật)',
 ];
 
 export const CAMERA_ANGLES = [
   'Ngang tầm mắt',
-  'Góc thấp',
-  'Góc cao',
-  'Từ trên xuống',
-  'Qua vai (OTS)',
-  'Góc nghiêng (Dutch)',
+  'Góc thấp (nhìn từ dưới lên)',
+  'Góc cao (nhìn từ trên xuống)',
+  'Từ trên đỉnh đầu nhìn thẳng xuống',
+  'Qua vai nhân vật',
+  'Góc nghiêng (tạo cảm giác kịch tính)',
 ];
 
 export const CAMERA_MOVEMENTS = [
-  'Tĩnh (Static)',
-  'Lia ngang (Pan)',
-  'Lia dọc (Tilt)',
-  'Đẩy máy vào (Dolly In)',
-  'Kéo máy ra (Dolly Out)',
-  'Theo nhân vật (Tracking)',
-  'Zoom chậm',
+  'Máy đứng yên',
+  'Quay ngang trái hoặc phải',
+  'Quay dọc lên hoặc xuống',
+  'Đẩy máy tiến gần nhân vật',
+  'Kéo máy lùi xa nhân vật',
+  'Di chuyển máy theo nhân vật',
+  'Phóng to / thu nhỏ ống kính chậm',
 ];
 
 export const createId = (prefix = 'id') =>
@@ -132,9 +132,9 @@ export function createSeedProject(): Project {
   return {
     id: 'proj_demo_cafe',
     title: 'Ý tưởng ở quán cà phê',
-    info: 'TVC ngắn 30 giây · Phong cách nét mực đen trắng tối giản · 2 bối cảnh chính',
+    info: 'Quảng cáo ngắn 30 giây · Phong cách nét mực đen trắng tối giản · 2 bối cảnh chính',
     synopsis:
-      'Một buổi sáng yên tĩnh, Alex bất ngờ nảy ra ý tưởng ứng dụng mới khi đang kiểm tra điện thoại tại quán cà phê quen thuộc. Cô chia sẻ ngay với Jim và cả hai cùng chạy về phòng studio để phác thảo những khung hình đầu tiên.',
+      'Một buổi sáng yên tĩnh, Alex bất ngờ nảy ra ý tưởng ứng dụng mới khi đang kiểm tra điện thoại tại quán cà phê quen thuộc. Cô chia sẻ ngay với Jim và cả hai cùng chạy về phòng sáng tạo để phác thảo những khung hình đầu tiên.',
     coverStyle: 'pastel',
     style: 'ink',
     canvasWidth: 1280,
@@ -148,8 +148,8 @@ export function createSeedProject(): Project {
       version: '1.0',
     },
     scenes: [
-      { id: scene1Id, title: 'NỘI. QUÁN CÀ PHÊ GÓC PHỐ - SÁNG' },
-      { id: scene2Id, title: 'NỘI. PHÒNG STUDIO SÁNG TẠO - TRƯA' },
+      { id: scene1Id, title: 'TRONG NHÀ. QUÁN CÀ PHÊ GÓC PHỐ - BUỔI SÁNG' },
+      { id: scene2Id, title: 'TRONG NHÀ. PHÒNG LÀM VIỆC SÁNG TẠO - BUỔI TRƯA' },
     ],
     shots: [
       {
@@ -158,9 +158,9 @@ export function createSeedProject(): Project {
         background: '#FFFFFF',
         updatedAt: now,
         properties: {
-          shotSize: 'Toàn cảnh (LS)',
+          shotSize: 'Toàn cảnh (thấy toàn thân nhân vật)',
           cameraAngle: 'Ngang tầm mắt',
-          movement: 'Tĩnh (Static)',
+          movement: 'Máy đứng yên',
           duration: 3,
           lens: '35mm',
           notes: 'Mở đầu nhịp nhẹ nhàng, ánh sáng cửa sổ bên trái.',
@@ -228,9 +228,9 @@ export function createSeedProject(): Project {
         background: '#FFFFFF',
         updatedAt: now,
         properties: {
-          shotSize: 'Trung cận (MCU)',
+          shotSize: 'Trung cận (từ ngực trở lên)',
           cameraAngle: 'Ngang tầm mắt',
-          movement: 'Đẩy máy vào (Dolly In)',
+          movement: 'Đẩy máy tiến gần nhân vật',
           duration: 3.5,
           lens: '50mm',
           notes: 'Nhấn mạnh biểu cảm hào hứng của Alex.',
@@ -284,7 +284,7 @@ export function createSeedProject(): Project {
           {
             id: 'el_fx2',
             type: 'prop',
-            name: 'Bùng nổ OMG!',
+            name: 'Bùng nổ ngạc nhiên!',
             propId: 'fx-omg',
             x: 78,
             y: 112,
@@ -300,9 +300,9 @@ export function createSeedProject(): Project {
         background: '#FFFFFF',
         updatedAt: now,
         properties: {
-          shotSize: 'Toàn cảnh (LS)',
+          shotSize: 'Toàn cảnh (thấy toàn thân nhân vật)',
           cameraAngle: 'Ngang tầm mắt',
-          movement: 'Lia ngang (Pan)',
+          movement: 'Quay ngang trái hoặc phải',
           duration: 4,
           lens: '28mm',
           notes: 'Jim và Luna trao đổi trong phòng làm việc hiện đại.',
@@ -393,9 +393,9 @@ export function createSeedProject(): Project {
         background: '#FFFFFF',
         updatedAt: now,
         properties: {
-          shotSize: 'Trung cảnh (MS)',
+          shotSize: 'Trung cảnh (từ thắt lưng trở lên)',
           cameraAngle: 'Ngang tầm mắt',
-          movement: 'Tĩnh (Static)',
+          movement: 'Máy đứng yên',
           duration: 3,
           lens: '35mm',
           notes: 'Cảnh kết thúc tươi vui, sẵn sàng xuất bản.',
@@ -468,7 +468,7 @@ export function createSeedProject(): Project {
         kind: 'character',
         name: 'Jim',
         role: 'Đạo diễn hình ảnh',
-        description: 'Đeo kính chữ nhật, mặc gile tối màu, kỹ tính về bố cục và góc máy.',
+        description: 'Đeo kính chữ nhật, mặc áo gi-lê tối màu, kỹ tính về bố cục và góc máy.',
         characterId: 'jim',
       },
       {
@@ -476,7 +476,7 @@ export function createSeedProject(): Project {
         kind: 'character',
         name: 'Mina',
         role: 'Họa sĩ phân cảnh',
-        description: 'Tóc bob ngắn, luôn ghi chép nhanh những chi tiết chuyển động nhỏ.',
+        description: 'Tóc ngắn ngang cằm, luôn ghi chép nhanh những chi tiết chuyển động nhỏ.',
         characterId: 'mina',
       },
       {
@@ -526,7 +526,7 @@ export function createBlankProject(
         updatedAt: now,
         properties: {
           duration: 3,
-          shotSize: 'Toàn cảnh (LS)',
+          shotSize: 'Toàn cảnh (thấy toàn thân nhân vật)',
           cameraAngle: 'Ngang tầm mắt',
         },
         scriptLines: [
