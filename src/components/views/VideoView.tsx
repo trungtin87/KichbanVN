@@ -1,5 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Film,
+  Loader2,
   Pause,
   Play,
   Printer,
@@ -7,11 +9,13 @@ import {
   SkipBack,
   SkipForward,
   Subtitles,
+  X,
 } from 'lucide-react';
 import { Project, Shot } from '../../types/storyboard';
 import { LOOK_STYLES } from '../../data/presets';
 import { ShotArtboardPreview } from '../canvas/ShotArtboardPreview';
 import { getShotPrimaryText } from '../../utils/export';
+import { exportProjectToVideo, VideoRenderProgress } from '../../utils/videoExport';
 
 interface VideoViewProps {
   project: Project;
@@ -29,6 +33,55 @@ export const VideoView: React.FC<VideoViewProps> = ({
   const [loop, setLoop] = useState(true);
   const [showSubtitles, setShowSubtitles] = useState(true);
   const [speed, setSpeed] = useState(1);
+  const [isRendering, setIsRendering] = useState(false);
+  const [renderProgress, setRenderProgress] = useState<VideoRenderProgress | null>(null);
+  const [renderNotice, setRenderNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  const handleExportVideo = async () => {
+    if (isRendering) return;
+    setIsPlaying(false);
+    setRenderNotice(null);
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setIsRendering(true);
+    setRenderProgress({
+      currentShot: 1,
+      totalShots: project.shots.length,
+      percent: 0,
+      status: 'Đang khởi tạo...',
+    });
+
+    try {
+      const res = await exportProjectToVideo(project, {
+        speed,
+        showSubtitles,
+        signal: controller.signal,
+        onProgress: (p) => setRenderProgress(p),
+      });
+      setRenderNotice({
+        type: 'ok',
+        text: `Đã xuất file ${res.filename} (${res.ext.toUpperCase()}).`,
+      });
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        setRenderNotice({
+          type: 'err',
+          text: err instanceof Error ? err.message : 'Không thể xuất video.',
+        });
+      }
+    } finally {
+      setIsRendering(false);
+      abortRef.current = null;
+      setTimeout(() => setRenderProgress(null), 1200);
+    }
+  };
 
   const lookStroke = LOOK_STYLES.find((s) => s.id === project.style)?.stroke || '#14171A';
   const totalDuration = useMemo(
@@ -152,6 +205,18 @@ export const VideoView: React.FC<VideoViewProps> = ({
                 <option value={2}>2.0x</option>
               </select>
               <button
+                onClick={handleExportVideo}
+                disabled={isRendering}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold bg-violet-600 text-white hover:bg-violet-700 disabled:opacity-60 rounded-lg whitespace-nowrap transition-colors"
+              >
+                {isRendering ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Film className="w-3.5 h-3.5" />
+                )}
+                {isRendering ? 'Đang xuất...' : 'Xuất video'}
+              </button>
+              <button
                 onClick={() => window.print()}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-neutral-100 hover:bg-neutral-200 rounded-lg whitespace-nowrap"
               >
@@ -160,6 +225,54 @@ export const VideoView: React.FC<VideoViewProps> = ({
               </button>
             </div>
           </div>
+
+          {/* Inline Video Render Progress / Notice */}
+          {(renderProgress || renderNotice) && (
+            <div className="px-4 py-2.5 bg-neutral-50 border-t border-black/[0.06] space-y-2">
+              {renderProgress && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-medium text-neutral-700">{renderProgress.status}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono tabular-nums text-neutral-600">
+                        {renderProgress.percent}%
+                      </span>
+                      {isRendering && (
+                        <button
+                          onClick={() => abortRef.current?.abort()}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-neutral-200 hover:bg-neutral-300 text-neutral-800 text-[11px] font-medium"
+                        >
+                          <X className="w-3 h-3" />
+                          Hủy
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="w-full h-2 bg-neutral-200 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-violet-600 transition-all duration-150"
+                      style={{ width: `${renderProgress.percent}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+              {!renderProgress && renderNotice && (
+                <div
+                  className={`flex items-center justify-between text-xs font-medium ${
+                    renderNotice.type === 'ok' ? 'text-emerald-700' : 'text-red-600'
+                  }`}
+                >
+                  <span>{renderNotice.text}</span>
+                  <button
+                    onClick={() => setRenderNotice(null)}
+                    className="p-0.5 rounded hover:bg-black/5"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Horizontal Timeline Strip */}

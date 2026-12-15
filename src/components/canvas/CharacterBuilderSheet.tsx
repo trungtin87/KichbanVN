@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, Heart, Search, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Download, Heart, Search, X } from 'lucide-react';
 import {
   CharacterElement,
   CharacterParts,
@@ -10,6 +10,7 @@ import {
   resolveCharacterParts,
 } from '../../data/characterParts';
 import { PartThumbnail } from '../vector/characterPaths';
+import { exportCharacterRigTemplateSvg } from '../../utils/vectorExport';
 
 const FAVORITES_KEY = 'inkboard_part_favs_v1';
 
@@ -247,6 +248,14 @@ export const CharacterBuilderSheet: React.FC<CharacterBuilderSheetProps> = ({
             ) : (
               <ChevronDown className="w-3.5 h-3.5" />
             )}
+          </button>
+
+          <button
+            onClick={() => exportCharacterRigTemplateSvg(character)}
+            className="w-8 h-8 flex items-center justify-center rounded-full bg-violet-50 text-violet-700 hover:bg-violet-100 border border-violet-200 transition-colors"
+            title="Tải bộ mẫu thiết kế 4 góc &amp; 8 lớp (AI / Inkscape SVG)"
+          >
+            <Download className="w-3.5 h-3.5" />
           </button>
 
           <button

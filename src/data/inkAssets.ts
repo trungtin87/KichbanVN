@@ -1,4 +1,10 @@
 import { CharacterId } from '../types/storyboard';
+import charJimInk from '../assets/images/char_jim_ink_1797257432872.png';
+import charNikoInk from '../assets/images/char_niko_ink_1797257433278.png';
+import charLunaInk from '../assets/images/char_luna_ink_1797257432569.png';
+import charAlexInk from '../assets/images/char_alex_ink_1797257434572.png';
+import tplCafeInk from '../assets/images/tpl_cafe_ink_1797257434868.jpg';
+import tplOfficeInk from '../assets/images/tpl_office_ink_1797257435426.jpg';
 
 export interface InkCharacterAsset {
   id: string;
@@ -22,7 +28,7 @@ export const INK_CHARACTER_CATALOG: InkCharacterAsset[] = [
     rigId: 'jim',
     name: 'Jim',
     role: 'Văn phòng · Kính cận',
-    src: '/src/assets/images/char_jim_ink_1797257432872.png',
+    src: charJimInk,
     aspect: 350 / 1190,
     heightRatio: 1,
   },
@@ -31,7 +37,7 @@ export const INK_CHARACTER_CATALOG: InkCharacterAsset[] = [
     rigId: 'niko',
     name: 'Niko',
     role: 'Cậu bé · Đang chạy',
-    src: '/src/assets/images/char_niko_ink_1797257433278.png',
+    src: charNikoInk,
     aspect: 684 / 1053,
     heightRatio: 0.78,
   },
@@ -40,7 +46,7 @@ export const INK_CHARACTER_CATALOG: InkCharacterAsset[] = [
     rigId: 'luna',
     name: 'Luna',
     role: 'Cô gái · Váy đen',
-    src: '/src/assets/images/char_luna_ink_1797257432569.png',
+    src: charLunaInk,
     aspect: 386 / 1170,
     heightRatio: 0.96,
   },
@@ -49,7 +55,7 @@ export const INK_CHARACTER_CATALOG: InkCharacterAsset[] = [
     rigId: 'alex',
     name: 'Alex',
     role: 'Creator · Cầm ĐT',
-    src: '/src/assets/images/char_alex_ink_1797257434572.png',
+    src: charAlexInk,
     aspect: 369 / 1168,
     heightRatio: 0.98,
   },
@@ -59,11 +65,11 @@ export const INK_TEMPLATE_CATALOG: InkTemplateAsset[] = [
   {
     id: 'ink-tpl-cafe',
     name: 'Quán cà phê góc phố',
-    src: '/src/assets/images/tpl_cafe_ink_1797257434868.jpg',
+    src: tplCafeInk,
   },
   {
     id: 'ink-tpl-office',
     name: 'Phòng làm việc hiện đại',
-    src: '/src/assets/images/tpl_office_ink_1797257435426.jpg',
+    src: tplOfficeInk,
   },
 ];

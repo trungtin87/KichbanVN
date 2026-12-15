@@ -1,5 +1,7 @@
 import { CanvasPreset, LookStyle, Project } from '../types/storyboard';
 import { DEFAULT_PARTS_BY_CHARACTER } from './characterParts';
+import tplCafeInk from '../assets/images/tpl_cafe_ink_1797257434868.jpg';
+import tplOfficeInk from '../assets/images/tpl_office_ink_1797257435426.jpg';
 
 export const CANVAS_PRESETS: CanvasPreset[] = [
   {
@@ -180,7 +182,7 @@ export function createSeedProject(): Project {
             id: 'el_t1',
             type: 'image',
             name: 'Quán cà phê góc phố',
-            src: '/src/assets/images/tpl_cafe_ink_1797257434868.jpg',
+            src: tplCafeInk,
             objectFit: 'cover',
             isBackground: true,
             x: 0,
@@ -323,7 +325,7 @@ export function createSeedProject(): Project {
             id: 'el_t3',
             type: 'image',
             name: 'Phòng làm việc hiện đại',
-            src: '/src/assets/images/tpl_office_ink_1797257435426.jpg',
+            src: tplOfficeInk,
             objectFit: 'cover',
             isBackground: true,
             x: 0,
