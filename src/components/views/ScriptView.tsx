@@ -60,10 +60,10 @@ export const ScriptView: React.FC<ScriptViewProps> = ({
 
   return (
     <div className="relative flex flex-col flex-1 min-h-0 ledger-grid">
-      <div className="flex-1 overflow-y-auto studio-scroll px-5 sm:px-10 lg:px-12 py-8 sm:py-10 pb-20 flex justify-center">
-        <div className="w-full max-w-[1080px] flex flex-col gap-10">
+      <div className="flex-1 overflow-y-auto studio-scroll px-3.5 sm:px-10 lg:px-12 py-5 sm:py-10 pb-20 flex justify-center">
+        <div className="w-full max-w-[1080px] flex flex-col gap-7 sm:gap-10">
           {/* Script Hero Metadata Strip */}
-          <section className="border-[1.5px] border-[#1B1814] bg-white px-6 sm:px-8 py-5 sm:py-6 shadow-[4px_4px_0_#1B1814] flex flex-wrap items-end justify-between gap-6">
+          <section className="border-[1.5px] border-[#1B1814] bg-white px-4 sm:px-8 py-4 sm:py-6 shadow-[4px_4px_0_#1B1814] flex flex-wrap items-end justify-between gap-4 sm:gap-6">
             <div>
               <h1 className="font-serif text-[2.2rem] sm:text-[2.75rem] font-normal leading-[0.95] tracking-[-0.03em] text-[#1B1814]">
                 Kịch bản
@@ -126,7 +126,7 @@ export const ScriptView: React.FC<ScriptViewProps> = ({
                         className="bg-white border-[1.5px] border-[#1B1814] shadow-[3px_3px_0_rgba(27,24,20,0.15)] grid grid-cols-1 md:grid-cols-[220px_1fr]"
                       >
                         {/* Left Slate Sidebar */}
-                        <div className="bg-[#F2EFE9] md:border-r-[1.5px] border-b-[1.5px] md:border-b-0 border-[#1B1814] p-5 flex flex-row md:flex-col items-center md:items-stretch justify-between gap-4">
+                        <div className="bg-[#F2EFE9] md:border-r-[1.5px] border-b-[1.5px] md:border-b-0 border-[#1B1814] p-4 sm:p-5 flex flex-col min-[420px]:flex-row md:flex-col items-stretch min-[420px]:items-center md:items-stretch justify-between gap-3 sm:gap-4">
                           <div className="min-w-0">
                             <div className="flex items-baseline gap-1.5">
                               <span className="font-mono text-2xl sm:text-[2.2rem] font-bold leading-none text-[#1B1814] tabular-nums">

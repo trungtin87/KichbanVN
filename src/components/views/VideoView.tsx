@@ -23,6 +23,7 @@ interface VideoViewProps {
   project: Project;
   onUpdateShot: (shotId: string, updater: (shot: Shot) => Shot) => void;
   onEditShot: (shotId: string) => void;
+  openPrintSignal?: number;
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -31,6 +32,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
   project,
   onUpdateShot,
   onEditShot,
+  openPrintSignal,
 }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -47,11 +49,22 @@ export const VideoView: React.FC<VideoViewProps> = ({
   const [printColumns, setPrintColumns] = useState<PrintColumns>(2);
   const abortRef = useRef<AbortController | null>(null);
 
+  const lastPrintSignalRef = useRef<number>(openPrintSignal || 0);
+
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
     };
   }, []);
+
+  useEffect(() => {
+    if (openPrintSignal && openPrintSignal > lastPrintSignalRef.current) {
+      lastPrintSignalRef.current = openPrintSignal;
+      setIsPlaying(false);
+      setPrintNotice(null);
+      setShowPrintModal(true);
+    }
+  }, [openPrintSignal]);
 
   const handleExportVideo = async () => {
     if (isRendering) return;
@@ -177,10 +190,10 @@ export const VideoView: React.FC<VideoViewProps> = ({
 
   return (
     <div className="print-root flex-1 flex flex-col min-h-0 ledger-grid overflow-y-auto studio-scroll">
-      <div className="no-print max-w-[1080px] w-full mx-auto px-5 sm:px-10 py-6 sm:py-8 pb-16 space-y-6">
+      <div className="no-print max-w-[1080px] w-full mx-auto px-3 sm:px-10 py-4 sm:py-8 pb-16 space-y-4 sm:space-y-6">
         {/* Stage Monitor */}
-        <div className="relative bg-white border-[1.5px] border-[#1B1814] shadow-[4px_4px_0_#1B1814] overflow-hidden">
-          <div className="mx-auto max-h-[54vh] flex items-center justify-center bg-[#1B1814]">
+        <div className="relative bg-white border-[1.5px] border-[#1B1814] shadow-[3px_3px_0_#1B1814] sm:shadow-[4px_4px_0_#1B1814] overflow-hidden">
+          <div className="mx-auto max-h-[42vh] sm:max-h-[54vh] flex items-center justify-center bg-[#1B1814]">
             <div
               className="relative w-full"
               style={{
@@ -194,8 +207,8 @@ export const VideoView: React.FC<VideoViewProps> = ({
                 strokeColor={lookStroke}
               />
               {showSubtitles && subtitle && (
-                <div className="absolute inset-x-4 bottom-4 flex justify-center pointer-events-none">
-                  <div className="px-4 py-2 bg-[#1B1814]/90 border border-white/25 text-white font-serif text-sm sm:text-base text-center max-w-[90%] leading-snug">
+                <div className="absolute inset-x-2.5 sm:inset-x-4 bottom-2.5 sm:bottom-4 flex justify-center pointer-events-none">
+                  <div className="px-3 sm:px-4 py-1.5 sm:py-2 bg-[#1B1814]/90 border border-white/25 text-white font-serif text-xs sm:text-base text-center max-w-[94%] sm:max-w-[90%] leading-snug line-clamp-2 sm:line-clamp-none">
                     {subtitle}
                   </div>
                 </div>
@@ -203,94 +216,113 @@ export const VideoView: React.FC<VideoViewProps> = ({
             </div>
           </div>
 
-          {/* Transport Controls */}
-          <div className="px-4 sm:px-5 py-3.5 bg-white border-t-[1.5px] border-[#1B1814] flex items-center justify-between gap-3 flex-wrap">
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
-                className="w-9 h-9 border border-[#1B1814] bg-white hover:bg-[#F2EFE9] inline-flex items-center justify-center text-[#1B1814] cursor-pointer"
-                title="Cảnh trước"
-              >
-                <SkipBack className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => setIsPlaying((p) => !p)}
-                className="btn-ink-solid inline-flex items-center gap-2 px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.06em] whitespace-nowrap cursor-pointer"
-              >
-                {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                {isPlaying ? 'Tạm dừng' : 'Phát thử chuyển cảnh'}
-              </button>
-              <button
-                onClick={() => setCurrentIndex((i) => (i + 1) % project.shots.length)}
-                className="w-9 h-9 border border-[#1B1814] bg-white hover:bg-[#F2EFE9] inline-flex items-center justify-center text-[#1B1814] cursor-pointer"
-                title="Cảnh tiếp"
-              >
-                <SkipForward className="w-4 h-4" />
-              </button>
+          {/* Transport Controls — balanced stacked rows on mobile, single bar on desktop */}
+          <div className="px-3 sm:px-5 py-3 sm:py-3.5 bg-white border-t-[1.5px] border-[#1B1814] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 sm:gap-3">
+            {/* Playback cluster + shot counter */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <button
+                  onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
+                  className="w-9 h-9 border border-[#1B1814] bg-white hover:bg-[#F2EFE9] inline-flex items-center justify-center text-[#1B1814] cursor-pointer shrink-0"
+                  title="Cảnh trước"
+                >
+                  <SkipBack className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setIsPlaying((p) => !p)}
+                  className="btn-ink-solid inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 h-9 font-mono text-[11px] font-bold uppercase tracking-[0.05em] whitespace-nowrap cursor-pointer"
+                >
+                  {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                  <span className="sm:hidden">{isPlaying ? 'Dừng' : 'Phát'}</span>
+                  <span className="hidden sm:inline">{isPlaying ? 'Tạm dừng' : 'Phát thử chuyển cảnh'}</span>
+                </button>
+                <button
+                  onClick={() => setCurrentIndex((i) => (i + 1) % project.shots.length)}
+                  className="w-9 h-9 border border-[#1B1814] bg-white hover:bg-[#F2EFE9] inline-flex items-center justify-center text-[#1B1814] cursor-pointer shrink-0"
+                  title="Cảnh tiếp"
+                >
+                  <SkipForward className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="font-mono text-[11px] sm:text-xs font-bold uppercase tracking-[0.04em] sm:tracking-[0.06em] tabular-nums text-[#1B1814]/80 text-right leading-tight lg:ml-3">
+                <span className="block sm:inline">
+                  Cảnh {pad2(safeIdx + 1)}/{pad2(project.shots.length)}
+                </span>
+                <span className="hidden sm:inline"> · </span>
+                <span className="block sm:inline text-[10px] sm:text-xs text-[#1B1814]/60 sm:text-[#1B1814]/80">
+                  Tổng {totalDuration.toFixed(1)} giây
+                </span>
+              </div>
             </div>
 
-            <div className="font-mono text-xs font-bold uppercase tracking-[0.06em] tabular-nums text-[#1B1814]/80">
-              CẢNH {pad2(safeIdx + 1)}/{pad2(project.shots.length)} · TỔNG {totalDuration.toFixed(1)} GIÂY
-            </div>
+            {/* Utility toggles + export/print actions */}
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-1.5 pt-2.5 lg:pt-0 border-t lg:border-t-0 border-dashed border-[#1B1814]/20">
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => setShowSubtitles((v) => !v)}
+                  className={`h-9 px-2.5 sm:w-9 sm:px-0 border border-[#1B1814] inline-flex items-center justify-center gap-1.5 font-mono text-[10px] font-bold uppercase transition-colors cursor-pointer ${
+                    showSubtitles ? 'bg-[#1B1814] text-white' : 'bg-white text-[#1B1814] hover:bg-[#F2EFE9]'
+                  }`}
+                  title="Bật/tắt phụ đề"
+                >
+                  <Subtitles className="w-4 h-4 shrink-0" />
+                  <span className="sm:hidden">Phụ đề</span>
+                </button>
+                <button
+                  onClick={() => setLoop((v) => !v)}
+                  className={`h-9 px-2.5 sm:w-9 sm:px-0 border border-[#1B1814] inline-flex items-center justify-center gap-1.5 font-mono text-[10px] font-bold uppercase transition-colors cursor-pointer ${
+                    loop ? 'bg-[#1B1814] text-white' : 'bg-white text-[#1B1814] hover:bg-[#F2EFE9]'
+                  }`}
+                  title="Lặp lại"
+                >
+                  <Repeat className="w-4 h-4 shrink-0" />
+                  <span className="sm:hidden">Lặp</span>
+                </button>
+                <select
+                  value={speed}
+                  onChange={(e) => setSpeed(Number(e.target.value))}
+                  aria-label="Tốc độ phát"
+                  className="h-9 px-2.5 font-mono text-xs font-bold border border-[#1B1814] bg-white outline-none text-[#1B1814] ml-auto sm:ml-0"
+                >
+                  <option value={0.5}>0.5x</option>
+                  <option value={1}>1.0x</option>
+                  <option value={1.5}>1.5x</option>
+                  <option value={2}>2.0x</option>
+                </select>
+              </div>
 
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <button
-                onClick={() => setShowSubtitles((v) => !v)}
-                className={`w-9 h-9 border border-[#1B1814] inline-flex items-center justify-center transition-colors cursor-pointer ${
-                  showSubtitles ? 'bg-[#1B1814] text-white' : 'bg-white text-[#1B1814] hover:bg-[#F2EFE9]'
-                }`}
-                title="Bật/tắt phụ đề"
-              >
-                <Subtitles className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => setLoop((v) => !v)}
-                className={`w-9 h-9 border border-[#1B1814] inline-flex items-center justify-center transition-colors cursor-pointer ${
-                  loop ? 'bg-[#1B1814] text-white' : 'bg-white text-[#1B1814] hover:bg-[#F2EFE9]'
-                }`}
-                title="Lặp lại"
-              >
-                <Repeat className="w-4 h-4" />
-              </button>
-              <select
-                value={speed}
-                onChange={(e) => setSpeed(Number(e.target.value))}
-                className="h-9 px-2.5 font-mono text-xs font-bold border border-[#1B1814] bg-white outline-none text-[#1B1814]"
-              >
-                <option value={0.5}>0.5x</option>
-                <option value={1}>1.0x</option>
-                <option value={1.5}>1.5x</option>
-                <option value={2}>2.0x</option>
-              </select>
-              <button
-                onClick={handleExportVideo}
-                disabled={isRendering}
-                className="inline-flex items-center gap-1.5 px-4 h-9 font-mono text-[11px] font-bold uppercase tracking-[0.06em] bg-[#B23A22] text-white border-[1.5px] border-[#1B1814] shadow-[2px_2px_0_#1B1814] hover:bg-[#962E1A] disabled:opacity-60 whitespace-nowrap cursor-pointer"
-              >
-                {isRendering ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Film className="w-3.5 h-3.5" />
-                )}
-                {isRendering ? 'Đang xuất...' : 'Xuất video'}
-              </button>
-              <button
-                onClick={() => {
-                  setIsPlaying(false);
-                  setPrintNotice(null);
-                  setShowPrintModal(true);
-                }}
-                className="btn-ink-outline inline-flex items-center gap-1.5 px-3.5 h-9 font-mono text-[11px] font-bold uppercase tracking-[0.06em] whitespace-nowrap cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                In tài liệu
-              </button>
+              <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-1.5">
+                <button
+                  onClick={handleExportVideo}
+                  disabled={isRendering}
+                  className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 h-9 font-mono text-[11px] font-bold uppercase tracking-[0.05em] bg-[#B23A22] text-white border-[1.5px] border-[#1B1814] shadow-[2px_2px_0_#1B1814] hover:bg-[#962E1A] disabled:opacity-60 whitespace-nowrap cursor-pointer"
+                >
+                  {isRendering ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                  ) : (
+                    <Film className="w-3.5 h-3.5 shrink-0" />
+                  )}
+                  {isRendering ? 'Đang xuất...' : 'Xuất video'}
+                </button>
+                <button
+                  onClick={() => {
+                    setIsPlaying(false);
+                    setPrintNotice(null);
+                    setShowPrintModal(true);
+                  }}
+                  className="btn-ink-outline inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 h-9 font-mono text-[11px] font-bold uppercase tracking-[0.05em] whitespace-nowrap cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5 shrink-0" />
+                  In tài liệu
+                </button>
+              </div>
             </div>
           </div>
 
           {/* Inline Video Render Progress / Notice */}
           {(renderProgress || renderNotice) && (
-            <div className="px-5 py-3 bg-[#F2EFE9] border-t-[1.5px] border-[#1B1814] space-y-2">
+            <div className="px-3.5 sm:px-5 py-3 bg-[#F2EFE9] border-t-[1.5px] border-[#1B1814] space-y-2">
               {renderProgress && (
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2 font-mono text-xs">
@@ -338,7 +370,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
         </div>
 
         {/* Horizontal Timeline Strip */}
-        <div className="bg-white border-[1.5px] border-[#1B1814] shadow-[3px_3px_0_rgba(27,24,20,0.15)] p-5 space-y-4">
+        <div className="bg-white border-[1.5px] border-[#1B1814] shadow-[3px_3px_0_rgba(27,24,20,0.15)] p-3.5 sm:p-5 space-y-3 sm:space-y-4">
           <div className="flex items-center justify-between gap-2 flex-wrap border-b border-dashed border-[#1B1814]/25 pb-2.5">
             <span className="font-mono text-xs font-bold uppercase tracking-[0.1em] text-[#1B1814]">
               Dòng thời gian
@@ -414,31 +446,41 @@ export const VideoView: React.FC<VideoViewProps> = ({
       {/* Print Preview Modal */}
       {showPrintModal && (
         <div
-          className="no-print fixed inset-0 z-50 bg-[#1B1814]/55 flex items-center justify-center p-3 sm:p-6"
+          className="no-print fixed inset-0 z-50 bg-[#1B1814]/55 flex items-center justify-center p-2 sm:p-6"
           onClick={() => setShowPrintModal(false)}
         >
           <div
-            className="w-full max-w-4xl max-h-[90vh] bg-white border-[1.5px] border-[#1B1814] shadow-[6px_6px_0_#1B1814] flex flex-col overflow-hidden"
+            className="w-full max-w-4xl max-h-[94dvh] sm:max-h-[90vh] bg-white border-[1.5px] border-[#1B1814] shadow-[6px_6px_0_#1B1814] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 bg-[#F2EFE9] border-b-[1.5px] border-[#1B1814] flex items-center justify-between gap-3 flex-wrap">
-              <div>
-                <h2 className="font-serif text-xl font-semibold text-[#1B1814]">
-                  Xem trước bản in bảng phân cảnh
-                </h2>
-                <p className="font-mono text-[11px] text-[#1B1814]/65 mt-0.5 tabular-nums">
-                  {project.scenes.length} phân cảnh · {project.shots.length} cảnh quay · Tổng {totalDuration.toFixed(1)} giây · Khổ giấy A4 dọc ({PRINT_LAYOUT_META[printColumns].perPage} cảnh / trang)
-                </p>
+            <div className="px-3.5 sm:px-5 py-3 sm:py-4 bg-[#F2EFE9] border-b-[1.5px] border-[#1B1814] space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="font-serif text-lg sm:text-xl font-semibold text-[#1B1814] leading-tight">
+                    Xem trước bản in bảng phân cảnh
+                  </h2>
+                  <p className="font-mono text-[10px] sm:text-[11px] text-[#1B1814]/65 mt-1 tabular-nums leading-snug">
+                    {project.scenes.length} phân cảnh · {project.shots.length} cảnh quay · Tổng {totalDuration.toFixed(1)} giây · A4 dọc ({PRINT_LAYOUT_META[printColumns].perPage} cảnh / trang)
+                  </p>
+                </div>
+                <button
+                  onClick={() => setShowPrintModal(false)}
+                  className="w-9 h-9 border border-[#1B1814] bg-white hover:bg-[#1B1814] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                  title="Đóng"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <div className="inline-flex items-center border-[1.5px] border-[#1B1814] bg-white p-0.5">
+
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div className="grid grid-cols-3 sm:inline-flex items-center border-[1.5px] border-[#1B1814] bg-white p-0.5">
                   {([1, 2, 3] as PrintColumns[]).map((cols) => {
                     const active = printColumns === cols;
                     return (
                       <button
                         key={cols}
                         onClick={() => setPrintColumns(cols)}
-                        className={`px-2.5 h-7 font-mono text-[10px] font-bold uppercase tracking-[0.04em] transition-colors whitespace-nowrap cursor-pointer ${
+                        className={`px-2.5 h-8 sm:h-7 font-mono text-[10px] font-bold uppercase tracking-[0.04em] transition-colors whitespace-nowrap cursor-pointer ${
                           active
                             ? 'bg-[#1B1814] text-white'
                             : 'text-[#1B1814]/70 hover:bg-[#F2EFE9]'
@@ -449,34 +491,29 @@ export const VideoView: React.FC<VideoViewProps> = ({
                     );
                   })}
                 </div>
-                <button
-                  onClick={handleDownloadPdf}
-                  disabled={isExportingPdf}
-                  className="inline-flex items-center gap-1.5 px-4 h-9 font-mono text-[11px] font-bold uppercase tracking-[0.06em] bg-[#B23A22] text-white border-[1.5px] border-[#1B1814] shadow-[2px_2px_0_#1B1814] hover:bg-[#962E1A] disabled:opacity-60 whitespace-nowrap cursor-pointer"
-                >
-                  {isExportingPdf ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Download className="w-3.5 h-3.5" />
-                  )}
-                  {isExportingPdf
-                    ? `Đang tạo (${pdfProgress?.current || 0}/${pdfProgress?.total || project.shots.length})...`
-                    : 'Tải bản in (.pdf)'}
-                </button>
-                <button
-                  onClick={handleBrowserPrint}
-                  className="btn-ink-outline inline-flex items-center gap-1.5 px-3.5 h-9 font-mono text-[11px] font-bold uppercase tracking-[0.06em] whitespace-nowrap cursor-pointer"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  In trực tiếp
-                </button>
-                <button
-                  onClick={() => setShowPrintModal(false)}
-                  className="w-9 h-9 border border-[#1B1814] bg-white hover:bg-[#1B1814] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer"
-                  title="Đóng"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
+                  <button
+                    onClick={handleDownloadPdf}
+                    disabled={isExportingPdf}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 h-9 font-mono text-[11px] font-bold uppercase tracking-[0.05em] bg-[#B23A22] text-white border-[1.5px] border-[#1B1814] shadow-[2px_2px_0_#1B1814] hover:bg-[#962E1A] disabled:opacity-60 whitespace-nowrap cursor-pointer"
+                  >
+                    {isExportingPdf ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                    ) : (
+                      <Download className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    {isExportingPdf
+                      ? `(${pdfProgress?.current || 0}/${pdfProgress?.total || project.shots.length})...`
+                      : 'Tải bản in (.pdf)'}
+                  </button>
+                  <button
+                    onClick={handleBrowserPrint}
+                    className="btn-ink-outline inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 h-9 font-mono text-[11px] font-bold uppercase tracking-[0.05em] whitespace-nowrap cursor-pointer"
+                  >
+                    <Printer className="w-3.5 h-3.5 shrink-0" />
+                    In trực tiếp
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -500,8 +537,8 @@ export const VideoView: React.FC<VideoViewProps> = ({
               </div>
             )}
 
-            <div className="flex-1 overflow-y-auto studio-scroll p-5 sm:p-7 bg-[#E9E4DB]">
-              <div className="max-w-[780px] mx-auto bg-white border-[1.5px] border-[#1B1814] shadow-[4px_4px_0_rgba(27,24,20,0.18)] p-6 sm:p-8 space-y-6">
+            <div className="flex-1 overflow-y-auto studio-scroll p-3 sm:p-7 bg-[#E9E4DB]">
+              <div className="max-w-[780px] mx-auto bg-white border-[1.5px] border-[#1B1814] shadow-[4px_4px_0_rgba(27,24,20,0.18)] p-4 sm:p-8 space-y-5 sm:space-y-6">
                 <div className="border-b-[2px] border-[#1B1814] pb-3.5 relative">
                   <div className="h-[3px] w-24 bg-[#B23A22] absolute -bottom-[2.5px] left-0" />
                   <h3 className="font-serif text-2xl font-normal text-[#1B1814]">

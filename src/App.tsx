@@ -82,6 +82,7 @@ export default function App() {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [exportProgress, setExportProgress] = useState<string | null>(null);
+  const [printRequestNonce, setPrintRequestNonce] = useState(0);
   const importJsonRef = useRef<HTMLInputElement>(null);
 
   // History stack for Undo/Redo within the active project
@@ -383,9 +384,9 @@ export default function App() {
       />
 
       {/* TOP STUDIO HEADER (Variation 1 architectural ledger style) */}
-      <header className="no-print relative z-40 h-16 px-4 sm:px-10 bg-white border-b-[1.5px] border-[#1B1814] flex items-center justify-between gap-4 shrink-0">
+      <header className="no-print relative z-40 h-14 sm:h-16 px-3 sm:px-10 bg-white border-b-[1.5px] border-[#1B1814] flex items-center justify-between gap-2 sm:gap-4 shrink-0">
         {/* Left: Home button + Mode switcher */}
-        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-4 min-w-0 flex-1">
           <button
             onClick={() => {
               setShowViewMenu(false);
@@ -398,20 +399,20 @@ export default function App() {
             <Home className="w-[18px] h-[18px]" />
           </button>
 
-          <div className="relative">
+          <div className="relative min-w-0 max-w-full">
             <button
               onClick={() => {
                 setShowViewMenu((v) => !v);
                 setShowRightMenu(false);
               }}
-              className="inline-flex items-center gap-2.5 px-4 py-1.5 bg-white border-[1.5px] border-[#1B1814] shadow-[2px_2px_0_#1B1814] hover:bg-[#F2EFE9] font-mono text-xs font-bold tracking-[0.08em] uppercase text-[#1B1814] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 px-2.5 sm:px-4 py-1.5 bg-white border-[1.5px] border-[#1B1814] shadow-[2px_2px_0_#1B1814] hover:bg-[#F2EFE9] font-mono text-[11px] sm:text-xs font-bold tracking-[0.04em] sm:tracking-[0.08em] uppercase text-[#1B1814] transition-colors max-w-full cursor-pointer"
             >
-              {currentViewMeta.icon}
-              <span>{currentViewMeta.label}</span>
+              <span className="shrink-0">{currentViewMeta.icon}</span>
+              <span className="truncate">{currentViewMeta.label}</span>
               {showViewMenu ? (
-                <ChevronUp className="w-3.5 h-3.5 text-[#1B1814]" />
+                <ChevronUp className="w-3.5 h-3.5 text-[#1B1814] shrink-0" />
               ) : (
-                <ChevronDown className="w-3.5 h-3.5 text-[#1B1814]" />
+                <ChevronDown className="w-3.5 h-3.5 text-[#1B1814] shrink-0" />
               )}
             </button>
 
@@ -569,7 +570,7 @@ export default function App() {
                   onClick={() => {
                     setShowRightMenu(false);
                     setView('video');
-                    setTimeout(() => window.print(), 150);
+                    setPrintRequestNonce((n) => n + 1);
                   }}
                   className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#F2EFE9] text-left text-[#1B1814] cursor-pointer"
                 >
@@ -727,17 +728,19 @@ export default function App() {
               setActiveShotId(id);
               setView('canvas');
             }}
+            openPrintSignal={printRequestNonce}
           />
         )}
       </main>
 
       {view !== 'canvas' && view !== 'screenplay' && (
-        <footer className="no-print h-[36px] bg-[#1B1814] text-white flex items-center justify-between px-4 sm:px-10 font-mono text-[10px] tracking-[0.12em] uppercase shrink-0 gap-4">
+        <footer className="no-print h-[34px] sm:h-[36px] bg-[#1B1814] text-white flex items-center justify-between px-3 sm:px-10 font-mono text-[10px] tracking-[0.08em] sm:tracking-[0.12em] uppercase shrink-0 gap-3">
           <span className="truncate">
             InkBoard — {activeProject.title || 'Chưa có tiêu đề'}
           </span>
           <span className="whitespace-nowrap shrink-0 tabular-nums text-white/85">
-            {activeProject.scenes.length} phân cảnh · {activeProject.shots.length} cảnh quay · {activeProject.canvasWidth}×{activeProject.canvasHeight}
+            {activeProject.scenes.length} phân cảnh · {activeProject.shots.length} cảnh quay
+            <span className="hidden sm:inline"> · {activeProject.canvasWidth}×{activeProject.canvasHeight}</span>
           </span>
         </footer>
       )}

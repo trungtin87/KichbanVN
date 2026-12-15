@@ -75,10 +75,10 @@ export const StoryBibleView: React.FC<StoryBibleViewProps> = ({
 
   return (
     <div className="flex-1 overflow-y-auto studio-scroll ledger-grid">
-      <div className="max-w-[1080px] mx-auto px-5 sm:px-10 lg:px-12 py-8 sm:py-10 pb-20 space-y-10">
+      <div className="max-w-[1080px] mx-auto px-3.5 sm:px-10 lg:px-12 py-5 sm:py-10 pb-20 space-y-7 sm:space-y-10">
         {/* Cover Header Card */}
         <section
-          className={`relative bg-gradient-to-br ${coverCss} border-[1.5px] border-[#1B1814] shadow-[4px_4px_0_#1B1814] px-6 sm:px-8 py-7 sm:py-9`}
+          className={`relative bg-gradient-to-br ${coverCss} border-[1.5px] border-[#1B1814] shadow-[4px_4px_0_#1B1814] px-4 sm:px-8 py-5 sm:py-9`}
         >
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div className="min-w-0">
@@ -142,8 +142,8 @@ export const StoryBibleView: React.FC<StoryBibleViewProps> = ({
 
         {/* Cast, Locations, Props */}
         <section className="space-y-5">
-          <div className="flex items-center justify-between gap-4 flex-wrap border-b-2 border-[#1B1814] pb-3">
-            <div className="flex items-center bg-white border-[1.5px] border-[#1B1814] overflow-x-auto">
+          <div className="flex items-center justify-between gap-3 sm:gap-4 flex-wrap border-b-2 border-[#1B1814] pb-3">
+            <div className="flex items-center bg-white border-[1.5px] border-[#1B1814] max-w-full overflow-x-auto studio-scroll">
               <button
                 onClick={() => setActiveKind('all')}
                 className={`px-3.5 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.06em] whitespace-nowrap transition-colors cursor-pointer ${

@@ -82,7 +82,7 @@ export const SCREENPLAY_ELEMENT_META: Record<ScreenplayElementType, ScreenplayEl
     nextOnEnter: 'dialogue',
     charsPerLine: 36,
     spaceBeforeLines: 1,
-    indentClass: 'pl-[34%] pr-[8%]',
+    indentClass: 'pl-[14%] pr-[4%] sm:pl-[34%] sm:pr-[8%] print:pl-[34%] print:pr-[8%]',
     textClass: 'font-normal uppercase tracking-[0.02em] text-[#1B1814]',
   },
   parenthetical: {
@@ -97,7 +97,7 @@ export const SCREENPLAY_ELEMENT_META: Record<ScreenplayElementType, ScreenplayEl
     nextOnEnter: 'dialogue',
     charsPerLine: 26,
     spaceBeforeLines: 0,
-    indentClass: 'pl-[25%] pr-[18%]',
+    indentClass: 'pl-[10%] pr-[6%] sm:pl-[25%] sm:pr-[18%] print:pl-[25%] print:pr-[18%]',
     textClass: 'font-normal italic text-[#1B1814]/85',
   },
   dialogue: {
@@ -112,7 +112,7 @@ export const SCREENPLAY_ELEMENT_META: Record<ScreenplayElementType, ScreenplayEl
     nextOnEnter: 'action',
     charsPerLine: 35,
     spaceBeforeLines: 0,
-    indentClass: 'pl-[17%] pr-[17%]',
+    indentClass: 'pl-[6%] pr-[4%] sm:pl-[17%] sm:pr-[17%] print:pl-[17%] print:pr-[17%]',
     textClass: 'font-normal text-[#1B1814]',
   },
   transition: {
@@ -127,7 +127,7 @@ export const SCREENPLAY_ELEMENT_META: Record<ScreenplayElementType, ScreenplayEl
     nextOnEnter: 'scene-heading',
     charsPerLine: 22,
     spaceBeforeLines: 1,
-    indentClass: 'pl-[46%] pr-0 text-right',
+    indentClass: 'pl-[18%] sm:pl-[46%] print:pl-[46%] pr-0 text-right',
     textClass: 'font-normal uppercase text-[#1B1814] text-right',
   },
   shot: {

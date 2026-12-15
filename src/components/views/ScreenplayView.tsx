@@ -79,7 +79,9 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
   const stats = useMemo(() => computeScreenplayStats(activeBlocks), [activeBlocks]);
 
   const [subView, setSubView] = useState<StudioSubView>('script');
-  const [showSidebar, setShowSidebar] = useState(true);
+  const [showSidebar, setShowSidebar] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  );
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>('scenes');
   const [activeBlockId, setActiveBlockId] = useState<string>('');
   const [showExportMenu, setShowExportMenu] = useState(false);
@@ -484,6 +486,9 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
   const scrollToBlock = (blockId: string) => {
     setSubView('script');
     setActiveBlockId(blockId);
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setShowSidebar(false);
+    }
     window.setTimeout(() => {
       const el = textareaRefs.current[blockId];
       if (el) {
@@ -514,190 +519,247 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
         onChange={handleImportFdxFile}
       />
 
-      {/* TOP FINAL DRAFT STUDIO TOOLBAR */}
-      <div className="no-print bg-[#F2EFE9] border-b-[1.5px] border-[#1B1814] px-3 sm:px-5 py-2 flex items-center justify-between gap-3 shrink-0 overflow-x-auto">
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            onClick={() => setShowSidebar((v) => !v)}
-            className={`px-2.5 py-1.5 border-[1.5px] border-[#1B1814] font-mono text-[11px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-              showSidebar ? 'bg-[#1B1814] text-white' : 'bg-white text-[#1B1814] hover:bg-[#F7F5F0]'
-            }`}
-            title="Ẩn/hiện mục lục cảnh"
-          >
-            <ListTree className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Mục lục</span>
-          </button>
+      {/* TOP FINAL DRAFT STUDIO TOOLBAR (2-tier responsive layout for mobile) */}
+      <div className="no-print bg-[#F2EFE9] border-b-[1.5px] border-[#1B1814] shrink-0">
+        {/* Primary action row — fits cleanly on 360px phones */}
+        <div className="px-2.5 sm:px-5 py-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+            <button
+              onClick={() => setShowSidebar((v) => !v)}
+              className={`h-8 px-2 sm:px-2.5 border-[1.5px] border-[#1B1814] font-mono text-[11px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer transition-colors shrink-0 ${
+                showSidebar ? 'bg-[#1B1814] text-white' : 'bg-white text-[#1B1814] hover:bg-[#F7F5F0]'
+              }`}
+              title="Ẩn/hiện mục lục cảnh"
+            >
+              <ListTree className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden md:inline">Mục lục</span>
+            </button>
 
-          <div className="flex border-[1.5px] border-[#1B1814] bg-white">
-            <button
-              onClick={() => setSubView('script')}
-              className={`px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer ${
-                subView === 'script'
-                  ? 'bg-[#B23A22] text-white'
-                  : 'text-[#1B1814] hover:bg-[#F2EFE9]'
-              }`}
-            >
-              <FileText className="w-3.5 h-3.5" />
-              Kịch bản
-            </button>
-            <button
-              onClick={() => setSubView('title')}
-              className={`px-2.5 py-1.5 border-l-[1.5px] border-[#1B1814] font-mono text-[11px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer ${
-                subView === 'title'
-                  ? 'bg-[#B23A22] text-white'
-                  : 'text-[#1B1814] hover:bg-[#F2EFE9]'
-              }`}
-            >
-              <BookMarked className="w-3.5 h-3.5" />
-              Trang bìa
-            </button>
+            <div className="flex border-[1.5px] border-[#1B1814] bg-white shrink-0">
+              <button
+                onClick={() => setSubView('script')}
+                className={`h-8 px-2 sm:px-2.5 font-mono text-[10px] sm:text-[11px] font-bold uppercase inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+                  subView === 'script'
+                    ? 'bg-[#B23A22] text-white'
+                    : 'text-[#1B1814] hover:bg-[#F2EFE9]'
+                }`}
+              >
+                <FileText className="w-3.5 h-3.5 shrink-0 hidden min-[400px]:inline" />
+                Kịch bản
+              </button>
+              <button
+                onClick={() => setSubView('title')}
+                className={`h-8 px-2 sm:px-2.5 border-l-[1.5px] border-[#1B1814] font-mono text-[10px] sm:text-[11px] font-bold uppercase inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+                  subView === 'title'
+                    ? 'bg-[#B23A22] text-white'
+                    : 'text-[#1B1814] hover:bg-[#F2EFE9]'
+                }`}
+              >
+                <BookMarked className="w-3.5 h-3.5 shrink-0 hidden min-[400px]:inline" />
+                Trang bìa
+              </button>
+            </div>
           </div>
 
-          {subView === 'script' && activeBlock && (
-            <>
-              <div className="w-px h-6 bg-[#1B1814]/20 mx-1 hidden sm:block" />
-              <div className="flex items-center gap-1">
-                {SCREENPLAY_ELEMENT_ORDER.map((type, idx) => {
-                  const meta = SCREENPLAY_ELEMENT_META[type];
-                  const isActive = activeBlock.type === type;
-                  return (
-                    <button
-                      key={type}
-                      onClick={() => handleChangeBlockType(activeBlock.id, type)}
-                      className={`px-2 py-1 border font-mono text-[10px] font-bold uppercase tracking-[0.04em] cursor-pointer whitespace-nowrap transition-colors ${
-                        isActive
-                          ? 'border-[#1B1814] bg-[#1B1814] text-white shadow-[2px_2px_0_#B23A22]'
-                          : 'border-[#1B1814]/25 bg-white text-[#1B1814]/75 hover:border-[#1B1814] hover:text-[#1B1814]'
-                      }`}
-                      title={`${meta.labelVi}: ${meta.descVi} (Phím tắt: Ctrl + ${idx + 1})`}
-                    >
-                      {meta.shortVi}
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          {subView === 'script' && (
-            <button
-              onClick={() =>
-                onUpdateProject((proj) => ({
-                  ...proj,
-                  screenplayMeta: {
-                    ...proj.screenplayMeta,
-                    showSceneNumbers: !showSceneNumbers,
-                  },
-                }))
-              }
-              className={`w-8 h-8 border-[1.5px] border-[#1B1814] inline-flex items-center justify-center cursor-pointer transition-colors ${
-                showSceneNumbers
-                  ? 'bg-[#1B1814] text-white'
-                  : 'bg-white text-[#1B1814] hover:bg-[#F7F5F0]'
-              }`}
-              title="Hiện hoặc ẩn số phân cảnh ở hai bên lề"
-            >
-              <Hash className="w-3.5 h-3.5" />
-            </button>
-          )}
-
-          <button
-            onClick={() => importFdxInputRef.current?.click()}
-            className="px-2.5 py-1.5 border-[1.5px] border-[#1B1814] bg-white hover:bg-[#F7F5F0] font-mono text-[11px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer"
-            title="Nhập tệp kịch bản có sẵn từ máy tính (định dạng .fdx)"
-          >
-            <FileUp className="w-3.5 h-3.5" />
-            <span className="hidden lg:inline">Nhập kịch bản</span>
-          </button>
-
-          <button
-            onClick={() => setShowSyncModal(true)}
-            className="btn-ink-outline px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer"
-            title="Chuyển kịch bản này sang Bảng phân cảnh để bắt đầu dựng hình"
-          >
-            <ArrowRight className="w-3.5 h-3.5 text-[#B23A22]" />
-            <span className="hidden sm:inline">Bảng phân cảnh</span>
-          </button>
-
-          <div className="relative flex">
-            <button
-              onClick={handleExportFdx}
-              className="btn-ink-solid px-3 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer"
-              title="Xuất kịch bản ra tệp chuẩn (.fdx) mở được bằng phần mềm Final Draft"
-            >
-              <FileDown className="w-3.5 h-3.5" />
-              Xuất kịch bản
-            </button>
-            <button
-              onClick={() => setShowExportMenu((v) => !v)}
-              className="ml-1 px-2 py-1.5 border-[1.5px] border-[#1B1814] bg-white hover:bg-[#F7F5F0] font-mono text-[11px] font-bold cursor-pointer"
-              title="Tùy chọn xuất tệp và đồng bộ khác"
-            >
-              •••
-            </button>
-
-            {showExportMenu && (
-              <>
-                <div
-                  className="fixed inset-0 z-40"
-                  onClick={() => setShowExportMenu(false)}
-                />
-                <div className="fixed sm:absolute right-4 sm:right-0 top-28 sm:top-10 w-64 bg-white border-[1.5px] border-[#1B1814] shadow-[4px_4px_0_#1B1814] py-1.5 z-50 text-xs">
-                  <button
-                    onClick={() => {
-                      setShowExportMenu(false);
-                      handleExportFdx();
-                    }}
-                    className="w-full flex items-center gap-2.5 px-4 py-2 hover:bg-[#F2EFE9] text-left font-bold text-[#B23A22] cursor-pointer"
-                  >
-                    <FileDown className="w-4 h-4 shrink-0" />
-                    Tệp kịch bản chuẩn (.fdx)
-                  </button>
-                  <button
-                    onClick={() => {
-                      setShowExportMenu(false);
-                      handleExportFountain();
-                    }}
-                    className="w-full flex items-center gap-2.5 px-4 py-2 hover:bg-[#F2EFE9] text-left text-[#1B1814] cursor-pointer"
-                  >
-                    <Download className="w-4 h-4 text-[#1B1814]/70 shrink-0" />
-                    Tệp văn bản kịch bản (.fountain)
-                  </button>
-                  <button
-                    onClick={handlePrintPdf}
-                    className="w-full flex items-center gap-2.5 px-4 py-2 hover:bg-[#F2EFE9] text-left text-[#1B1814] cursor-pointer"
-                  >
-                    <Printer className="w-4 h-4 text-[#1B1814]/70 shrink-0" />
-                    In hoặc lưu thành bản in (.pdf)
-                  </button>
-                  <div className="my-1 h-px bg-[#1B1814]/15" />
-                  <button
-                    onClick={() => {
-                      setShowExportMenu(false);
-                      const seeded = buildScreenplayFromProject(project);
-                      onUpdateProject((proj) => ({ ...proj, screenplay: seeded }), true);
-                      setSubView('script');
-                      showNotice('Đã lấy lại kịch bản từ Bảng phân cảnh');
-                    }}
-                    className="w-full flex items-center gap-2.5 px-4 py-2 hover:bg-[#F2EFE9] text-left text-[#1B1814] cursor-pointer"
-                  >
-                    <RefreshCw className="w-4 h-4 text-[#1B1814]/70 shrink-0" />
-                    Lấy lại từ Bảng phân cảnh
-                  </button>
-                </div>
-              </>
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {subView === 'script' && (
+              <button
+                onClick={() =>
+                  onUpdateProject((proj) => ({
+                    ...proj,
+                    screenplayMeta: {
+                      ...proj.screenplayMeta,
+                      showSceneNumbers: !showSceneNumbers,
+                    },
+                  }))
+                }
+                className={`hidden sm:inline-flex w-8 h-8 border-[1.5px] border-[#1B1814] items-center justify-center cursor-pointer transition-colors ${
+                  showSceneNumbers
+                    ? 'bg-[#1B1814] text-white'
+                    : 'bg-white text-[#1B1814] hover:bg-[#F7F5F0]'
+                }`}
+                title="Hiện hoặc ẩn số phân cảnh ở hai bên lề"
+              >
+                <Hash className="w-3.5 h-3.5" />
+              </button>
             )}
+
+            <button
+              onClick={() => importFdxInputRef.current?.click()}
+              className="hidden sm:inline-flex h-8 px-2.5 border-[1.5px] border-[#1B1814] bg-white hover:bg-[#F7F5F0] font-mono text-[11px] font-bold uppercase items-center gap-1.5 cursor-pointer"
+              title="Nhập tệp kịch bản có sẵn từ máy tính (định dạng .fdx)"
+            >
+              <FileUp className="w-3.5 h-3.5" />
+              <span className="hidden lg:inline">Nhập kịch bản</span>
+            </button>
+
+            <button
+              onClick={() => setShowSyncModal(true)}
+              className="btn-ink-outline h-8 px-2 sm:px-2.5 font-mono text-[11px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer"
+              title="Chuyển kịch bản này sang Bảng phân cảnh để bắt đầu dựng hình"
+            >
+              <ArrowRight className="w-3.5 h-3.5 text-[#B23A22]" />
+              <span className="hidden sm:inline">Bảng phân cảnh</span>
+            </button>
+
+            <div className="relative flex">
+              <button
+                onClick={handleExportFdx}
+                className="btn-ink-solid h-8 px-2.5 sm:px-3 font-mono text-[10px] sm:text-[11px] font-bold uppercase inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap"
+                title="Xuất kịch bản ra tệp chuẩn (.fdx) mở được bằng phần mềm Final Draft"
+              >
+                <FileDown className="w-3.5 h-3.5 shrink-0" />
+                <span className="sm:hidden">Xuất</span>
+                <span className="hidden sm:inline">Xuất kịch bản</span>
+              </button>
+              <button
+                onClick={() => setShowExportMenu((v) => !v)}
+                className="ml-1 h-8 px-2 border-[1.5px] border-[#1B1814] bg-white hover:bg-[#F7F5F0] font-mono text-[11px] font-bold cursor-pointer"
+                title="Tùy chọn xuất tệp và đồng bộ khác"
+              >
+                •••
+              </button>
+
+              {showExportMenu && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setShowExportMenu(false)}
+                  />
+                  <div className="absolute right-0 top-10 w-64 max-w-[calc(100vw-24px)] bg-white border-[1.5px] border-[#1B1814] shadow-[4px_4px_0_#1B1814] py-1.5 z-50 text-xs">
+                    <button
+                      onClick={() => {
+                        setShowExportMenu(false);
+                        importFdxInputRef.current?.click();
+                      }}
+                      className="sm:hidden w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#F2EFE9] text-left text-[#1B1814] cursor-pointer"
+                    >
+                      <FileUp className="w-4 h-4 text-[#1B1814]/70 shrink-0" />
+                      Nhập kịch bản có sẵn (.fdx)
+                    </button>
+                    {subView === 'script' && (
+                      <button
+                        onClick={() => {
+                          setShowExportMenu(false);
+                          onUpdateProject((proj) => ({
+                            ...proj,
+                            screenplayMeta: {
+                              ...proj.screenplayMeta,
+                              showSceneNumbers: !showSceneNumbers,
+                            },
+                          }));
+                        }}
+                        className="sm:hidden w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#F2EFE9] text-left text-[#1B1814] cursor-pointer"
+                      >
+                        <Hash className="w-4 h-4 text-[#1B1814]/70 shrink-0" />
+                        {showSceneNumbers ? 'Ẩn số phân cảnh' : 'Hiện số phân cảnh'}
+                      </button>
+                    )}
+                    <div className="sm:hidden my-1 h-px bg-[#1B1814]/15" />
+                    <button
+                      onClick={() => {
+                        setShowExportMenu(false);
+                        handleExportFdx();
+                      }}
+                      className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#F2EFE9] text-left font-bold text-[#B23A22] cursor-pointer"
+                    >
+                      <FileDown className="w-4 h-4 shrink-0" />
+                      Tệp kịch bản chuẩn (.fdx)
+                    </button>
+                    <button
+                      onClick={() => {
+                        setShowExportMenu(false);
+                        handleExportFountain();
+                      }}
+                      className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#F2EFE9] text-left text-[#1B1814] cursor-pointer"
+                    >
+                      <Download className="w-4 h-4 text-[#1B1814]/70 shrink-0" />
+                      Tệp văn bản kịch bản (.fountain)
+                    </button>
+                    <button
+                      onClick={handlePrintPdf}
+                      className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#F2EFE9] text-left text-[#1B1814] cursor-pointer"
+                    >
+                      <Printer className="w-4 h-4 text-[#1B1814]/70 shrink-0" />
+                      In hoặc lưu thành bản in (.pdf)
+                    </button>
+                    <div className="my-1 h-px bg-[#1B1814]/15" />
+                    <button
+                      onClick={() => {
+                        setShowExportMenu(false);
+                        const seeded = buildScreenplayFromProject(project);
+                        onUpdateProject((proj) => ({ ...proj, screenplay: seeded }), true);
+                        setSubView('script');
+                        showNotice('Đã lấy lại kịch bản từ Bảng phân cảnh');
+                      }}
+                      className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#F2EFE9] text-left text-[#1B1814] cursor-pointer"
+                    >
+                      <RefreshCw className="w-4 h-4 text-[#1B1814]/70 shrink-0" />
+                      Lấy lại từ Bảng phân cảnh
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </div>
+
+        {/* Dedicated scrollable element-type strip (touch friendly on phones & tablets) */}
+        {subView === 'script' && activeBlock && (
+          <div className="border-t border-[#1B1814]/15 bg-[#F7F5F0] px-2.5 sm:px-5 py-1.5 flex items-center gap-1.5 overflow-x-auto studio-scroll">
+            <span className="font-mono text-[9px] font-bold uppercase tracking-[0.08em] text-[#1B1814]/45 shrink-0 hidden sm:inline mr-1">
+              Loại dòng:
+            </span>
+            {SCREENPLAY_ELEMENT_ORDER.map((type, idx) => {
+              const meta = SCREENPLAY_ELEMENT_META[type];
+              const isActive = activeBlock.type === type;
+              return (
+                <button
+                  key={type}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    handleChangeBlockType(activeBlock.id, type);
+                  }}
+                  className={`px-2.5 h-8 sm:h-7 border font-mono text-[10px] font-bold uppercase tracking-[0.04em] cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+                    isActive
+                      ? 'border-[#1B1814] bg-[#1B1814] text-white shadow-[2px_2px_0_#B23A22]'
+                      : 'border-[#1B1814]/25 bg-white text-[#1B1814]/80 hover:border-[#1B1814] hover:text-[#1B1814]'
+                  }`}
+                  title={`${meta.labelVi}: ${meta.descVi} (Phím tắt: Ctrl + ${idx + 1})`}
+                >
+                  {meta.shortVi}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* BODY: NAVIGATOR + SCREENPLAY SHEET */}
       <div className="no-print flex-1 flex min-h-0 overflow-hidden relative">
-        {/* LEFT SCENE & CAST NAVIGATOR */}
+        {/* Mobile drawer backdrop */}
         {showSidebar && (
-          <aside className="w-[248px] shrink-0 bg-white border-r-[1.5px] border-[#1B1814] flex flex-col min-h-0 z-20">
+          <div
+            className="md:hidden fixed inset-0 bg-[#1B1814]/45 z-20"
+            onClick={() => setShowSidebar(false)}
+          />
+        )}
+
+        {/* LEFT SCENE & CAST NAVIGATOR (slide-over overlay on mobile, docked on md+) */}
+        {showSidebar && (
+          <aside className="fixed md:relative inset-y-0 left-0 md:inset-auto w-[82vw] max-w-[272px] md:w-[248px] shrink-0 bg-white border-r-[1.5px] border-[#1B1814] shadow-[6px_0_0_rgba(27,24,20,0.18)] md:shadow-none flex flex-col min-h-0 z-30">
+            <div className="flex md:hidden items-center justify-between px-3 py-2 bg-[#F2EFE9] border-b border-[#1B1814]/20 shrink-0">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#1B1814]">
+                Mục lục kịch bản
+              </span>
+              <button
+                onClick={() => setShowSidebar(false)}
+                className="w-7 h-7 border border-[#1B1814] bg-white inline-flex items-center justify-center cursor-pointer"
+                title="Đóng mục lục"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
             <div className="grid grid-cols-2 border-b-[1.5px] border-[#1B1814] shrink-0">
               <button
                 onClick={() => setSidebarTab('scenes')}
@@ -785,6 +847,9 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
                             'character',
                             ch.name
                           );
+                          if (typeof window !== 'undefined' && window.innerWidth < 768) {
+                            setShowSidebar(false);
+                          }
                         }}
                         className="w-full text-left px-3 py-2 border border-transparent hover:border-[#1B1814]/35 hover:bg-[#F7F5F0] flex items-center justify-between gap-2 cursor-pointer"
                         title="Nhấn để chèn lời thoại cho nhân vật này"
@@ -812,13 +877,13 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
         )}
 
         {/* MAIN MANUSCRIPT DESK */}
-        <div className="flex-1 overflow-y-auto studio-scroll ledger-grid py-8 px-3 sm:px-8 pb-24 flex flex-col items-center">
+        <div className="flex-1 overflow-y-auto studio-scroll ledger-grid py-3 sm:py-8 px-2 sm:px-8 pb-24 flex flex-col items-center">
           {/* Paper Sheet */}
-          <div className="w-full max-w-[816px] bg-white border-[1.5px] border-[#1B1814] shadow-[5px_5px_0_#1B1814] min-h-[1056px] relative flex flex-col">
+          <div className="w-full max-w-[816px] bg-white border-[1.5px] border-[#1B1814] shadow-[3px_3px_0_#1B1814] sm:shadow-[5px_5px_0_#1B1814] min-h-[60vh] sm:min-h-[1056px] relative flex flex-col">
             {subView === 'title' ? (
               /* AUTHENTIC FINAL DRAFT TITLE PAGE */
-              <div className="flex-1 px-[10%] sm:px-[14%] py-20 flex flex-col justify-between font-screenplay text-[#1B1814]">
-                <div className="flex-1 flex flex-col items-center justify-center text-center space-y-5 mt-16">
+              <div className="flex-1 px-5 sm:px-[14%] py-10 sm:py-20 flex flex-col justify-between font-screenplay text-[#1B1814]">
+                <div className="flex-1 flex flex-col items-center justify-center text-center space-y-5 mt-6 sm:mt-16">
                   <div className="w-full">
                     <label className="block font-mono text-[10px] uppercase tracking-[0.14em] text-[#1B1814]/45 mb-2">
                       Tên kịch bản
@@ -895,7 +960,7 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
                   </div>
                 </div>
 
-                <div className="grid sm:grid-cols-2 gap-8 pt-20 border-t border-dashed border-[#1B1814]/15">
+                <div className="grid sm:grid-cols-2 gap-6 sm:gap-8 pt-10 sm:pt-20 border-t border-dashed border-[#1B1814]/15">
                   <div className="space-y-2">
                     <label className="block font-mono text-[9px] uppercase tracking-[0.12em] text-[#1B1814]/45">
                       Phiên bản & Ngày bản thảo
@@ -971,9 +1036,9 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
               </div>
             ) : (
               /* AUTHENTIC FINAL DRAFT SCRIPT EDITOR */
-              <div className="flex-1 px-[8%] sm:px-[13%] pt-12 pb-20 font-screenplay text-[15px] leading-[1.35]">
+              <div className="flex-1 px-4 sm:px-[13%] pt-6 sm:pt-12 pb-20 font-screenplay text-[16px] sm:text-[15px] leading-[1.4] sm:leading-[1.35]">
                 {/* Running header page 1 */}
-                <div className="flex items-center justify-between text-[11px] text-[#1B1814]/45 mb-8 pb-2 border-b border-transparent">
+                <div className="flex items-center justify-between text-[11px] text-[#1B1814]/45 mb-6 sm:mb-8 pb-2 border-b border-transparent">
                   <span className="truncate max-w-[70%] uppercase tracking-[0.06em]">
                     {titleValue || 'CHƯA CÓ TIÊU ĐỀ'}
                   </span>
@@ -1002,7 +1067,7 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
                     return (
                       <React.Fragment key={block.id}>
                         {pageBreakNum && (
-                          <div className="my-10 -mx-[10%] sm:-mx-[15%] border-t border-b border-[#1B1814]/15 bg-[#F7F5F0] px-[10%] sm:px-[15%] py-2 flex items-center justify-between text-[11px] text-[#1B1814]/55 select-none">
+                          <div className="my-8 sm:my-10 -mx-4 sm:-mx-[15%] border-t border-b border-[#1B1814]/15 bg-[#F7F5F0] px-4 sm:px-[15%] py-2 flex items-center justify-between text-[11px] text-[#1B1814]/55 select-none">
                             <span className="font-mono text-[9px] uppercase tracking-[0.14em]">
                               Ngắt trang tự động
                             </span>
@@ -1015,6 +1080,30 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
                             isActive ? 'z-10' : ''
                           }`}
                         >
+                          {/* Mobile active block helper strip (element badge + touch delete) */}
+                          {isActive && (
+                            <div className="sm:hidden flex items-center justify-between gap-2 mb-1">
+                              <span className="font-mono text-[9px] font-bold uppercase tracking-[0.06em] text-[#B23A22]">
+                                {showSceneNumbers && scNumber ? `Cảnh ${scNumber} · ` : ''}
+                                {meta.labelVi}
+                              </span>
+                              {activeBlocks.length > 1 && (
+                                <button
+                                  type="button"
+                                  onMouseDown={(e) => {
+                                    e.preventDefault();
+                                    handleDeleteBlock(block.id);
+                                  }}
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-[#B23A22] border border-[#B23A22]/40 bg-[#F7F5F0] cursor-pointer"
+                                  title="Xóa đoạn này"
+                                >
+                                  <Trash2 className="w-2.5 h-2.5" />
+                                  Xóa
+                                </button>
+                              )}
+                            </div>
+                          )}
+
                           {/* Subtle active vertical accent marker in left margin */}
                           {isActive && (
                             <span
@@ -1055,7 +1144,7 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
                             />
                           </div>
 
-                          {/* Delete block control on hover */}
+                          {/* Delete block control on hover (desktop) */}
                           {activeBlocks.length > 1 && (
                             <button
                               onClick={() => handleDeleteBlock(block.id)}
@@ -1080,7 +1169,7 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
                                     e.preventDefault();
                                     applySuggestion(block, sug.value);
                                   }}
-                                  className="px-2 py-1 bg-[#F2EFE9] border border-[#1B1814]/30 hover:border-[#1B1814] hover:bg-[#1B1814] hover:text-white font-screenplay text-[11px] uppercase cursor-pointer transition-colors text-left"
+                                  className="px-2.5 py-1.5 sm:px-2 sm:py-1 bg-[#F2EFE9] border border-[#1B1814]/30 hover:border-[#1B1814] hover:bg-[#1B1814] hover:text-white font-screenplay text-[11px] uppercase cursor-pointer transition-colors text-left"
                                 >
                                   {sug.value}
                                 </button>
@@ -1121,7 +1210,7 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
       </div>
 
       {/* COMPACT BOTTOM WRITER STATUS BAR */}
-      <div className="no-print h-8 bg-white border-t-[1.5px] border-[#1B1814] px-4 flex items-center justify-between gap-4 font-mono text-[10px] text-[#1B1814]/75 shrink-0">
+      <div className="no-print min-h-8 bg-white border-t-[1.5px] border-[#1B1814] px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 font-mono text-[10px] text-[#1B1814]/75 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <span className="font-bold text-[#1B1814] uppercase truncate">
             {subView === 'title'
@@ -1142,12 +1231,12 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
       {/* NOTICE TOAST */}
       {notice && (
         <div
-          className={`no-print fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 border-[1.5px] border-[#1B1814] shadow-[3px_3px_0_#1B1814] font-mono text-xs font-bold inline-flex items-center gap-2 ${
+          className={`no-print fixed bottom-16 sm:bottom-20 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-24px)] px-4 py-2 border-[1.5px] border-[#1B1814] shadow-[3px_3px_0_#1B1814] font-mono text-xs font-bold inline-flex items-center gap-2 ${
             notice.kind === 'err' ? 'bg-[#B23A22] text-white' : 'bg-[#1B1814] text-white'
           }`}
         >
-          {notice.kind === 'ok' && <Check className="w-3.5 h-3.5 text-[#F7F5F0]" />}
-          <span>{notice.text}</span>
+          {notice.kind === 'ok' && <Check className="w-3.5 h-3.5 text-[#F7F5F0] shrink-0" />}
+          <span className="truncate">{notice.text}</span>
         </div>
       )}
 

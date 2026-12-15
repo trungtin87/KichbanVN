@@ -88,10 +88,10 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
       </div>
 
       {/* Scrollable Content */}
-      <div className="flex-1 overflow-y-auto studio-scroll px-5 sm:px-10 pb-28">
+      <div className="flex-1 overflow-y-auto studio-scroll px-3.5 sm:px-10 pb-28">
         {layout === 'tiles' ? (
           <div className="max-w-[1080px] mx-auto">
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5 sm:gap-5">
               {project.shots.map((shot, idx) => {
                 const active = shot.id === activeShotId;
                 return (
