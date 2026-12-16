@@ -1,4 +1,4 @@
-name: Deploy InkBoard to GitHub Pages
+name: Deploy Phân Cảnh VN to GitHub Pages
 
 on:
   push:
