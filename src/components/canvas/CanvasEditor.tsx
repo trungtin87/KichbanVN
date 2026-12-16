@@ -26,13 +26,16 @@ import {
   MoreHorizontal,
   MoveHorizontal,
   Package,
+  Pencil,
   Plus,
   Redo2,
+  RefreshCw,
   RotateCcw,
   RotateCw,
   Search,
   Smile,
   Sparkles,
+  Tag,
   Trash2,
   Type,
   Undo2,
@@ -57,9 +60,11 @@ import {
   CharacterPose,
   CustomAssetCategory,
   CustomAssetItem,
+  CustomLibraryCategory,
   HeadTurnValue,
   ImageCropInsets,
   ImageElement,
+  LibraryCategoryPlacement,
   Shot,
   TemplateId,
   TextElement,
@@ -95,10 +100,19 @@ import { exportStoryboardProPackage } from '../../utils/storyboardProExport';
 import { AUTO_LIBRARY_ASSETS } from '../../data/autoAssets';
 import {
   addUploadedAssets,
+  buildAssetSearchIndex,
+  extractKeywordsFromText,
+  loadCustomCategories,
   loadUploadedAssets,
+  matchesAssetSearch,
+  normalizeSearchText,
   readAssetFiles,
   removeUploadedAsset,
+  removeUploadedAssetsByIds,
+  rescanAssetIndex,
   resolveAssetAspect,
+  saveCustomCategories,
+  updateUploadedAsset,
 } from '../../utils/customAssetStore';
 import { ShotArtboardPreview } from './ShotArtboardPreview';
 import { fitBubbleTextLines, getBubbleSafeBox } from '../vector/bubbleLayout';
@@ -187,11 +201,29 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
   const [charSubTab, setCharSubTab] = useState<CharSubTab>('none');
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
   const [uploadedAssets, setUploadedAssets] = useState<CustomAssetItem[]>([]);
+  const [customCategories, setCustomCategories] = useState<CustomLibraryCategory[]>(() =>
+    loadCustomCategories()
+  );
   const [uploadCategory, setUploadCategory] = useState<CustomAssetCategory>('character');
   const [customFilter, setCustomFilter] = useState<'all' | CustomAssetCategory>('all');
   const [isDraggingAssets, setIsDraggingAssets] = useState<boolean>(false);
+  const [isIndexingAssets, setIsIndexingAssets] = useState<boolean>(false);
   const [uploadNotice, setUploadNotice] = useState<{ text: string; tone: 'ok' | 'err' } | null>(null);
   const [copiedFolderPath, setCopiedFolderPath] = useState<boolean>(false);
+
+  // Category create/edit/delete inline UI state
+  const [categoryFormMode, setCategoryFormMode] = useState<'closed' | 'create' | 'edit'>('closed');
+  const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
+  const [catNameInput, setCatNameInput] = useState<string>('');
+  const [catDescInput, setCatDescInput] = useState<string>('');
+  const [catKeywordsInput, setCatKeywordsInput] = useState<string>('');
+  const [catPlacementInput, setCatPlacementInput] = useState<LibraryCategoryPlacement>('overlay');
+  const [confirmDeleteCatId, setConfirmDeleteCatId] = useState<string | null>(null);
+
+  // Uploaded asset inline metadata/tag edit state
+  const [editingAssetId, setEditingAssetId] = useState<string | null>(null);
+  const [assetNameInput, setAssetNameInput] = useState<string>('');
+  const [assetTagsInput, setAssetTagsInput] = useState<string>('');
 
   // View helpers
   const [zoomMultiplier, setZoomMultiplier] = useState<number>(1);
@@ -206,7 +238,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
 
   // Search Library state
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [libraryTab, setLibraryTab] = useState<'templates' | 'assets' | 'custom' | 'shapes'>('templates');
+  const [libraryTab, setLibraryTab] = useState<string>('templates');
   const [activeCategory, setActiveCategory] = useState<AssetCategory | null>(null);
 
   // Free image crop mode toggle
@@ -242,39 +274,105 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
   );
   const scale = baseScale * zoomMultiplier;
 
+  const customCategoriesById = useMemo(() => {
+    const map = new Map<string, CustomLibraryCategory>();
+    for (const c of customCategories) map.set(c.id, c);
+    return map;
+  }, [customCategories]);
+
+  const activeCustomCategory = useMemo(
+    () =>
+      libraryTab !== 'templates' &&
+      libraryTab !== 'assets' &&
+      libraryTab !== 'custom' &&
+      libraryTab !== 'shapes'
+        ? customCategoriesById.get(libraryTab) || null
+        : null,
+    [libraryTab, customCategoriesById]
+  );
+
+  const getCategoryLabel = (catId?: CustomAssetCategory) => {
+    const id = catId || 'character';
+    if (id === 'background') return 'Bối cảnh';
+    if (id === 'prop') return 'Đạo cụ';
+    if (id === 'character') return 'Nhân vật';
+    return customCategoriesById.get(id)?.name || 'Phân loại riêng';
+  };
+
+  const getCategoryPlacement = (catId?: CustomAssetCategory): LibraryCategoryPlacement => {
+    const id = catId || 'character';
+    if (id === 'background') return 'background';
+    if (id === 'character') return 'character';
+    if (id === 'prop') return 'overlay';
+    return customCategoriesById.get(id)?.placement || 'overlay';
+  };
+
   const customAssets = useMemo(
     () => [...AUTO_LIBRARY_ASSETS, ...uploadedAssets],
     [uploadedAssets]
   );
 
   const characterLibraryAssets = useMemo(
-    () => customAssets.filter((a) => (a.category || 'character') === 'character'),
-    [customAssets]
+    () => customAssets.filter((a) => getCategoryPlacement(a.category) === 'character'),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [customAssets, customCategoriesById]
   );
 
   const backgroundLibraryAssets = useMemo(
-    () => customAssets.filter((a) => a.category === 'background'),
-    [customAssets]
+    () => customAssets.filter((a) => getCategoryPlacement(a.category) === 'background'),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [customAssets, customCategoriesById]
   );
 
   const filteredCustomAssets = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
     return customAssets.filter((item) => {
       const cat = item.category || 'character';
       if (customFilter !== 'all' && cat !== customFilter) return false;
-      if (!q) return true;
-      return (
-        item.name.toLowerCase().includes(q) ||
-        (item.group || '').toLowerCase().includes(q) ||
-        (item.format || '').toLowerCase().includes(q)
-      );
+      return matchesAssetSearch(item, searchQuery, customCategoriesById.get(cat));
     });
-  }, [customAssets, customFilter, searchQuery]);
+  }, [customAssets, customFilter, searchQuery, customCategoriesById]);
+
+  const activeCategoryAssets = useMemo(() => {
+    if (!activeCustomCategory) return [];
+    return uploadedAssets.filter((a) => a.category === activeCustomCategory.id);
+  }, [uploadedAssets, activeCustomCategory]);
+
+  const filteredActiveCategoryAssets = useMemo(() => {
+    if (!activeCustomCategory) return [];
+    return activeCategoryAssets.filter((item) =>
+      matchesAssetSearch(item, searchQuery, activeCustomCategory)
+    );
+  }, [activeCategoryAssets, activeCustomCategory, searchQuery]);
+
+  // Cross-library search hits across all indexed uploaded assets when user types in search box
+  const globalIndexedMatches = useMemo(() => {
+    if (!searchQuery.trim()) return [];
+    return customAssets.filter((item) => {
+      const cat = item.category || 'character';
+      return matchesAssetSearch(item, searchQuery, customCategoriesById.get(cat));
+    });
+  }, [customAssets, searchQuery, customCategoriesById]);
 
   useEffect(() => {
     let active = true;
-    loadUploadedAssets().then((items) => {
-      if (active) setUploadedAssets(items);
+    loadUploadedAssets().then(async (items) => {
+      if (!active) return;
+      // Backfill automatic search index for older uploaded items that don't have one yet
+      const needsIndex = items.some((it) => !it.searchIndex || !it.tags || !it.indexedAt);
+      if (needsIndex) {
+        const cats = loadCustomCategories();
+        const catMap = new Map(cats.map((c) => [c.id, c]));
+        const indexed = items.map((it) => {
+          if (it.searchIndex && it.tags && it.indexedAt) return it;
+          const catMeta = it.category ? catMap.get(it.category) : undefined;
+          const { tags, searchIndex } = buildAssetSearchIndex(it, catMeta);
+          return { ...it, tags, searchIndex, indexedAt: Date.now() };
+        });
+        await addUploadedAssets(indexed);
+        if (active) setUploadedAssets(indexed);
+      } else {
+        setUploadedAssets(items);
+      }
     });
     return () => {
       active = false;
@@ -916,8 +1014,8 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
   };
 
   const addCustomAssetToCanvas = async (asset: CustomAssetItem) => {
-    const cat = asset.category || 'character';
-    if (cat === 'background') {
+    const placement = getCategoryPlacement(asset.category);
+    if (placement === 'background') {
       onUpdateShot((prev) => {
         const withoutBg = prev.elements.filter(
           (el) => !(el.type === 'template' || (el.type === 'image' && el.isBackground))
@@ -947,21 +1045,21 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
         ? await resolveAssetAspect(asset.src, asset.format)
         : asset.aspect || 0.65;
 
-    const heightRatio = cat === 'character' ? 0.78 : 0.42;
-    const maxW = project.canvasWidth * (cat === 'character' ? 0.78 : 0.6);
+    const isChar = placement === 'character';
+    const heightRatio = isChar ? 0.78 : 0.42;
+    const maxW = project.canvasWidth * (isChar ? 0.78 : 0.6);
     let h = Math.round(project.canvasHeight * heightRatio);
     let w = Math.round(h * aspect);
     if (w > maxW) {
       w = Math.round(maxW);
       h = Math.max(40, Math.round(w / Math.max(0.05, aspect)));
     }
-    const y =
-      cat === 'character'
-        ? Math.round(project.canvasHeight - h - project.canvasHeight * 0.025)
-        : Math.round((project.canvasHeight - h) / 2);
+    const y = isChar
+      ? Math.round(project.canvasHeight - h - project.canvasHeight * 0.025)
+      : Math.round((project.canvasHeight - h) / 2);
 
     addElement({
-      id: createId(cat === 'character' ? 'charimg' : 'custom'),
+      id: createId(isChar ? 'charimg' : 'custom'),
       type: 'image',
       name: asset.group ? `${asset.group} · ${asset.name}` : asset.name,
       src: asset.src,
@@ -1053,42 +1151,249 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
     e.target.value = '';
   };
 
-  const importFilesIntoLibrary = async (files: File[], targetCategory: CustomAssetCategory) => {
+  const importFilesIntoLibrary = async (
+    files: File[],
+    targetCategory: CustomAssetCategory,
+    lockCategory = false
+  ) => {
     if (files.length === 0) return;
-    const { items, skipped } = await readAssetFiles(files, targetCategory, () =>
-      createId('myasset')
-    );
-    if (items.length > 0) {
-      await addUploadedAssets(items);
-      setUploadedAssets((prev) => [...items, ...prev]);
-      const catLabel =
-        targetCategory === 'character'
-          ? 'nhân vật'
-          : targetCategory === 'background'
-            ? 'bối cảnh'
-            : 'đạo cụ';
-      const skipNote = skipped > 0 ? ` (bỏ qua ${skipped} tệp không hỗ trợ)` : '';
-      setUploadNotice({
-        text: `Đã thêm ${items.length} tệp vào thư viện ${catLabel}${skipNote}.`,
-        tone: 'ok',
-      });
-    } else {
-      setUploadNotice({
-        text: 'Không tìm thấy tệp ảnh (.svg, .png, .webp hoặc .jpg) hợp lệ.',
-        tone: 'err',
-      });
+    setIsIndexingAssets(true);
+    try {
+      const categoryMeta = customCategoriesById.get(targetCategory) || null;
+      const { items, skipped, totalKeywords } = await readAssetFiles(
+        files,
+        targetCategory,
+        () => createId('myasset'),
+        { categoryMeta, lockCategory }
+      );
+      if (items.length > 0) {
+        await addUploadedAssets(items);
+        setUploadedAssets((prev) => [...items, ...prev]);
+        const catLabel = getCategoryLabel(targetCategory);
+        const skipNote = skipped > 0 ? ` (bỏ qua ${skipped} tệp không hỗ trợ)` : '';
+        setUploadNotice({
+          text: `Đã tải lên và quét lập chỉ mục ${items.length} ảnh (${totalKeywords} từ khóa) vào mục "${catLabel}"${skipNote}.`,
+          tone: 'ok',
+        });
+      } else {
+        setUploadNotice({
+          text: 'Không tìm thấy tệp ảnh (.svg, .png, .webp hoặc .jpg) hợp lệ.',
+          tone: 'err',
+        });
+      }
+    } finally {
+      setIsIndexingAssets(false);
     }
   };
 
   const handleImportCustomPack = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     e.target.value = '';
-    await importFilesIntoLibrary(files, uploadCategory);
+    const lock = Boolean(activeCustomCategory);
+    const targetCat = activeCustomCategory ? activeCustomCategory.id : uploadCategory;
+    await importFilesIntoLibrary(files, targetCat, lock);
   };
 
   const handleDeleteUploadedAsset = async (id: string) => {
     await removeUploadedAsset(id);
     setUploadedAssets((prev) => prev.filter((x) => x.id !== id));
+    if (editingAssetId === id) setEditingAssetId(null);
+  };
+
+  const openCreateCategoryForm = () => {
+    setCategoryFormMode('create');
+    setEditingCategoryId(null);
+    setCatNameInput('');
+    setCatDescInput('');
+    setCatKeywordsInput('');
+    setCatPlacementInput('overlay');
+    setConfirmDeleteCatId(null);
+  };
+
+  const openEditCategoryForm = (cat: CustomLibraryCategory) => {
+    setCategoryFormMode('edit');
+    setEditingCategoryId(cat.id);
+    setCatNameInput(cat.name);
+    setCatDescInput(cat.description || '');
+    setCatKeywordsInput((cat.keywords || []).join(', '));
+    setCatPlacementInput(cat.placement);
+    setConfirmDeleteCatId(null);
+  };
+
+  const handleSaveCategoryForm = async () => {
+    const name = catNameInput.trim();
+    if (!name) return;
+    const keywords = catKeywordsInput
+      .split(/[,;\n]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const now = Date.now();
+
+    if (categoryFormMode === 'create') {
+      const newCat: CustomLibraryCategory = {
+        id: createId('cat'),
+        name,
+        description: catDescInput.trim(),
+        keywords,
+        placement: catPlacementInput,
+        createdAt: now,
+        updatedAt: now,
+      };
+      const next = [...customCategories, newCat];
+      setCustomCategories(next);
+      saveCustomCategories(next);
+      setLibraryTab(newCat.id);
+      setUploadCategory(newCat.id);
+      setCategoryFormMode('closed');
+      setUploadNotice({
+        text: `Đã tạo phân loại "${newCat.name}". Bạn có thể tải ảnh lên để tự động quét và lập chỉ mục.`,
+        tone: 'ok',
+      });
+    } else if (categoryFormMode === 'edit' && editingCategoryId) {
+      const updatedCat: CustomLibraryCategory = {
+        ...(customCategoriesById.get(editingCategoryId) || {
+          id: editingCategoryId,
+          createdAt: now,
+        }),
+        name,
+        description: catDescInput.trim(),
+        keywords,
+        placement: catPlacementInput,
+        updatedAt: now,
+      };
+      const nextCats = customCategories.map((c) => (c.id === editingCategoryId ? updatedCat : c));
+      setCustomCategories(nextCats);
+      saveCustomCategories(nextCats);
+
+      // Re-index all uploaded assets belonging to this category
+      const impacted = uploadedAssets.filter((a) => a.category === editingCategoryId);
+      if (impacted.length > 0) {
+        const reindexed = impacted.map((it) => {
+          const { tags, searchIndex } = buildAssetSearchIndex(it, updatedCat);
+          return { ...it, tags, searchIndex, indexedAt: Date.now() };
+        });
+        await addUploadedAssets(reindexed);
+        const mapById = new Map(reindexed.map((r) => [r.id, r]));
+        setUploadedAssets((prev) => prev.map((it) => mapById.get(it.id) || it));
+      }
+
+      setCategoryFormMode('closed');
+      setEditingCategoryId(null);
+      setUploadNotice({
+        text: `Đã cập nhật phân loại "${updatedCat.name}" và lập lại chỉ mục ${impacted.length} ảnh.`,
+        tone: 'ok',
+      });
+    }
+  };
+
+  const handleDeleteCustomCategory = async (catId: string, deleteAssets: boolean) => {
+    const cat = customCategoriesById.get(catId);
+    const catAssets = uploadedAssets.filter((a) => a.category === catId);
+
+    if (catAssets.length > 0) {
+      if (deleteAssets) {
+        await removeUploadedAssetsByIds(catAssets.map((a) => a.id));
+        setUploadedAssets((prev) => prev.filter((a) => a.category !== catId));
+      } else {
+        const moved = catAssets.map((a) => {
+          const nextCat: CustomAssetCategory =
+            cat?.placement === 'background'
+              ? 'background'
+              : cat?.placement === 'character'
+                ? 'character'
+                : 'prop';
+          const { tags, searchIndex } = buildAssetSearchIndex({ ...a, category: nextCat }, null);
+          return { ...a, category: nextCat, tags, searchIndex, indexedAt: Date.now() };
+        });
+        await addUploadedAssets(moved);
+        const mapById = new Map(moved.map((m) => [m.id, m]));
+        setUploadedAssets((prev) => prev.map((a) => mapById.get(a.id) || a));
+      }
+    }
+
+    const nextCats = customCategories.filter((c) => c.id !== catId);
+    setCustomCategories(nextCats);
+    saveCustomCategories(nextCats);
+    setConfirmDeleteCatId(null);
+    if (libraryTab === catId) setLibraryTab('custom');
+    if (customFilter === catId) setCustomFilter('all');
+    if (uploadCategory === catId) setUploadCategory('prop');
+    setUploadNotice({
+      text: deleteAssets
+        ? `Đã xóa phân loại "${cat?.name || ''}" và ${catAssets.length} ảnh bên trong.`
+        : `Đã xóa phân loại "${cat?.name || ''}". ${catAssets.length} ảnh đã được chuyển về Thư viện riêng.`,
+      tone: 'ok',
+    });
+  };
+
+  const handleRescanCategoryIndex = async (cat: CustomLibraryCategory) => {
+    const targets = uploadedAssets.filter((a) => a.category === cat.id);
+    if (targets.length === 0) {
+      setUploadNotice({
+        text: `Chưa có ảnh nào trong "${cat.name}" để quét chỉ mục.`,
+        tone: 'err',
+      });
+      return;
+    }
+    setIsIndexingAssets(true);
+    try {
+      const updatedList: CustomAssetItem[] = [];
+      let totalKeywords = 0;
+      for (const item of targets) {
+        const rescanned = await rescanAssetIndex(item, cat);
+        updatedList.push(rescanned);
+        totalKeywords += (rescanned.tags || []).length;
+      }
+      await addUploadedAssets(updatedList);
+      const mapById = new Map(updatedList.map((u) => [u.id, u]));
+      setUploadedAssets((prev) => prev.map((it) => mapById.get(it.id) || it));
+      setUploadNotice({
+        text: `Đã quét lại và lập chỉ mục ${updatedList.length} ảnh (${totalKeywords} từ khóa) trong "${cat.name}".`,
+        tone: 'ok',
+      });
+    } finally {
+      setIsIndexingAssets(false);
+    }
+  };
+
+  const openEditAssetModal = (item: CustomAssetItem) => {
+    setEditingAssetId(item.id);
+    setAssetNameInput(item.name);
+    setAssetTagsInput((item.tags || []).join(', '));
+  };
+
+  const handleSaveAssetEdit = async () => {
+    if (!editingAssetId) return;
+    const orig = uploadedAssets.find((a) => a.id === editingAssetId);
+    if (!orig) return;
+    const nextName = assetNameInput.trim() || orig.name;
+    const rawTags = assetTagsInput
+      .split(/[,;\n]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const catMeta = orig.category ? customCategoriesById.get(orig.category) : null;
+    const { tags, searchIndex } = buildAssetSearchIndex(
+      {
+        ...orig,
+        name: nextName,
+        tags: [...rawTags, ...extractKeywordsFromText(nextName)],
+      },
+      catMeta
+    );
+    const updated: CustomAssetItem = {
+      ...orig,
+      name: nextName,
+      tags,
+      searchIndex,
+      indexedAt: Date.now(),
+    };
+    await updateUploadedAsset(updated);
+    setUploadedAssets((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+    setEditingAssetId(null);
+    setUploadNotice({
+      text: `Đã cập nhật thông tin và chỉ mục tìm kiếm cho "${updated.name}".`,
+      tone: 'ok',
+    });
   };
 
   const openQuickCharacterUpload = () => {
@@ -1259,31 +1564,42 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
     }
   };
 
-  // Filtered library props & templates
+  // Filtered library props & templates (diacritic-insensitive Vietnamese matching)
   const filteredProps = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = normalizeSearchText(searchQuery);
     return PROP_CATALOG.filter((p) => {
       if (activeCategory && p.category !== activeCategory && !q) return false;
       if (!q) return true;
-      return (
-        p.name.toLowerCase().includes(q) ||
-        p.keywords.some((k) => k.toLowerCase().includes(q)) ||
-        p.category.includes(q)
-      );
+      const hay = normalizeSearchText(`${p.name} ${p.keywords.join(' ')} ${p.category}`);
+      return q.split(' ').every((term) => hay.includes(term));
     });
   }, [searchQuery, activeCategory]);
 
   const filteredTemplates = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = normalizeSearchText(searchQuery);
     return TEMPLATE_CATALOG.filter((t) => {
       if (activeCategory && t.category !== activeCategory && !q) return false;
       if (!q) return true;
-      return (
-        t.name.toLowerCase().includes(q) ||
-        t.keywords.some((k) => k.toLowerCase().includes(q))
-      );
+      const hay = normalizeSearchText(`${t.name} ${t.keywords.join(' ')}`);
+      return q.split(' ').every((term) => hay.includes(term));
     });
   }, [searchQuery, activeCategory]);
+
+  const filteredInkTemplates = useMemo(() => {
+    const q = normalizeSearchText(searchQuery);
+    if (!q) return INK_TEMPLATE_CATALOG;
+    return INK_TEMPLATE_CATALOG.filter((t) => {
+      const hay = normalizeSearchText(`${t.name} boi canh net muc`);
+      return q.split(' ').every((term) => hay.includes(term));
+    });
+  }, [searchQuery]);
+
+  const filteredBackgroundAssets = useMemo(() => {
+    if (!searchQuery.trim()) return backgroundLibraryAssets;
+    return backgroundLibraryAssets.filter((bg) =>
+      matchesAssetSearch(bg, searchQuery, bg.category ? customCategoriesById.get(bg.category) : null)
+    );
+  }, [backgroundLibraryAssets, searchQuery, customCategoriesById]);
 
   const handleStartDrag = (
     e: React.PointerEvent,
@@ -2640,9 +2956,9 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
         </div>
       )}
 
-      {/* SEARCH & ASSET LIBRARY DRAWER (with Phông nền Pro, Đạo cụ, Thư viện riêng!) */}
+      {/* SEARCH & ASSET LIBRARY DRAWER (with Phông nền Pro, Đạo cụ, Thư viện riêng & Custom Categories!) */}
       {drawer === 'search' && (
-        <div className="pointer-events-auto bg-[#181820] border-t-2 border-[#363644] shadow-[0_-6px_0_rgba(0,0,0,0.45)] px-4 pt-2 pb-4 h-[62vh] max-h-full flex flex-col text-white">
+        <div className="pointer-events-auto bg-[#181820] border-t-2 border-[#363644] shadow-[0_-6px_0_rgba(0,0,0,0.45)] px-4 pt-2 pb-4 h-[68vh] sm:h-[64vh] max-h-full flex flex-col text-white">
           <div className="w-10 h-1 bg-white/25 mx-auto mb-2.5 shrink-0" />
           <div className="flex items-center gap-2 mb-2.5 shrink-0">
             {activeCategory && libraryTab === 'assets' && (
@@ -2659,7 +2975,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm đạo cụ, bối cảnh, biểu tượng..."
+                placeholder="Tìm đạo cụ, bối cảnh, từ khóa ảnh đã tải..."
                 className="w-full pl-9 pr-8 py-2 text-sm text-white placeholder:text-white/30 bg-[#121214] border-[1.5px] border-[#363644] outline-none focus:border-white"
               />
               {searchQuery && (
@@ -2679,7 +2995,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
             </button>
           </div>
 
-          {/* Library Tabs */}
+          {/* Library Tabs + Custom Categories + Add Category */}
           <div className="flex items-center gap-1 border-b border-[#2e2e38] pb-2 mb-3 overflow-x-auto shrink-0">
             {(
               [
@@ -2691,7 +3007,11 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
             ).map((t) => (
               <button
                 key={t.id}
-                onClick={() => setLibraryTab(t.id)}
+                onClick={() => {
+                  setLibraryTab(t.id);
+                  setCategoryFormMode('closed');
+                  setConfirmDeleteCatId(null);
+                }}
                 className={`px-3 py-1.5 font-mono text-[11px] font-bold uppercase whitespace-nowrap shrink-0 transition-colors border cursor-pointer ${
                   libraryTab === t.id
                     ? 'bg-white text-[#121214] border-white'
@@ -2701,22 +3021,276 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                 {t.label}
               </button>
             ))}
+
+            {customCategories.map((cat) => {
+              const count = uploadedAssets.filter((a) => a.category === cat.id).length;
+              const isActive = libraryTab === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => {
+                    setLibraryTab(cat.id);
+                    setUploadCategory(cat.id);
+                    setCategoryFormMode('closed');
+                    setConfirmDeleteCatId(null);
+                  }}
+                  className={`px-3 py-1.5 font-mono text-[11px] font-bold uppercase whitespace-nowrap shrink-0 transition-colors border inline-flex items-center gap-1.5 cursor-pointer ${
+                    isActive
+                      ? 'bg-white text-[#121214] border-white'
+                      : 'text-white/80 border-[#363644] bg-[#141418] hover:bg-[#252530] hover:text-white'
+                  }`}
+                >
+                  <span>{cat.name}</span>
+                  <span className={isActive ? 'text-[#121214]/65' : 'text-white/45'}>
+                    ({count})
+                  </span>
+                </button>
+              );
+            })}
+
+            <button
+              onClick={openCreateCategoryForm}
+              className="px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase whitespace-nowrap shrink-0 transition-colors border border-dashed border-[#555566] text-white/75 hover:border-white hover:text-white hover:bg-[#252530] inline-flex items-center gap-1 cursor-pointer ml-1"
+              title="Thêm phân loại thư viện mới"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Thêm mục
+            </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto studio-scroll">
+          <div className="flex-1 overflow-y-auto studio-scroll space-y-3">
+            {/* Notice Banner */}
+            {uploadNotice && (
+              <div
+                className={`px-3 py-2 text-xs font-medium border flex items-center justify-between gap-2 ${
+                  uploadNotice.tone === 'ok'
+                    ? 'bg-emerald-950/70 text-emerald-200 border-emerald-500/40'
+                    : 'bg-red-950/70 text-red-200 border-red-500/40'
+                }`}
+              >
+                <span>{uploadNotice.text}</span>
+                <button
+                  onClick={() => setUploadNotice(null)}
+                  className="text-current opacity-70 hover:opacity-100 cursor-pointer shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
+            {/* Inline Create / Edit Category Form */}
+            {categoryFormMode !== 'closed' && (
+              <div className="bg-[#141418] border-2 border-white/80 shadow-[4px_4px_0_#000000] p-3.5 sm:p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="font-mono text-xs font-bold uppercase tracking-[0.06em] text-white">
+                    {categoryFormMode === 'create'
+                      ? 'Tạo phân loại thư viện mới'
+                      : 'Sửa phân loại thư viện'}
+                  </div>
+                  <button
+                    onClick={() => setCategoryFormMode('closed')}
+                    className="w-7 h-7 border border-[#363644] bg-[#1c1c24] text-white/70 hover:text-white inline-flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-white/70">
+                      Tên phân loại *
+                    </label>
+                    <input
+                      type="text"
+                      value={catNameInput}
+                      onChange={(e) => setCatNameInput(e.target.value)}
+                      placeholder="VD: Phương tiện, Hiệu ứng, Kiến trúc..."
+                      className="w-full px-3 py-2 text-sm text-white placeholder:text-white/30 bg-[#121214] border border-[#363644] outline-none focus:border-white"
+                      autoFocus
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-white/70">
+                      Kiểu chèn vào khung hình
+                    </label>
+                    <div className="grid grid-cols-3 gap-1">
+                      {(
+                        [
+                          { id: 'overlay', label: 'Vật thể' },
+                          { id: 'background', label: 'Ảnh nền' },
+                          { id: 'character', label: 'Nhân vật' },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setCatPlacementInput(opt.id)}
+                          className={`py-2 px-1.5 border font-mono text-[10px] font-bold uppercase transition-colors cursor-pointer ${
+                            catPlacementInput === opt.id
+                              ? 'bg-white text-[#121214] border-white'
+                              : 'bg-[#1c1c24] text-white/70 border-[#363644] hover:text-white'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-white/70">
+                      Từ khóa tự động lập chỉ mục (cách nhau dấu phẩy)
+                    </label>
+                    <input
+                      type="text"
+                      value={catKeywordsInput}
+                      onChange={(e) => setCatKeywordsInput(e.target.value)}
+                      placeholder="VD: xe máy, ô tô, giao thông, phố"
+                      className="w-full px-3 py-2 text-xs text-white placeholder:text-white/30 bg-[#121214] border border-[#363644] outline-none focus:border-white"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-white/70">
+                      Mô tả ngắn (tùy chọn)
+                    </label>
+                    <input
+                      type="text"
+                      value={catDescInput}
+                      onChange={(e) => setCatDescInput(e.target.value)}
+                      placeholder="VD: Bộ ảnh tham khảo phương tiện đô thị"
+                      className="w-full px-3 py-2 text-xs text-white placeholder:text-white/30 bg-[#121214] border border-[#363644] outline-none focus:border-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-1">
+                  <button
+                    onClick={() => setCategoryFormMode('closed')}
+                    className="btn-ink-outline px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    onClick={handleSaveCategoryForm}
+                    disabled={!catNameInput.trim()}
+                    className="btn-ink-solid px-4 py-1.5 font-mono text-[11px] font-bold uppercase disabled:opacity-40 cursor-pointer"
+                  >
+                    {categoryFormMode === 'create' ? 'Tạo phân loại' : 'Lưu thay đổi'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Inline Edit Uploaded Asset Metadata & Tags */}
+            {editingAssetId && (
+              <div className="bg-[#141418] border-2 border-[#666678] shadow-[4px_4px_0_#000000] p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-white inline-flex items-center gap-1.5">
+                    <Tag className="w-3.5 h-3.5" />
+                    Sửa tên & từ khóa chỉ mục ảnh
+                  </div>
+                  <button
+                    onClick={() => setEditingAssetId(null)}
+                    className="w-6 h-6 border border-[#363644] bg-[#1c1c24] text-white/70 hover:text-white inline-flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input
+                    type="text"
+                    value={assetNameInput}
+                    onChange={(e) => setAssetNameInput(e.target.value)}
+                    placeholder="Tên hiển thị"
+                    className="px-3 py-1.5 text-xs text-white placeholder:text-white/30 bg-[#121214] border border-[#363644] outline-none focus:border-white"
+                  />
+                  <input
+                    type="text"
+                    value={assetTagsInput}
+                    onChange={(e) => setAssetTagsInput(e.target.value)}
+                    placeholder="Từ khóa cách nhau dấu phẩy..."
+                    className="px-3 py-1.5 text-xs text-white placeholder:text-white/30 bg-[#121214] border border-[#363644] outline-none focus:border-white"
+                  />
+                </div>
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    onClick={() => setEditingAssetId(null)}
+                    className="btn-ink-outline px-3 py-1 font-mono text-[10px] font-bold uppercase cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    onClick={handleSaveAssetEdit}
+                    className="btn-ink-solid px-3.5 py-1 font-mono text-[10px] font-bold uppercase cursor-pointer"
+                  >
+                    Lưu & lập chỉ mục
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Cross-Library Search Results Banner (shown on non-custom tabs when search matches indexed assets) */}
+            {searchQuery.trim() &&
+              libraryTab !== 'custom' &&
+              !activeCustomCategory &&
+              globalIndexedMatches.length > 0 && (
+                <div className="bg-[#141418] border border-[#363644] p-3 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-white">
+                      Kết quả tìm trong thư viện đã tải ({globalIndexedMatches.length})
+                    </span>
+                    <button
+                      onClick={() => {
+                        setCustomFilter('all');
+                        setLibraryTab('custom');
+                      }}
+                      className="font-mono text-[10px] font-bold uppercase text-white/65 hover:text-white underline underline-offset-2 cursor-pointer"
+                    >
+                      Xem tất cả
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2">
+                    {globalIndexedMatches.slice(0, 12).map((item) => (
+                      <button
+                        key={item.id}
+                        onClick={() => addCustomAssetToCanvas(item)}
+                        className="flex flex-col items-center p-2 border-[1.5px] border-[#363644] hover:border-white bg-white text-center cursor-pointer"
+                      >
+                        <img
+                          src={item.src}
+                          alt={item.name}
+                          className={`w-full h-14 object-contain mb-1 ${
+                            item.format === 'svg' ? '' : 'mix-blend-multiply'
+                          }`}
+                        />
+                        <span className="text-[11px] font-semibold text-[#1B1814] truncate w-full">
+                          {item.name}
+                        </span>
+                        <span className="text-[9px] font-mono uppercase text-[#1B1814]/55 truncate w-full">
+                          {getCategoryLabel(item.category)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+            {/* BUILT-IN TAB: Bối cảnh */}
             {libraryTab === 'templates' && (
               <div className="space-y-4">
-                {backgroundLibraryAssets.length > 0 && (
+                {filteredBackgroundAssets.length > 0 && (
                   <div className="space-y-2">
-                    <div className="text-[11px] font-semibold text-neutral-500">
-                      Bối cảnh từ thư mục & tải lên ({backgroundLibraryAssets.length})
+                    <div className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-white/60">
+                      Bối cảnh từ thư mục & tải lên ({filteredBackgroundAssets.length})
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {backgroundLibraryAssets.map((bg) => (
+                      {filteredBackgroundAssets.map((bg) => (
                         <button
                           key={bg.id}
                           onClick={() => addCustomAssetToCanvas(bg)}
-                          className="relative border-[1.5px] border-[#1B1814]/40 hover:border-[#B23A22] overflow-hidden bg-white text-left transition-all cursor-pointer"
+                          className="relative border-[1.5px] border-[#363644] hover:border-white overflow-hidden bg-white text-left transition-all cursor-pointer"
                         >
                           <div className="aspect-video w-full bg-white">
                             <img
@@ -2726,7 +3300,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                             />
                           </div>
                           <span className="absolute top-2 left-2 px-2 py-0.5 font-mono text-[10px] font-bold uppercase bg-[#1B1814] text-white">
-                            {bg.source === 'folder' ? 'Thư mục' : 'Tải lên'}
+                            {bg.source === 'folder' ? 'Thư mục' : getCategoryLabel(bg.category)}
                           </span>
                           <div className="px-3 py-2 text-xs font-semibold text-[#1B1814] border-t border-[#1B1814]/15 truncate">
                             {bg.name}
@@ -2736,49 +3310,66 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     </div>
                   </div>
                 )}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {INK_TEMPLATE_CATALOG.map((tpl) => (
-                    <button
-                      key={tpl.id}
-                      onClick={() => addInkTemplate(tpl)}
-                      className="relative border-[1.5px] border-[#1B1814]/40 hover:border-[#B23A22] overflow-hidden bg-white text-left transition-all cursor-pointer"
-                    >
-                      <div className="aspect-video w-full bg-white">
-                        <img
-                          src={tpl.src}
-                          alt={tpl.name}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                      <span className="absolute top-2 left-2 px-2 py-0.5 font-mono text-[10px] font-bold uppercase bg-[#1B1814] text-white">
-                        Ảnh nền nét mực
-                      </span>
-                      <div className="px-3 py-2 text-xs font-semibold text-[#1B1814] border-t border-[#1B1814]/15">
-                        {tpl.name}
-                      </div>
-                    </button>
-                  ))}
-                </div>
-                <div className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-white/60">Mẫu bối cảnh cơ bản</div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                  {TEMPLATE_CATALOG.map((tpl) => (
-                    <button
-                      key={tpl.id}
-                      onClick={() => addTemplate(tpl.id)}
-                      className="relative border-[1.5px] border-[#363644] hover:border-white overflow-hidden bg-white text-left cursor-pointer"
-                    >
-                      <div className="aspect-video w-full">
-                        <VectorTemplateSvg templateId={tpl.id} className="w-full h-full" />
-                      </div>
-                      <div className="px-2.5 py-1.5 text-xs font-medium text-[#1B1814] border-t border-black/[0.08] truncate">
-                        {tpl.name}
-                      </div>
-                    </button>
-                  ))}
-                </div>
+                {filteredInkTemplates.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {filteredInkTemplates.map((tpl) => (
+                      <button
+                        key={tpl.id}
+                        onClick={() => addInkTemplate(tpl)}
+                        className="relative border-[1.5px] border-[#363644] hover:border-white overflow-hidden bg-white text-left transition-all cursor-pointer"
+                      >
+                        <div className="aspect-video w-full bg-white">
+                          <img
+                            src={tpl.src}
+                            alt={tpl.name}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <span className="absolute top-2 left-2 px-2 py-0.5 font-mono text-[10px] font-bold uppercase bg-[#1B1814] text-white">
+                          Ảnh nền nét mực
+                        </span>
+                        <div className="px-3 py-2 text-xs font-semibold text-[#1B1814] border-t border-[#1B1814]/15">
+                          {tpl.name}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {filteredTemplates.length > 0 && (
+                  <>
+                    <div className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-white/60">
+                      Mẫu bối cảnh cơ bản
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                      {filteredTemplates.map((tpl) => (
+                        <button
+                          key={tpl.id}
+                          onClick={() => addTemplate(tpl.id)}
+                          className="relative border-[1.5px] border-[#363644] hover:border-white overflow-hidden bg-white text-left cursor-pointer"
+                        >
+                          <div className="aspect-video w-full">
+                            <VectorTemplateSvg templateId={tpl.id} className="w-full h-full" />
+                          </div>
+                          <div className="px-2.5 py-1.5 text-xs font-medium text-[#1B1814] border-t border-black/[0.08] truncate">
+                            {tpl.name}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+                {searchQuery.trim() &&
+                  filteredBackgroundAssets.length === 0 &&
+                  filteredInkTemplates.length === 0 &&
+                  filteredTemplates.length === 0 && (
+                    <div className="py-8 text-center text-xs text-white/45">
+                      Không tìm thấy bối cảnh nào khớp với &ldquo;{searchQuery}&rdquo;.
+                    </div>
+                  )}
               </div>
             )}
 
+            {/* BUILT-IN TAB: Đạo cụ */}
             {libraryTab === 'assets' && !activeCategory && !searchQuery.trim() && (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {CATEGORY_META.map((cat) => {
@@ -2842,6 +3433,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
               </div>
             )}
 
+            {/* BUILT-IN TAB: Thư viện riêng */}
             {libraryTab === 'custom' && (
               <div className="space-y-3.5">
                 {/* Auto-scanned folder path helper */}
@@ -2877,7 +3469,11 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     e.preventDefault();
                     setIsDraggingAssets(false);
                     const files = Array.from(e.dataTransfer.files || []);
-                    await importFilesIntoLibrary(files, uploadCategory);
+                    await importFilesIntoLibrary(
+                      files,
+                      uploadCategory,
+                      Boolean(customCategoriesById.get(uploadCategory))
+                    );
                   }}
                   className={`w-full p-4 border-2 border-dashed flex flex-col items-center justify-center gap-2.5 text-center transition-colors ${
                     isDraggingAssets
@@ -2885,13 +3481,14 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                       : 'border-[#444455] bg-[#121214] text-white'
                   }`}
                 >
-                  <div className="flex items-center gap-1 p-0.5 bg-[#181820] border border-[#363644]">
+                  <div className="flex items-center gap-1 p-0.5 bg-[#181820] border border-[#363644] flex-wrap justify-center">
                     {(
                       [
                         { id: 'character', label: 'Nhân vật' },
                         { id: 'background', label: 'Bối cảnh' },
                         { id: 'prop', label: 'Đạo cụ' },
-                      ] as const
+                        ...customCategories.map((c) => ({ id: c.id, label: c.name })),
+                      ] as { id: CustomAssetCategory; label: string }[]
                     ).map((cat) => (
                       <button
                         key={cat.id}
@@ -2907,37 +3504,27 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     ))}
                   </div>
                   <div className="text-xs text-white/60">
-                    Kéo thả tệp ảnh (.svg, .png, .webp) vào đây hoặc chọn trực tiếp (lưu ngay trên trình duyệt này)
+                    Kéo thả tệp ảnh (.svg, .png, .webp, .jpg) — ứng dụng tự động quét và lập chỉ mục tìm kiếm
                   </div>
                   <div className="flex items-center gap-2 flex-wrap justify-center">
                     <button
                       onClick={() => customPackInputRef.current?.click()}
-                      className="btn-ink-solid inline-flex items-center gap-1.5 px-3.5 py-2 font-mono text-[11px] font-bold uppercase cursor-pointer"
+                      disabled={isIndexingAssets}
+                      className="btn-ink-solid inline-flex items-center gap-1.5 px-3.5 py-2 font-mono text-[11px] font-bold uppercase cursor-pointer disabled:opacity-50"
                     >
                       <Upload className="w-3.5 h-3.5" />
-                      Chọn tệp ảnh từ máy
+                      {isIndexingAssets ? 'Đang quét...' : 'Chọn tệp ảnh từ máy'}
                     </button>
                     <button
                       onClick={() => customFolderInputRef.current?.click()}
-                      className="btn-ink-outline inline-flex items-center gap-1.5 px-3.5 py-2 font-mono text-[11px] font-bold uppercase cursor-pointer"
+                      disabled={isIndexingAssets}
+                      className="btn-ink-outline inline-flex items-center gap-1.5 px-3.5 py-2 font-mono text-[11px] font-bold uppercase cursor-pointer disabled:opacity-50"
                     >
                       <FolderPlus className="w-3.5 h-3.5" />
                       Chọn cả thư mục
                     </button>
                   </div>
                 </div>
-
-                {uploadNotice && (
-                  <div
-                    className={`px-3 py-2 text-xs font-medium border ${
-                      uploadNotice.tone === 'ok'
-                        ? 'bg-emerald-950/70 text-emerald-200 border-emerald-500/40'
-                        : 'bg-red-950/70 text-red-200 border-red-500/40'
-                    }`}
-                  >
-                    {uploadNotice.text}
-                  </div>
-                )}
 
                 {customAssets.length > 0 && (
                   <div className="space-y-3">
@@ -2948,7 +3535,8 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                           { id: 'character', label: 'Nhân vật' },
                           { id: 'background', label: 'Bối cảnh' },
                           { id: 'prop', label: 'Đạo cụ' },
-                        ] as const
+                          ...customCategories.map((c) => ({ id: c.id, label: c.name })),
+                        ] as { id: 'all' | CustomAssetCategory; label: string }[]
                       ).map((f) => (
                         <button
                           key={f.id}
@@ -2965,35 +3553,44 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     </div>
 
                     {filteredCustomAssets.length === 0 ? (
-                      <div className="py-6 text-center text-xs text-neutral-400">
-                        Không có tài nguyên nào trong mục này.
+                      <div className="py-6 text-center text-xs text-white/45">
+                        Không có tài nguyên nào khớp với bộ lọc hiện tại.
                       </div>
                     ) : (
                       <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
                         {filteredCustomAssets.map((item) => (
                           <div
                             key={item.id}
-                            className="relative group border-[1.5px] border-[#1B1814]/35 p-2 bg-white flex flex-col items-center cursor-pointer hover:border-[#B23A22]"
+                            className="relative group border-[1.5px] border-[#363644] hover:border-white p-2 bg-white flex flex-col items-center cursor-pointer"
                             onClick={() => addCustomAssetToCanvas(item)}
                           >
                             {item.source === 'folder' ? (
                               <span
                                 title="Tự động quét từ thư mục src/assets/library"
-                                className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-neutral-100 border border-black/10 flex items-center justify-center text-neutral-600"
+                                className="absolute top-1.5 left-1.5 w-5 h-5 bg-neutral-100 border border-black/15 flex items-center justify-center text-neutral-600"
                               >
                                 <Folder className="w-2.5 h-2.5" />
                               </span>
                             ) : (
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDeleteUploadedAsset(item.id);
-                                }}
-                                title="Xóa khỏi thư viện"
-                                className="absolute top-1 right-1 w-6 h-6 rounded-full bg-white/90 border border-black/10 flex items-center justify-center text-neutral-500 hover:text-red-600 opacity-80 sm:opacity-0 group-hover:opacity-100"
+                              <div
+                                className="absolute top-1 right-1 flex items-center gap-1 opacity-90 sm:opacity-0 group-hover:opacity-100 transition-opacity"
+                                onClick={(e) => e.stopPropagation()}
                               >
-                                <X className="w-3 h-3" />
-                              </button>
+                                <button
+                                  onClick={() => openEditAssetModal(item)}
+                                  title="Sửa tên & từ khóa"
+                                  className="w-6 h-6 bg-white/95 border border-black/20 flex items-center justify-center text-[#1B1814] hover:bg-[#1B1814] hover:text-white cursor-pointer"
+                                >
+                                  <Pencil className="w-3 h-3" />
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteUploadedAsset(item.id)}
+                                  title="Xóa khỏi thư viện"
+                                  className="w-6 h-6 bg-white/95 border border-black/20 flex items-center justify-center text-neutral-600 hover:text-red-600 cursor-pointer"
+                                >
+                                  <X className="w-3 h-3" />
+                                </button>
+                              </div>
                             )}
                             <img
                               src={item.src}
@@ -3002,17 +3599,11 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                                 item.format === 'svg' ? '' : 'mix-blend-multiply'
                               }`}
                             />
-                            <span className="text-[11px] font-medium text-neutral-800 truncate w-full text-center">
+                            <span className="text-[11px] font-semibold text-[#1B1814] truncate w-full text-center">
                               {item.name}
                             </span>
-                            <span className="text-[10px] text-neutral-400 truncate w-full text-center">
-                              {item.group
-                                ? item.group
-                                : item.category === 'background'
-                                  ? 'Bối cảnh'
-                                  : item.category === 'prop'
-                                    ? 'Đạo cụ'
-                                    : 'Nhân vật'}
+                            <span className="text-[10px] text-[#1B1814]/55 truncate w-full text-center">
+                              {item.group ? item.group : getCategoryLabel(item.category)}
                             </span>
                           </div>
                         ))}
@@ -3023,6 +3614,253 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
               </div>
             )}
 
+            {/* USER-CREATED CUSTOM CATEGORY TAB */}
+            {activeCustomCategory && (
+              <div className="space-y-3.5">
+                {/* Category header with Edit, Re-scan Index, Delete */}
+                <div className="bg-[#141418] border border-[#363644] px-3.5 py-2.5 flex items-start sm:items-center justify-between gap-3 flex-col sm:flex-row">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-serif text-base font-semibold text-white">
+                        {activeCustomCategory.name}
+                      </span>
+                      <span className="px-1.5 py-0.5 border border-[#444455] bg-[#1c1c24] font-mono text-[9px] font-bold uppercase text-white/75">
+                        {activeCustomCategory.placement === 'background'
+                          ? 'Ảnh nền'
+                          : activeCustomCategory.placement === 'character'
+                            ? 'Nhân vật'
+                            : 'Vật thể'}
+                      </span>
+                      <span className="font-mono text-[10px] text-white/50 tabular-nums">
+                        {activeCategoryAssets.length} ảnh đã lập chỉ mục
+                      </span>
+                    </div>
+                    {(activeCustomCategory.description ||
+                      (activeCustomCategory.keywords && activeCustomCategory.keywords.length > 0)) && (
+                      <p className="text-[11px] text-white/55 mt-0.5 truncate">
+                        {activeCustomCategory.description}
+                        {activeCustomCategory.description &&
+                        activeCustomCategory.keywords &&
+                        activeCustomCategory.keywords.length > 0
+                          ? ' · '
+                          : ''}
+                        {activeCustomCategory.keywords && activeCustomCategory.keywords.length > 0
+                          ? `Từ khóa: ${activeCustomCategory.keywords.join(', ')}`
+                          : ''}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                    <button
+                      onClick={() => openEditCategoryForm(activeCustomCategory)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#1c1c24] border border-[#363644] font-mono text-[10px] font-bold uppercase text-white/85 hover:border-white hover:text-white cursor-pointer"
+                      title="Sửa tên, mô tả và từ khóa phân loại"
+                    >
+                      <Pencil className="w-3 h-3" />
+                      Sửa mục
+                    </button>
+                    <button
+                      onClick={() => handleRescanCategoryIndex(activeCustomCategory)}
+                      disabled={isIndexingAssets}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#1c1c24] border border-[#363644] font-mono text-[10px] font-bold uppercase text-white/85 hover:border-white hover:text-white disabled:opacity-40 cursor-pointer"
+                      title="Quét lại và cập nhật chỉ mục tìm kiếm cho tất cả ảnh trong mục này"
+                    >
+                      <RefreshCw className={`w-3 h-3 ${isIndexingAssets ? 'animate-spin' : ''}`} />
+                      Quét lại
+                    </button>
+                    <button
+                      onClick={() =>
+                        setConfirmDeleteCatId((cur) =>
+                          cur === activeCustomCategory.id ? null : activeCustomCategory.id
+                        )
+                      }
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#1c1c24] border border-[#363644] font-mono text-[10px] font-bold uppercase text-red-300 hover:border-red-400 hover:text-red-200 cursor-pointer"
+                      title="Xóa phân loại"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      Xóa
+                    </button>
+                  </div>
+                </div>
+
+                {/* Inline Confirm Delete Category */}
+                {confirmDeleteCatId === activeCustomCategory.id && (
+                  <div className="bg-red-950/50 border border-red-500/50 px-3.5 py-3 flex items-center justify-between gap-3 flex-wrap text-xs text-red-100">
+                    <span>
+                      Xóa phân loại <strong>&ldquo;{activeCustomCategory.name}&rdquo;</strong>
+                      {activeCategoryAssets.length > 0
+                        ? ` (${activeCategoryAssets.length} ảnh bên trong)?`
+                        : '?'}
+                    </span>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <button
+                        onClick={() => setConfirmDeleteCatId(null)}
+                        className="px-2.5 py-1 border border-white/25 bg-[#1c1c24] font-mono text-[10px] font-bold uppercase text-white cursor-pointer"
+                      >
+                        Hủy
+                      </button>
+                      {activeCategoryAssets.length > 0 && (
+                        <button
+                          onClick={() => handleDeleteCustomCategory(activeCustomCategory.id, false)}
+                          className="px-2.5 py-1 border border-white/40 bg-white text-[#121214] font-mono text-[10px] font-bold uppercase cursor-pointer"
+                        >
+                          Xóa mục, giữ ảnh
+                        </button>
+                      )}
+                      <button
+                        onClick={() => handleDeleteCustomCategory(activeCustomCategory.id, true)}
+                        className="px-2.5 py-1 border border-red-400 bg-red-600 text-white font-mono text-[10px] font-bold uppercase cursor-pointer"
+                      >
+                        {activeCategoryAssets.length > 0 ? 'Xóa tất cả' : 'Xóa mục'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Per-Category Upload Dropzone */}
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsDraggingAssets(true);
+                  }}
+                  onDragLeave={() => setIsDraggingAssets(false)}
+                  onDrop={async (e) => {
+                    e.preventDefault();
+                    setIsDraggingAssets(false);
+                    const files = Array.from(e.dataTransfer.files || []);
+                    await importFilesIntoLibrary(files, activeCustomCategory.id, true);
+                  }}
+                  className={`w-full p-4 border-2 border-dashed flex flex-col items-center justify-center gap-2 text-center transition-colors ${
+                    isDraggingAssets
+                      ? 'border-white bg-[#252530]'
+                      : 'border-[#444455] bg-[#121214]'
+                  }`}
+                >
+                  <div className="text-xs text-white/75 font-medium">
+                    Tải ảnh thuộc chủ đề <strong className="text-white">{activeCustomCategory.name}</strong> lên đây
+                  </div>
+                  <div className="text-[11px] text-white/50">
+                    Hỗ trợ .svg, .png, .webp, .jpg — tự động quét tên tệp, kích thước, nội dung SVG và lập chỉ mục tìm kiếm
+                  </div>
+                  <div className="flex items-center gap-2 flex-wrap justify-center pt-1">
+                    <button
+                      onClick={() => {
+                        setUploadCategory(activeCustomCategory.id);
+                        customPackInputRef.current?.click();
+                      }}
+                      disabled={isIndexingAssets}
+                      className="btn-ink-solid inline-flex items-center gap-1.5 px-3.5 py-2 font-mono text-[11px] font-bold uppercase cursor-pointer disabled:opacity-50"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      {isIndexingAssets ? 'Đang quét chỉ mục...' : 'Tải ảnh lên'}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setUploadCategory(activeCustomCategory.id);
+                        customFolderInputRef.current?.click();
+                      }}
+                      disabled={isIndexingAssets}
+                      className="btn-ink-outline inline-flex items-center gap-1.5 px-3.5 py-2 font-mono text-[11px] font-bold uppercase cursor-pointer disabled:opacity-50"
+                    >
+                      <FolderPlus className="w-3.5 h-3.5" />
+                      Tải cả thư mục
+                    </button>
+                  </div>
+                </div>
+
+                {/* Indexed Images Grid for this Custom Category */}
+                {filteredActiveCategoryAssets.length === 0 ? (
+                  <div className="py-8 text-center space-y-2 text-xs text-white/45">
+                    {searchQuery.trim() ? (
+                      <>
+                        <div>
+                          Không tìm thấy ảnh nào trong &ldquo;{activeCustomCategory.name}&rdquo; khớp với &ldquo;{searchQuery}&rdquo;.
+                        </div>
+                        <button
+                          onClick={() => {
+                            setCustomFilter('all');
+                            setLibraryTab('custom');
+                          }}
+                          className="font-mono text-[11px] font-bold uppercase text-white underline underline-offset-4 cursor-pointer"
+                        >
+                          Tìm trong tất cả mục
+                        </button>
+                      </>
+                    ) : (
+                      <span>Chưa có ảnh nào trong mục này. Hãy tải ảnh lên ở khung phía trên!</span>
+                    )}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3">
+                    {filteredActiveCategoryAssets.map((item) => (
+                      <div
+                        key={item.id}
+                        className="relative group border-[1.5px] border-[#363644] hover:border-white p-2 bg-white flex flex-col items-center cursor-pointer"
+                        onClick={() => addCustomAssetToCanvas(item)}
+                      >
+                        <div
+                          className="absolute top-1 right-1 flex items-center gap-1 opacity-90 sm:opacity-0 group-hover:opacity-100 transition-opacity"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <button
+                            onClick={() => openEditAssetModal(item)}
+                            title="Sửa tên & từ khóa"
+                            className="w-6 h-6 bg-white/95 border border-black/20 flex items-center justify-center text-[#1B1814] hover:bg-[#1B1814] hover:text-white cursor-pointer"
+                          >
+                            <Pencil className="w-3 h-3" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteUploadedAsset(item.id)}
+                            title="Xóa ảnh"
+                            className="w-6 h-6 bg-white/95 border border-black/20 flex items-center justify-center text-neutral-600 hover:text-red-600 cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+
+                        <img
+                          src={item.src}
+                          alt={item.name}
+                          className={`w-full h-24 mb-1.5 ${
+                            activeCustomCategory.placement === 'background'
+                              ? 'object-cover'
+                              : `object-contain ${item.format === 'svg' ? '' : 'mix-blend-multiply'}`
+                          }`}
+                        />
+                        <span className="text-[11px] font-semibold text-[#1B1814] truncate w-full text-center">
+                          {item.name}
+                        </span>
+                        <span className="font-mono text-[9px] uppercase text-[#1B1814]/55 truncate w-full text-center tabular-nums">
+                          {item.width && item.height
+                            ? `${item.width}×${item.height} · ${(item.format || 'img').toUpperCase()}`
+                            : (item.format || 'img').toUpperCase()}
+                        </span>
+                        {item.tags && item.tags.length > 0 && (
+                          <div className="w-full mt-1 flex items-center justify-center gap-1 overflow-hidden">
+                            {item.tags.slice(0, 2).map((tag) => (
+                              <span
+                                key={tag}
+                                className="px-1.5 py-0.5 bg-[#1B1814]/[0.06] text-[9px] text-[#1B1814]/70 truncate max-w-[72px]"
+                              >
+                                {tag}
+                              </span>
+                            ))}
+                            {item.tags.length > 2 && (
+                              <span className="text-[9px] font-mono text-[#1B1814]/45 shrink-0">
+                                +{item.tags.length - 2}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* BUILT-IN TAB: Chữ & Thoại */}
             {libraryTab === 'shapes' && (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <QuickToolBtn icon={<Type className="w-6 h-6" />} label="Hộp văn bản" onClick={addText} large />

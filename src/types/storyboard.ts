@@ -309,7 +309,19 @@ export interface ImageElement extends BaseCanvasElement {
   cropInsets?: ImageCropInsets;
 }
 
-export type CustomAssetCategory = 'character' | 'background' | 'prop';
+export type BuiltInAssetCategory = 'character' | 'background' | 'prop';
+export type CustomAssetCategory = BuiltInAssetCategory | (string & {});
+export type LibraryCategoryPlacement = 'overlay' | 'background' | 'character';
+
+export interface CustomLibraryCategory {
+  id: string;
+  name: string;
+  description?: string;
+  keywords?: string[];
+  placement: LibraryCategoryPlacement;
+  createdAt: number;
+  updatedAt: number;
+}
 
 export interface CustomAssetItem {
   id: string;
@@ -321,6 +333,13 @@ export interface CustomAssetItem {
   group?: string;
   source?: 'folder' | 'upload';
   format?: string;
+  /** Auto-scanned metadata & search index */
+  width?: number;
+  height?: number;
+  orientation?: 'landscape' | 'portrait' | 'square';
+  tags?: string[];
+  searchIndex?: string;
+  indexedAt?: number;
 }
 
 export type CanvasElement =
