@@ -45,7 +45,6 @@ import { StoryBibleView } from './components/views/StoryBibleView';
 import { VideoView } from './components/views/VideoView';
 import { ImportScriptModal } from './components/modals/ImportScriptModal';
 import { ProjectSettingsModal } from './components/modals/ProjectSettingsModal';
-import { OfflineIndicator } from './components/pwa/OfflineIndicator';
 import { PWAInstallButton } from './components/pwa/PWAInstallButton';
 
 const STORAGE_KEY = 'inkboard_projects_v4';
@@ -518,7 +517,6 @@ export default function App() {
             onImport={handleImportIntoProject}
           />
         )}
-        <OfflineIndicator />
       </>
     );
   }
@@ -1005,8 +1003,6 @@ export default function App() {
           {exportProgress}
         </div>
       )}
-
-      <OfflineIndicator />
     </div>
   );
 }
