@@ -8,7 +8,7 @@ export const BodyTurnIcon: React.FC<{ angle: 'back' | 'left' | 'front' | 'right'
   angle,
   active,
 }) => {
-  const stroke = active ? '#5B21B6' : '#14171A';
+  const stroke = active ? '#121214' : '#E4E4EA';
   if (angle === 'back') {
     return (
       <svg viewBox="0 0 36 44" className="w-7 h-9" fill="none">
@@ -50,7 +50,7 @@ export const BodyTurnIcon: React.FC<{ angle: 'back' | 'left' | 'front' | 'right'
  * 7 minimalist SVG head outlines representing StoryTribe's Head Turn selector.
  */
 export const HeadTurnIcon: React.FC<{ turn: HeadTurnValue; active?: boolean }> = ({ turn, active }) => {
-  const stroke = active ? '#5B21B6' : '#14171A';
+  const stroke = active ? '#121214' : '#1B1814';
   const dir = turn < 0 ? -1 : 1;
   const abs = Math.abs(turn);
 

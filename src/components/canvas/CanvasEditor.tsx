@@ -1388,43 +1388,43 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
       />
 
       {/* Compact Shot Switcher Bar */}
-      <div className="flex items-center justify-between px-3 sm:px-6 py-1.5 bg-[#F2EFE9] border-b-[1.5px] border-[#1B1814] shrink-0">
+      <div className="flex items-center justify-between px-3 sm:px-6 py-1.5 bg-[#141418] border-b-2 border-[#282832] shrink-0">
         <div className="flex items-center gap-1">
           <button
             onClick={() => onSelectShotByIndex(Math.max(0, shotIndex - 1))}
             disabled={shotIndex === 0}
-            className="w-8 h-8 flex items-center justify-center border border-[#1B1814]/40 bg-white text-[#1B1814] hover:border-[#1B1814] hover:bg-[#F7F5F0] disabled:opacity-30 cursor-pointer"
+            className="w-8 h-8 flex items-center justify-center border-[1.5px] border-[#363644] bg-[#1c1c24] text-white/85 hover:border-white/70 hover:bg-[#252530] disabled:opacity-30 cursor-pointer shadow-[2px_2px_0_#000000]"
             title="Cảnh trước"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="font-mono text-xs font-bold text-[#1B1814] whitespace-nowrap tabular-nums px-2">
+          <span className="font-mono text-xs font-bold text-white whitespace-nowrap tabular-nums px-2">
             #{String(shotIndex + 1).padStart(2, '0')} / {String(totalShots).padStart(2, '0')}
           </span>
           <button
             onClick={() => onSelectShotByIndex(Math.min(totalShots - 1, shotIndex + 1))}
             disabled={shotIndex >= totalShots - 1}
-            className="w-8 h-8 flex items-center justify-center border border-[#1B1814]/40 bg-white text-[#1B1814] hover:border-[#1B1814] hover:bg-[#F7F5F0] disabled:opacity-30 cursor-pointer"
+            className="w-8 h-8 flex items-center justify-center border-[1.5px] border-[#363644] bg-[#1c1c24] text-white/85 hover:border-white/70 hover:bg-[#252530] disabled:opacity-30 cursor-pointer shadow-[2px_2px_0_#000000]"
             title="Cảnh tiếp"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
           <button
             onClick={onAddNewShot}
-            className="ml-1.5 inline-flex items-center gap-1 px-2.5 h-8 font-mono text-[11px] font-bold uppercase text-[#1B1814] bg-white border border-[#1B1814] hover:bg-[#1B1814] hover:text-white transition-colors whitespace-nowrap cursor-pointer"
+            className="ml-1.5 inline-flex items-center gap-1 px-2.5 h-8 font-mono text-[11px] font-bold uppercase text-white/90 bg-[#1c1c24] border-[1.5px] border-[#363644] hover:bg-white hover:text-[#121214] hover:border-white transition-colors whitespace-nowrap cursor-pointer shadow-[2px_2px_0_#000000]"
           >
             <Plus className="w-3.5 h-3.5" />
             <span className="hidden xs:inline">Cảnh mới</span>
           </button>
         </div>
 
-        <div className="flex items-center gap-1 text-xs text-[#1B1814]">
+        <div className="flex items-center gap-1 text-xs text-white/85">
           <button
             onClick={() => setShowGrid((v) => !v)}
-            className={`hidden sm:inline-flex items-center gap-1 px-2.5 h-8 border font-mono text-[11px] font-bold uppercase transition-colors cursor-pointer ${
+            className={`hidden sm:inline-flex items-center gap-1 px-2.5 h-8 border-[1.5px] font-mono text-[11px] font-bold uppercase transition-colors cursor-pointer shadow-[2px_2px_0_#000000] ${
               showGrid
-                ? 'bg-[#1B1814] text-white border-[#1B1814]'
-                : 'bg-white border-[#1B1814]/30 hover:border-[#1B1814]'
+                ? 'bg-white text-[#121214] border-white'
+                : 'bg-[#1c1c24] border-[#363644] text-white/80 hover:border-white/70 hover:text-white'
             }`}
           >
             <Grid3x3 className="w-3.5 h-3.5" />
@@ -1433,10 +1433,10 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
           <button
             onClick={() => setShowSafeGuides((v) => !v)}
             title="Hiện khung an toàn dùng chung cho 16:9 & 9:16"
-            className={`hidden sm:inline-flex items-center gap-1 px-2.5 h-8 border font-mono text-[11px] font-bold uppercase transition-colors whitespace-nowrap cursor-pointer ${
+            className={`hidden sm:inline-flex items-center gap-1 px-2.5 h-8 border-[1.5px] font-mono text-[11px] font-bold uppercase transition-colors whitespace-nowrap cursor-pointer shadow-[2px_2px_0_#000000] ${
               showSafeGuides
-                ? 'bg-[#B23A22] text-white border-[#1B1814]'
-                : 'bg-white border-[#1B1814]/30 hover:border-[#1B1814]'
+                ? 'bg-white text-[#121214] border-white'
+                : 'bg-[#1c1c24] border-[#363644] text-white/80 hover:border-white/70 hover:text-white'
             }`}
           >
             16:9 / 9:16
@@ -1444,10 +1444,10 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
           <button
             onClick={() => setShowOnionSkin((v) => !v)}
             disabled={!previousShot}
-            className={`hidden sm:inline-flex items-center gap-1 px-2.5 h-8 border font-mono text-[11px] font-bold uppercase transition-colors disabled:opacity-35 cursor-pointer ${
+            className={`hidden sm:inline-flex items-center gap-1 px-2.5 h-8 border-[1.5px] font-mono text-[11px] font-bold uppercase transition-colors disabled:opacity-35 cursor-pointer shadow-[2px_2px_0_#000000] ${
               showOnionSkin
-                ? 'bg-[#1B1814] text-white border-[#1B1814]'
-                : 'bg-white border-[#1B1814]/30 hover:border-[#1B1814]'
+                ? 'bg-white text-[#121214] border-white'
+                : 'bg-[#1c1c24] border-[#363644] text-white/80 hover:border-white/70 hover:text-white'
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
@@ -1456,19 +1456,19 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
           <div className="hidden md:flex items-center gap-1 mx-1">
             <button
               onClick={() => setZoomMultiplier((z) => Math.max(0.5, +(z - 0.15).toFixed(2)))}
-              className="w-8 h-8 flex items-center justify-center bg-white border border-[#1B1814]/30 hover:border-[#1B1814] cursor-pointer"
+              className="w-8 h-8 flex items-center justify-center bg-[#1c1c24] border-[1.5px] border-[#363644] text-white/80 hover:border-white/70 hover:text-white cursor-pointer"
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={() => setZoomMultiplier(1)}
-              className="px-1.5 font-mono tabular-nums text-[11px] font-bold bg-white border border-[#1B1814]/30 hover:border-[#1B1814] min-w-[46px] h-8 cursor-pointer"
+              className="px-1.5 font-mono tabular-nums text-[11px] font-bold bg-[#1c1c24] border-[1.5px] border-[#363644] text-white hover:border-white/70 min-w-[46px] h-8 cursor-pointer"
             >
               {Math.round(zoomMultiplier * 100)}%
             </button>
             <button
               onClick={() => setZoomMultiplier((z) => Math.min(2.8, +(z + 0.15).toFixed(2)))}
-              className="w-8 h-8 flex items-center justify-center bg-white border border-[#1B1814]/30 hover:border-[#1B1814] cursor-pointer"
+              className="w-8 h-8 flex items-center justify-center bg-[#1c1c24] border-[1.5px] border-[#363644] text-white/80 hover:border-white/70 hover:text-white cursor-pointer"
             >
               <ZoomIn className="w-3.5 h-3.5" />
             </button>
@@ -1477,7 +1477,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
             onClick={handleExportShotSvg}
             disabled={exportingSvg}
             title="Xuất cảnh hiện tại ra tệp hình vẽ nét (.svg)"
-            className="inline-flex items-center gap-1 px-2.5 h-8 font-mono text-[11px] font-bold uppercase text-[#1B1814] bg-white border border-[#1B1814] hover:bg-[#F7F5F0] whitespace-nowrap disabled:opacity-50 cursor-pointer"
+            className="btn-ink-outline inline-flex items-center gap-1 px-2.5 h-8 font-mono text-[11px] font-bold uppercase whitespace-nowrap disabled:opacity-50 cursor-pointer"
           >
             <FileCode2 className="w-3.5 h-3.5" />
             Hình vẽ
@@ -1485,7 +1485,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
           <button
             onClick={handleExportFrame}
             title="Tải ảnh cảnh hiện tại (.png)"
-            className="inline-flex items-center gap-1.5 px-3 h-8 font-mono text-[11px] font-bold uppercase text-white bg-[#1B1814] border border-[#1B1814] shadow-[2px_2px_0_#B23A22] hover:bg-[#2b2620] whitespace-nowrap cursor-pointer"
+            className="btn-ink-solid inline-flex items-center gap-1.5 px-3 h-8 font-mono text-[11px] font-bold uppercase whitespace-nowrap cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             Tải ảnh
@@ -1513,7 +1513,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
         }}
       >
         <div
-          className="relative shrink-0 shadow-[6px_6px_0_rgba(27,24,20,0.16)] border-[1.5px] border-[#1B1814]"
+          className="relative shrink-0 shadow-[6px_6px_0_#000000] border-2 border-white"
           style={{
             width: `${project.canvasWidth * scale}px`,
             height: `${project.canvasHeight * scale}px`,
@@ -1959,7 +1959,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
         {selectedElement && !selectedElement.locked && drawer === 'none' && (
           <div
             data-export-exclude="true"
-            className="sm:hidden absolute top-2.5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-0.5 bg-[#1B1814] text-white border border-[#1B1814] shadow-[3px_3px_0_#B23A22] px-1.5 py-1 touch-none"
+            className="sm:hidden absolute top-2.5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-0.5 bg-[#181820] text-white border-2 border-[#363644] shadow-[4px_4px_0_#000000] px-1.5 py-1 touch-none"
             onPointerDown={(e) => e.stopPropagation()}
           >
             {selectedElement.type === 'character' && (
@@ -1967,8 +1967,8 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                 onClick={() =>
                   setCharSubTab((t) => (t === 'customize' ? 'none' : 'customize'))
                 }
-                className={`w-9 h-9 flex items-center justify-center rounded-full hover:bg-white/20 active:bg-white/30 ${
-                  charSubTab === 'customize' ? 'bg-white/25' : ''
+                className={`w-9 h-9 flex items-center justify-center hover:bg-white/15 active:bg-white/25 ${
+                  charSubTab === 'customize' ? 'bg-white text-[#121214]' : ''
                 }`}
                 title="Tùy biến nhân vật"
               >
@@ -1977,28 +1977,28 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
             )}
             <button
               onClick={() => duplicateElement(selectedElement.id)}
-              className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-white/20 active:bg-white/30"
+              className="w-9 h-9 flex items-center justify-center hover:bg-white/15 active:bg-white/25"
               title="Nhân bản"
             >
               <Copy className="w-4 h-4" />
             </button>
             <button
               onClick={() => updateElement(selectedElement.id, (x) => ({ ...x, flipX: !x.flipX }))}
-              className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-white/20 active:bg-white/30"
+              className="w-9 h-9 flex items-center justify-center hover:bg-white/15 active:bg-white/25"
               title="Lật ngang"
             >
               <FlipHorizontal2 className="w-4 h-4" />
             </button>
             <button
               onClick={() => moveLayer(selectedElement.id, 'up')}
-              className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-white/20 active:bg-white/30"
+              className="w-9 h-9 flex items-center justify-center hover:bg-white/15 active:bg-white/25"
               title="Đưa lên"
             >
               <ArrowUp className="w-4 h-4" />
             </button>
             <button
               onClick={() => moveLayer(selectedElement.id, 'down')}
-              className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-white/20 active:bg-white/30"
+              className="w-9 h-9 flex items-center justify-center hover:bg-white/15 active:bg-white/25"
               title="Đưa xuống"
             >
               <ArrowDown className="w-4 h-4" />
@@ -2010,14 +2010,14 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                   x: Math.round((project.canvasWidth - x.width) / 2),
                 }))
               }
-              className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-white/20 active:bg-white/30"
+              className="w-9 h-9 flex items-center justify-center hover:bg-white/15 active:bg-white/25"
               title="Căn giữa ngang"
             >
               <MoveHorizontal className="w-4 h-4" />
             </button>
             <button
               onClick={() => deleteElement(selectedElement.id)}
-              className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-red-500/80 active:bg-red-600"
+              className="w-9 h-9 flex items-center justify-center hover:bg-red-500/80 active:bg-red-600"
               title="Xóa"
             >
               <Trash2 className="w-4 h-4" />
@@ -2025,13 +2025,13 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
             <div className="relative">
               <button
                 onClick={() => setShowMoreMenu((v) => !v)}
-                className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-white/20"
+                className="w-9 h-9 flex items-center justify-center hover:bg-white/15"
                 title="Thêm"
               >
                 <MoreHorizontal className="w-4 h-4" />
               </button>
               {showMoreMenu && (
-                <div className="absolute right-0 top-11 w-48 bg-white text-[#1B1814] border-[1.5px] border-[#1B1814] shadow-[4px_4px_0_#1B1814] py-1 text-xs font-medium z-50">
+                <div className="absolute right-0 top-11 w-48 bg-[#181820] text-white border-2 border-[#363644] shadow-[5px_5px_0_#000000] py-1 text-xs font-medium z-50">
                   <button
                     onClick={(e) => {
                       const wrapper = (e.currentTarget as HTMLElement)
@@ -2040,7 +2040,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                       if (wrapper) exportSelectedSvg(wrapper as HTMLElement, selectedElement.name);
                       setShowMoreMenu(false);
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-2.5 hover:bg-neutral-100 text-left"
+                    className="w-full flex items-center gap-2 px-3 py-2.5 hover:bg-[#252530] text-left"
                   >
                     <Download className="w-3.5 h-3.5" />
                     Tải hình vẽ (.svg)
@@ -2051,7 +2051,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                       setShowMoreMenu(false);
                       setSelectedId(null);
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-2.5 hover:bg-neutral-100 text-left"
+                    className="w-full flex items-center gap-2 px-3 py-2.5 hover:bg-[#252530] text-left"
                   >
                     <Lock className="w-3.5 h-3.5" />
                     Khóa vị trí
@@ -2063,20 +2063,20 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
         )}
 
         {/* Floating Undo / Redo box */}
-        <div className="absolute right-3 bottom-3 flex items-center bg-white border-[1.5px] border-[#1B1814] shadow-[2px_2px_0_#1B1814] z-20">
+        <div className="absolute right-3 bottom-3 flex items-center bg-[#181820] border-2 border-[#363644] shadow-[3px_3px_0_#000000] z-20">
           <button
             onClick={onUndo}
             disabled={!canUndo}
-            className="w-10 h-10 flex items-center justify-center text-[#1B1814] hover:bg-[#F2EFE9] disabled:opacity-30 cursor-pointer"
+            className="w-10 h-10 flex items-center justify-center text-white/85 hover:bg-[#252530] hover:text-white disabled:opacity-30 cursor-pointer"
             title="Hoàn tác"
           >
             <Undo2 className="w-4 h-4" />
           </button>
-          <div className="w-px h-6 bg-[#1B1814]/20" />
+          <div className="w-px h-6 bg-[#363644]" />
           <button
             onClick={onRedo}
             disabled={!canRedo}
-            className="w-10 h-10 flex items-center justify-center text-[#1B1814] hover:bg-[#F2EFE9] disabled:opacity-30 cursor-pointer"
+            className="w-10 h-10 flex items-center justify-center text-white/85 hover:bg-[#252530] hover:text-white disabled:opacity-30 cursor-pointer"
             title="Làm lại"
           >
             <Redo2 className="w-4 h-4" />
@@ -2087,7 +2087,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
       {/* BACKDROP FOR MOBILE BOTTOM SHEETS */}
       {(drawer === 'add' || drawer === 'search' || drawer === 'elements' || drawer === 'more') && (
         <div
-          className="absolute inset-0 bg-[#1B1814]/25 z-30 sm:hidden"
+          className="absolute inset-0 bg-black/55 z-30 sm:hidden"
           onClick={() => setDrawer('none')}
         />
       )}
@@ -2096,14 +2096,14 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
       <div className="absolute inset-x-0 bottom-0 z-40 flex flex-col justify-end pointer-events-none max-h-full">
         {/* Image crop floating hint */}
         {selectedElement?.type === 'image' && !selectedElement.isBackground && drawer === 'none' && imageCropActive && (
-          <div className="mx-auto mb-2 px-3.5 py-1.5 bg-[#1B1814] text-white border border-[#1B1814] shadow-[2px_2px_0_#B23A22] font-mono text-[11px] font-bold pointer-events-none">
+          <div className="mx-auto mb-2 px-3.5 py-1.5 bg-white text-[#121214] border-2 border-white shadow-[3px_3px_0_#000000] font-mono text-[11px] font-bold pointer-events-none">
             Kéo trực tiếp 4 cạnh hoặc 4 góc trên ảnh để cắt / mở rộng tự do
           </div>
         )}
 
       {/* RIG CHARACTER CONTEXTUAL SUB-PANEL */}
       {selectedElement?.type === 'character' && charSubTab !== 'none' && charSubTab !== 'customize' && (
-        <div className="pointer-events-auto bg-white border-t-[1.5px] border-[#1B1814] shadow-[0_-6px_0_rgba(27,24,20,0.08)] px-4 py-3">
+        <div className="pointer-events-auto bg-[#181820] border-t-2 border-[#363644] shadow-[0_-6px_0_rgba(0,0,0,0.45)] px-4 py-3 text-white">
           <div className="max-w-2xl mx-auto">
             {charSubTab === 'bodyTurn' && (
               <div className="space-y-3">
@@ -2129,8 +2129,8 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                             bodyTurn: opt.val,
                           }))
                         }
-                        className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-colors ${
-                          active ? 'bg-[#F2EFE9] border border-[#B23A22] text-[#B23A22] shadow-[2px_2px_0_#B23A22]' : 'border border-transparent hover:bg-[#F2EFE9] text-[#1B1814]/75'
+                        className={`flex flex-col items-center gap-0.5 px-3 py-1.5 border transition-colors cursor-pointer ${
+                          active ? 'bg-white border-white text-[#121214] shadow-[2px_2px_0_#000000]' : 'border-transparent hover:bg-[#252530] text-white/75'
                         }`}
                       >
                         <BodyTurnIcon angle={opt.key} active={active} />
@@ -2140,7 +2140,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                   })}
                 </div>
                 <div className="flex items-center gap-3 px-2">
-                  <span className="text-[11px] text-neutral-500 w-14 shrink-0">Xoay</span>
+                  <span className="text-[11px] text-white/55 w-14 shrink-0">Xoay</span>
                   <input
                     type="range"
                     min={-100}
@@ -2154,9 +2154,9 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                         false
                       )
                     }
-                    className="flex-1 accent-[#B23A22] h-6"
+                    className="flex-1 accent-white h-6"
                   />
-                  <span className="text-[11px] font-mono tabular-nums text-neutral-500 w-9 text-right">
+                  <span className="text-[11px] font-mono tabular-nums text-white/70 w-9 text-right">
                     {selectedElement.bodyTurn}°
                   </span>
                 </div>
@@ -2177,8 +2177,8 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                             headTurn: t,
                           }))
                         }
-                        className={`p-2 rounded-xl shrink-0 ${
-                          active ? 'bg-[#F2EFE9] border border-[#B23A22] shadow-[2px_2px_0_#B23A22]' : 'border border-transparent hover:bg-[#F2EFE9]'
+                        className={`p-2 border shrink-0 cursor-pointer ${
+                          active ? 'bg-white border-white shadow-[2px_2px_0_#000000]' : 'bg-[#F7F5F0]/90 border-transparent hover:border-white/70'
                         }`}
                       >
                         <HeadTurnIcon turn={t} active={active} />
@@ -2199,7 +2199,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                       false
                     )
                   }
-                  className="w-full accent-[#B23A22] h-6"
+                  className="w-full accent-white h-6"
                 />
               </div>
             )}
@@ -2219,10 +2219,10 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                         };
                       })
                     }
-                    className={`px-3.5 py-2 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 snap-start ${
+                    className={`px-3.5 py-2 border-[1.5px] text-xs font-mono font-bold uppercase whitespace-nowrap shrink-0 snap-start cursor-pointer ${
                       selectedElement.pose === p.id
-                        ? 'bg-[#1B1814] text-white border border-[#1B1814] shadow-[2px_2px_0_#B23A22]'
-                        : 'bg-neutral-100 text-neutral-700'
+                        ? 'bg-white text-[#121214] border-white shadow-[2px_2px_0_#000000]'
+                        : 'bg-[#1c1c24] text-white/80 border-[#363644] hover:border-white/70 hover:text-white'
                     }`}
                   >
                     {p.label}
@@ -2247,10 +2247,10 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                           };
                         })
                       }
-                      className={`px-3.5 py-2 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 ${
+                      className={`px-3.5 py-2 border-[1.5px] text-xs font-mono font-bold uppercase whitespace-nowrap shrink-0 cursor-pointer ${
                         selectedElement.expression === exp.id
-                          ? 'bg-[#1B1814] text-white border border-[#1B1814] shadow-[2px_2px_0_#B23A22]'
-                          : 'bg-neutral-100 text-neutral-700'
+                          ? 'bg-white text-[#121214] border-white shadow-[2px_2px_0_#000000]'
+                          : 'bg-[#1c1c24] text-white/80 border-[#363644] hover:border-white/70 hover:text-white'
                       }`}
                     >
                       {exp.label}
@@ -2258,7 +2258,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                   ))}
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] text-neutral-500">Màu áo:</span>
+                  <span className="text-[11px] text-white/55">Màu áo:</span>
                   {SHIRT_COLORS.map((col) => (
                     <button
                       key={col.value}
@@ -2268,10 +2268,10 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                           shirtColor: col.value,
                         }))
                       }
-                      className={`w-7 h-7 rounded-full border ${
+                      className={`w-7 h-7 rounded-full border cursor-pointer ${
                         selectedElement.shirtColor === col.value
-                          ? 'ring-2 ring-[#B23A22] ring-offset-1 border-[#1B1814]'
-                          : 'border-black/20'
+                          ? 'ring-2 ring-white ring-offset-2 ring-offset-[#181820] border-white'
+                          : 'border-white/25'
                       }`}
                       style={{ backgroundColor: col.value }}
                     />
@@ -2303,12 +2303,12 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
               return (
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2 px-1">
-                    <span className="text-[11px] text-neutral-600 leading-snug">
+                    <span className="text-[11px] text-white/65 leading-snug">
                       Kéo trực tiếp 4 cạnh hoặc 4 góc trên khung hình để cắt / mở rộng tự do
                     </span>
                     <button
                       onClick={() => handleCropChange(selectedElement, 'full', undefined)}
-                      className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-[11px] font-semibold text-neutral-800"
+                      className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 border border-[#363644] bg-[#1c1c24] hover:bg-[#252530] text-[11px] font-semibold text-white cursor-pointer"
                     >
                       <RotateCcw className="w-3 h-3" />
                       Đặt lại
@@ -2316,7 +2316,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                   </div>
 
                   <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 px-1">
-                    <label className="flex items-center gap-2 text-[11px] text-neutral-600">
+                    <label className="flex items-center gap-2 text-[11px] text-white/70">
                       <span className="w-10 shrink-0">Trên</span>
                       <input
                         type="range"
@@ -2325,10 +2325,10 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                         step={2}
                         value={Math.round(currBounds.top)}
                         onChange={(e) => setEdge('top', Number(e.target.value))}
-                        className="flex-1 accent-[#1B1814] h-5"
+                        className="flex-1 accent-white h-5"
                       />
                     </label>
-                    <label className="flex items-center gap-2 text-[11px] text-[#1B1814]/70">
+                    <label className="flex items-center gap-2 text-[11px] text-white/70">
                       <span className="w-10 shrink-0">Dưới</span>
                       <input
                         type="range"
@@ -2337,10 +2337,10 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                         step={2}
                         value={Math.round(currBounds.bottom)}
                         onChange={(e) => setEdge('bottom', Number(e.target.value))}
-                        className="flex-1 accent-[#1B1814] h-5"
+                        className="flex-1 accent-white h-5"
                       />
                     </label>
-                    <label className="flex items-center gap-2 text-[11px] text-[#1B1814]/70">
+                    <label className="flex items-center gap-2 text-[11px] text-white/70">
                       <span className="w-10 shrink-0">Trái</span>
                       <input
                         type="range"
@@ -2349,10 +2349,10 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                         step={2}
                         value={Math.round(currBounds.left)}
                         onChange={(e) => setEdge('left', Number(e.target.value))}
-                        className="flex-1 accent-[#1B1814] h-5"
+                        className="flex-1 accent-white h-5"
                       />
                     </label>
-                    <label className="flex items-center gap-2 text-[11px] text-[#1B1814]/70">
+                    <label className="flex items-center gap-2 text-[11px] text-white/70">
                       <span className="w-10 shrink-0">Phải</span>
                       <input
                         type="range"
@@ -2361,7 +2361,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                         step={2}
                         value={Math.round(currBounds.right)}
                         onChange={(e) => setEdge('right', Number(e.target.value))}
-                        className="flex-1 accent-[#1B1814] h-5"
+                        className="flex-1 accent-white h-5"
                       />
                     </label>
                   </div>
@@ -2374,7 +2374,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
 
       {/* BUBBLE / TEXT QUICK EDIT BAR */}
       {selectedElement && (selectedElement.type === 'bubble' || selectedElement.type === 'text') && (
-        <div className="pointer-events-auto bg-white border-t-[1.5px] border-[#1B1814] shadow-[0_-6px_0_rgba(27,24,20,0.08)] px-3 py-2.5">
+        <div className="pointer-events-auto bg-[#181820] border-t-2 border-[#363644] shadow-[0_-6px_0_rgba(0,0,0,0.45)] px-3 py-2.5">
           <div className="max-w-3xl mx-auto flex flex-wrap items-center gap-2">
             <input
               type="text"
@@ -2387,7 +2387,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                 )
               }
               placeholder="Nội dung..."
-              className="flex-1 min-w-[160px] px-3 py-2 text-sm bg-[#F7F5F0] border border-[#1B1814] outline-none focus:border-[#B23A22]"
+              className="flex-1 min-w-[160px] px-3 py-2 text-sm text-white placeholder:text-white/30 bg-[#121214] border-[1.5px] border-[#363644] outline-none focus:border-white"
             />
             <div className="flex items-center gap-1">
               <button
@@ -2397,7 +2397,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     fontSize: Math.max(12, (el as BubbleElement | TextElement).fontSize - 2),
                   }))
                 }
-                className="w-9 h-9 text-xs font-semibold bg-neutral-100 rounded-lg"
+                className="w-9 h-9 text-xs font-mono font-bold bg-[#1c1c24] border border-[#363644] text-white hover:bg-[#252530] cursor-pointer"
               >
                 A-
               </button>
@@ -2408,7 +2408,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     fontSize: Math.min(120, (el as BubbleElement | TextElement).fontSize + 2),
                   }))
                 }
-                className="w-9 h-9 text-xs font-semibold bg-neutral-100 rounded-lg"
+                className="w-9 h-9 text-xs font-mono font-bold bg-[#1c1c24] border border-[#363644] text-white hover:bg-[#252530] cursor-pointer"
               >
                 A+
               </button>
@@ -2422,10 +2422,10 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                         tailSide: side,
                       }))
                     }
-                    className={`px-2.5 h-9 text-[11px] font-medium rounded-lg ${
+                    className={`px-2.5 h-9 text-[11px] font-mono font-bold uppercase border cursor-pointer ${
                       selectedElement.tailSide === side
-                        ? 'bg-[#1B1814] text-white border border-[#1B1814]'
-                        : 'bg-neutral-100 text-neutral-700'
+                        ? 'bg-white text-[#121214] border-white'
+                        : 'bg-[#1c1c24] text-white/75 border-[#363644] hover:border-white/70'
                     }`}
                   >
                     {side === 'left' ? 'Trái' : side === 'right' ? 'Phải' : 'Giữa'}
@@ -2438,22 +2438,22 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
 
       {/* ADD DRAWER (100% Pure Vector Characters + Custom SVG/PNG/WebP Import) */}
       {drawer === 'add' && (
-        <div className="pointer-events-auto bg-white border-t-[1.5px] border-[#1B1814] shadow-[0_-6px_0_rgba(27,24,20,0.08)] px-4 pt-2 pb-4 max-h-[60vh] overflow-y-auto studio-scroll">
-          <div className="w-10 h-1 bg-[#1B1814]/25 mx-auto mb-3" />
+        <div className="pointer-events-auto bg-[#181820] border-t-2 border-[#363644] shadow-[0_-6px_0_rgba(0,0,0,0.45)] px-4 pt-2 pb-4 max-h-[60vh] overflow-y-auto studio-scroll text-white">
+          <div className="w-10 h-1 bg-white/25 mx-auto mb-3" />
           <div className="flex items-center justify-between gap-2 mb-3">
-            <div className="flex items-center gap-1 p-1 bg-neutral-100 rounded-xl">
+            <div className="flex items-center gap-1 p-1 bg-[#121214] border border-[#363644]">
               <button
                 onClick={() => setAddMode('rig')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
-                  addMode === 'rig' ? 'bg-white text-[#1B1814] border border-[#1B1814] shadow-[1px_1px_0_#1B1814]' : 'text-[#1B1814]/65 border border-transparent'
+                className={`px-3 py-1.5 font-mono text-[11px] font-bold uppercase transition-all whitespace-nowrap cursor-pointer ${
+                  addMode === 'rig' ? 'bg-white text-[#121214]' : 'text-white/65 hover:text-white'
                 }`}
               >
                 Nhân vật tùy chỉnh
               </button>
               <button
                 onClick={() => setAddMode('ink')}
-                className={`px-3 py-1.5 text-xs font-mono font-bold uppercase transition-all whitespace-nowrap cursor-pointer ${
-                  addMode === 'ink' ? 'bg-white text-[#1B1814] border border-[#1B1814] shadow-[1px_1px_0_#1B1814]' : 'text-[#1B1814]/65 border border-transparent'
+                className={`px-3 py-1.5 font-mono text-[11px] font-bold uppercase transition-all whitespace-nowrap cursor-pointer ${
+                  addMode === 'ink' ? 'bg-white text-[#121214]' : 'text-white/65 hover:text-white'
                 }`}
               >
                 Ảnh minh họa
@@ -2461,13 +2461,13 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
             </div>
             <button
               onClick={() => setDrawer('none')}
-              className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-neutral-100 text-neutral-500"
+              className="w-8 h-8 flex items-center justify-center border border-[#363644] bg-[#1c1c24] hover:bg-white hover:text-[#121214] text-white/80 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="text-[11px] text-neutral-500 mb-2.5">
+          <div className="text-[11px] text-white/55 mb-2.5">
             {addMode === 'rig'
               ? 'Hình vẽ sắc nét — tùy biến 8 lớp (tóc, mặt, áo, tay, chân, nếp nhăn, râu, kính) và xoay đầu/thân mượt mà'
               : 'Ảnh minh họa tách nền (dùng nhanh nếu không cần xoay góc) hoặc tải lên bộ ảnh riêng của bạn'}
@@ -2475,10 +2475,10 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
 
           {uploadNotice && (
             <div
-              className={`mb-2.5 px-3 py-2 rounded-xl text-xs font-medium ${
+              className={`mb-2.5 px-3 py-2 text-xs font-medium border ${
                 uploadNotice.tone === 'ok'
-                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                  : 'bg-red-50 text-red-700 border border-red-200'
+                  ? 'bg-emerald-950/70 text-emerald-200 border-emerald-500/40'
+                  : 'bg-red-950/70 text-red-200 border-red-500/40'
               }`}
             >
               {uploadNotice.text}
@@ -2501,9 +2501,9 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                       className="w-full h-full"
                     />
                   </div>
-                  <span className="text-xs font-bold text-neutral-900">{ch.name}</span>
-                  <span className="text-[10px] text-neutral-500 mb-1.5 truncate max-w-full">{ch.role}</span>
-                  <span className="w-full py-1.5 text-center text-xs font-semibold text-neutral-900 bg-white border border-black/20 rounded-lg">
+                  <span className="text-xs font-bold text-white">{ch.name}</span>
+                  <span className="text-[10px] text-white/55 mb-1.5 truncate max-w-full">{ch.role}</span>
+                  <span className="w-full py-1.5 text-center font-mono text-[10px] font-bold uppercase text-white bg-[#1c1c24] border border-[#363644]">
                     Thêm
                   </span>
                 </div>
@@ -2526,7 +2526,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                       <X className="w-3 h-3" />
                     </button>
                   )}
-                  <div className="w-24 h-40 sm:w-28 sm:h-44 rounded-xl bg-neutral-50 border border-black/[0.08] flex items-end justify-center mb-1.5 p-1.5 overflow-hidden">
+                  <div className="w-24 h-40 sm:w-28 sm:h-44 rounded-lg bg-[#F7F5F0] border border-white/80 flex items-end justify-center mb-1.5 p-1.5 overflow-hidden">
                     <img
                       src={item.src}
                       alt={item.name}
@@ -2534,22 +2534,22 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                       className="w-full h-full object-contain"
                     />
                   </div>
-                  <span className="text-xs font-bold text-neutral-900 truncate max-w-full">{item.name}</span>
-                  <span className="text-[10px] text-neutral-500 mb-1.5 truncate max-w-full">
+                  <span className="text-xs font-bold text-white truncate max-w-full">{item.name}</span>
+                  <span className="text-[10px] text-white/55 mb-1.5 truncate max-w-full">
                     {item.group
                       ? item.group
                       : item.source === 'folder'
                         ? `Thư mục · ${(item.format || 'ảnh').toUpperCase()}`
                         : `Tải lên · ${(item.format || 'ảnh').toUpperCase()}`}
                   </span>
-                  <span className="w-full py-1.5 text-center text-xs font-semibold text-neutral-900 bg-white border border-black/20 rounded-lg">
+                  <span className="w-full py-1.5 text-center font-mono text-[10px] font-bold uppercase text-white bg-[#1c1c24] border border-[#363644]">
                     Thêm
                   </span>
                 </div>
               ))}
               <div
                 onClick={openQuickCharacterUpload}
-                className="flex flex-col items-center justify-center shrink-0 w-24 h-[212px] snap-start border-[1.5px] border-dashed border-[#1B1814]/50 text-[#1B1814]/70 cursor-pointer hover:border-[#B23A22] hover:text-[#B23A22] px-2.5 text-center gap-2"
+                className="flex flex-col items-center justify-center shrink-0 w-24 h-[212px] snap-start border-2 border-dashed border-[#444455] text-white/65 cursor-pointer hover:border-white hover:text-white px-2.5 text-center gap-2"
               >
                 <FolderPlus className="w-6 h-6" />
                 <span className="text-[11px] font-semibold leading-tight">Tải ảnh nhân vật</span>
@@ -2563,7 +2563,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                   onClick={() => addInkCharacter(ch)}
                   className="flex flex-col items-center shrink-0 w-28 sm:w-32 snap-start cursor-pointer active:scale-[0.98] transition-transform"
                 >
-                  <div className="w-28 h-40 sm:w-32 sm:h-44 rounded-xl bg-white border border-black/[0.06] overflow-hidden flex items-center justify-center mb-1.5 p-1">
+                  <div className="w-28 h-40 sm:w-32 sm:h-44 rounded-lg bg-white border border-white/80 overflow-hidden flex items-center justify-center mb-1.5 p-1">
                     <img
                       src={ch.src}
                       alt={ch.name}
@@ -2571,9 +2571,9 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                       className="w-full h-full object-contain"
                     />
                   </div>
-                  <span className="text-xs font-bold text-neutral-900">{ch.name}</span>
-                  <span className="text-[10px] text-neutral-500 mb-1.5">{ch.role}</span>
-                  <span className="w-full py-1.5 text-center text-xs font-semibold text-neutral-900 bg-white border border-black/20 rounded-lg">
+                  <span className="text-xs font-bold text-white">{ch.name}</span>
+                  <span className="text-[10px] text-white/55 mb-1.5">{ch.role}</span>
+                  <span className="w-full py-1.5 text-center font-mono text-[10px] font-bold uppercase text-white bg-[#1c1c24] border border-[#363644]">
                     Thêm
                   </span>
                 </div>
@@ -2596,7 +2596,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                       <X className="w-3 h-3" />
                     </button>
                   )}
-                  <div className="w-28 h-40 sm:w-32 sm:h-44 rounded-xl bg-white border border-black/[0.08] overflow-hidden flex items-center justify-center mb-1.5 p-1">
+                  <div className="w-28 h-40 sm:w-32 sm:h-44 rounded-lg bg-white border border-white/80 overflow-hidden flex items-center justify-center mb-1.5 p-1">
                     <img
                       src={item.src}
                       alt={item.name}
@@ -2604,22 +2604,22 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                       className="w-full h-full object-contain"
                     />
                   </div>
-                  <span className="text-xs font-bold text-neutral-900 truncate max-w-full">{item.name}</span>
-                  <span className="text-[10px] text-neutral-500 mb-1.5 truncate max-w-full">
+                  <span className="text-xs font-bold text-white truncate max-w-full">{item.name}</span>
+                  <span className="text-[10px] text-white/55 mb-1.5 truncate max-w-full">
                     {item.group
                       ? item.group
                       : item.source === 'folder'
                         ? `Thư mục · ${(item.format || 'ảnh').toUpperCase()}`
                         : `Tải lên · ${(item.format || 'ảnh').toUpperCase()}`}
                   </span>
-                  <span className="w-full py-1.5 text-center text-xs font-semibold text-neutral-900 bg-white border border-black/20 rounded-lg">
+                  <span className="w-full py-1.5 text-center font-mono text-[10px] font-bold uppercase text-white bg-[#1c1c24] border border-[#363644]">
                     Thêm
                   </span>
                 </div>
               ))}
               <div
                 onClick={openQuickCharacterUpload}
-                className="flex flex-col items-center justify-center shrink-0 w-28 h-[212px] snap-start border-[1.5px] border-dashed border-[#1B1814]/50 text-[#1B1814]/70 cursor-pointer hover:border-[#B23A22] hover:text-[#B23A22] px-3 text-center gap-2"
+                className="flex flex-col items-center justify-center shrink-0 w-28 h-[212px] snap-start border-2 border-dashed border-[#444455] text-white/65 cursor-pointer hover:border-white hover:text-white px-3 text-center gap-2"
               >
                 <FolderPlus className="w-6 h-6" />
                 <span className="text-xs font-semibold leading-tight">Tải ảnh nhân vật</span>
@@ -2627,7 +2627,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
             </div>
           )}
 
-          <div className="h-px bg-black/[0.07] my-3" />
+          <div className="h-px bg-[#2e2e38] my-3" />
 
           {/* Layout essentials: Text, Speech Bubbles, Upload (geometric shapes removed) */}
           <div className="grid grid-cols-5 gap-1">
@@ -2642,30 +2642,30 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
 
       {/* SEARCH & ASSET LIBRARY DRAWER (with Phông nền Pro, Đạo cụ, Thư viện riêng!) */}
       {drawer === 'search' && (
-        <div className="pointer-events-auto bg-white border-t-[1.5px] border-[#1B1814] shadow-[0_-6px_0_rgba(27,24,20,0.08)] px-4 pt-2 pb-4 h-[62vh] max-h-full flex flex-col">
-          <div className="w-10 h-1 bg-[#1B1814]/25 mx-auto mb-2.5 shrink-0" />
+        <div className="pointer-events-auto bg-[#181820] border-t-2 border-[#363644] shadow-[0_-6px_0_rgba(0,0,0,0.45)] px-4 pt-2 pb-4 h-[62vh] max-h-full flex flex-col text-white">
+          <div className="w-10 h-1 bg-white/25 mx-auto mb-2.5 shrink-0" />
           <div className="flex items-center gap-2 mb-2.5 shrink-0">
             {activeCategory && libraryTab === 'assets' && (
               <button
                 onClick={() => setActiveCategory(null)}
-                className="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-neutral-100 text-neutral-700"
+                className="w-9 h-9 flex items-center justify-center border border-[#363644] bg-[#1c1c24] hover:bg-[#252530] text-white cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />
               </button>
             )}
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tìm đạo cụ, bối cảnh, biểu tượng..."
-                className="w-full pl-9 pr-8 py-2 text-sm bg-[#F7F5F0] border border-[#1B1814] outline-none focus:border-[#B23A22]"
+                className="w-full pl-9 pr-8 py-2 text-sm text-white placeholder:text-white/30 bg-[#121214] border-[1.5px] border-[#363644] outline-none focus:border-white"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/50 hover:text-white cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -2673,14 +2673,14 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
             </div>
             <button
               onClick={() => setDrawer('none')}
-              className="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-neutral-100 text-neutral-500"
+              className="w-9 h-9 flex items-center justify-center border border-[#363644] bg-[#1c1c24] hover:bg-white hover:text-[#121214] text-white/80 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
           {/* Library Tabs */}
-          <div className="flex items-center gap-1 border-b border-black/[0.07] pb-2 mb-3 overflow-x-auto shrink-0">
+          <div className="flex items-center gap-1 border-b border-[#2e2e38] pb-2 mb-3 overflow-x-auto shrink-0">
             {(
               [
                 { id: 'templates', label: 'Bối cảnh' },
@@ -2692,8 +2692,10 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
               <button
                 key={t.id}
                 onClick={() => setLibraryTab(t.id)}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 transition-colors ${
-                  libraryTab === t.id ? 'bg-[#1B1814] text-white border border-[#1B1814]' : 'text-[#1B1814]/70 border border-transparent hover:bg-[#F2EFE9]'
+                className={`px-3 py-1.5 font-mono text-[11px] font-bold uppercase whitespace-nowrap shrink-0 transition-colors border cursor-pointer ${
+                  libraryTab === t.id
+                    ? 'bg-white text-[#121214] border-white'
+                    : 'text-white/65 border-transparent hover:bg-[#252530] hover:text-white'
                 }`}
               >
                 {t.label}
@@ -2757,18 +2759,18 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     </button>
                   ))}
                 </div>
-                <div className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#1B1814]/60">Mẫu bối cảnh cơ bản</div>
+                <div className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-white/60">Mẫu bối cảnh cơ bản</div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                   {TEMPLATE_CATALOG.map((tpl) => (
                     <button
                       key={tpl.id}
                       onClick={() => addTemplate(tpl.id)}
-                      className="relative border-[1.5px] border-[#1B1814]/35 hover:border-[#B23A22] overflow-hidden bg-white text-left cursor-pointer"
+                      className="relative border-[1.5px] border-[#363644] hover:border-white overflow-hidden bg-white text-left cursor-pointer"
                     >
                       <div className="aspect-video w-full">
                         <VectorTemplateSvg templateId={tpl.id} className="w-full h-full" />
                       </div>
-                      <div className="px-2.5 py-1.5 text-xs font-medium text-neutral-800 border-t border-black/[0.06] truncate">
+                      <div className="px-2.5 py-1.5 text-xs font-medium text-[#1B1814] border-t border-black/[0.08] truncate">
                         {tpl.name}
                       </div>
                     </button>
@@ -2788,15 +2790,15 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     <button
                       key={cat.id}
                       onClick={() => setActiveCategory(cat.id)}
-                      className="flex flex-col items-center p-3 rounded-xl border border-black/[0.08] hover:border-black/30 bg-white text-center"
+                      className="flex flex-col items-center p-3 border-[1.5px] border-[#363644] hover:border-white bg-white text-center cursor-pointer"
                     >
                       <div className="w-full h-20 flex items-center justify-center gap-2 mb-2 px-1">
                         {previewProps.map((p) => (
                           <VectorPropSvg key={p.id} propId={p.id} className="w-11 h-12 shrink-0" />
                         ))}
                       </div>
-                      <span className="text-xs font-bold text-neutral-900">{cat.label}</span>
-                      <span className="text-[11px] text-neutral-500 mt-0.5 tabular-nums">{count} mục</span>
+                      <span className="text-xs font-bold text-[#1B1814]">{cat.label}</span>
+                      <span className="text-[11px] text-[#1B1814]/60 mt-0.5 tabular-nums">{count} mục</span>
                     </button>
                   );
                 })}
@@ -2811,12 +2813,12 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                       <button
                         key={tpl.id}
                         onClick={() => addTemplate(tpl.id)}
-                        className="rounded-xl border border-black/10 overflow-hidden bg-white text-left"
+                        className="border-[1.5px] border-[#363644] hover:border-white overflow-hidden bg-white text-left cursor-pointer"
                       >
                         <div className="aspect-video w-full">
                           <VectorTemplateSvg templateId={tpl.id} className="w-full h-full" />
                         </div>
-                        <div className="px-2 py-1 text-[11px] font-medium truncate">{tpl.name}</div>
+                        <div className="px-2 py-1 text-[11px] font-medium text-[#1B1814] truncate">{tpl.name}</div>
                       </button>
                     ))}
                   </div>
@@ -2826,12 +2828,12 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     <button
                       key={prop.id}
                       onClick={() => addProp(prop.id)}
-                      className="flex flex-col items-center p-2.5 rounded-xl border border-black/[0.07] hover:bg-neutral-50"
+                      className="flex flex-col items-center p-2.5 border-[1.5px] border-[#363644] hover:border-white bg-white cursor-pointer"
                     >
                       <div className="w-14 h-14 flex items-center justify-center mb-1">
                         <VectorPropSvg propId={prop.id} className="max-w-full max-h-full" />
                       </div>
-                      <span className="text-[11px] text-neutral-700 text-center leading-tight line-clamp-2">
+                      <span className="text-[11px] text-[#1B1814] text-center leading-tight line-clamp-2">
                         {prop.name}
                       </span>
                     </button>
@@ -2843,23 +2845,23 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
             {libraryTab === 'custom' && (
               <div className="space-y-3.5">
                 {/* Auto-scanned folder path helper */}
-                <div className="rounded-xl bg-neutral-50 border border-black/[0.08] px-3 py-2.5 flex items-start justify-between gap-3">
+                <div className="bg-[#141418] border border-[#363644] px-3 py-2.5 flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-neutral-900">
-                      <Folder className="w-3.5 h-3.5 text-neutral-600 shrink-0" />
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
+                      <Folder className="w-3.5 h-3.5 text-white/70 shrink-0" />
                       <span>Thư mục tự động quét ảnh</span>
                     </div>
-                    <p className="text-[11px] text-neutral-500 mt-0.5 leading-relaxed">
-                      Thả tệp ảnh vào <span className="font-mono text-neutral-800">{ASSET_FOLDER_HINT}</span> (hoặc{' '}
-                      <span className="font-mono text-neutral-800">backgrounds/</span>,{' '}
-                      <span className="font-mono text-neutral-800">props/</span>). Ứng dụng sẽ tự động quét khi đóng gói.
+                    <p className="text-[11px] text-white/55 mt-0.5 leading-relaxed">
+                      Thả tệp ảnh vào <span className="font-mono text-white">{ASSET_FOLDER_HINT}</span> (hoặc{' '}
+                      <span className="font-mono text-white">backgrounds/</span>,{' '}
+                      <span className="font-mono text-white">props/</span>). Ứng dụng sẽ tự động quét khi đóng gói.
                     </p>
                   </div>
                   <button
                     onClick={copyAssetFolderPath}
-                    className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-black/15 text-[11px] font-semibold text-neutral-800 hover:bg-neutral-100"
+                    className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#1c1c24] border border-[#363644] text-[11px] font-semibold text-white hover:bg-[#252530] cursor-pointer"
                   >
-                    {copiedFolderPath ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                    {copiedFolderPath ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
                     {copiedFolderPath ? 'Đã chép' : 'Chép đường dẫn'}
                   </button>
                 </div>
@@ -2877,13 +2879,13 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     const files = Array.from(e.dataTransfer.files || []);
                     await importFilesIntoLibrary(files, uploadCategory);
                   }}
-                  className={`w-full p-4 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center gap-2.5 text-center transition-colors ${
+                  className={`w-full p-4 border-2 border-dashed flex flex-col items-center justify-center gap-2.5 text-center transition-colors ${
                     isDraggingAssets
-                      ? 'border-[#B23A22] bg-[#F2EFE9] text-[#B23A22]'
-                      : 'border-[#1B1814]/45 bg-[#F7F5F0] text-[#1B1814]'
+                      ? 'border-white bg-[#252530] text-white'
+                      : 'border-[#444455] bg-[#121214] text-white'
                   }`}
                 >
-                  <div className="flex items-center gap-1 p-0.5 bg-white border border-[#1B1814]">
+                  <div className="flex items-center gap-1 p-0.5 bg-[#181820] border border-[#363644]">
                     {(
                       [
                         { id: 'character', label: 'Nhân vật' },
@@ -2896,15 +2898,15 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                         onClick={() => setUploadCategory(cat.id)}
                         className={`px-2.5 py-1 font-mono text-[10px] font-bold uppercase transition-colors cursor-pointer ${
                           uploadCategory === cat.id
-                            ? 'bg-[#1B1814] text-white'
-                            : 'text-[#1B1814]/70 hover:bg-[#F2EFE9]'
+                            ? 'bg-white text-[#121214]'
+                            : 'text-white/65 hover:text-white hover:bg-[#252530]'
                         }`}
                       >
                         {cat.label}
                       </button>
                     ))}
                   </div>
-                  <div className="text-xs text-[#1B1814]/65">
+                  <div className="text-xs text-white/60">
                     Kéo thả tệp ảnh (.svg, .png, .webp) vào đây hoặc chọn trực tiếp (lưu ngay trên trình duyệt này)
                   </div>
                   <div className="flex items-center gap-2 flex-wrap justify-center">
@@ -2927,10 +2929,10 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
 
                 {uploadNotice && (
                   <div
-                    className={`px-3 py-2 rounded-xl text-xs font-medium ${
+                    className={`px-3 py-2 text-xs font-medium border ${
                       uploadNotice.tone === 'ok'
-                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                        : 'bg-red-50 text-red-700 border border-red-200'
+                        ? 'bg-emerald-950/70 text-emerald-200 border-emerald-500/40'
+                        : 'bg-red-950/70 text-red-200 border-red-500/40'
                     }`}
                   >
                     {uploadNotice.text}
@@ -2951,10 +2953,10 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                         <button
                           key={f.id}
                           onClick={() => setCustomFilter(f.id)}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap ${
+                          className={`px-2.5 py-1 border text-[11px] font-mono font-bold uppercase whitespace-nowrap cursor-pointer ${
                             customFilter === f.id
-                              ? 'bg-neutral-900 text-white'
-                              : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
+                              ? 'bg-white text-[#121214] border-white'
+                              : 'bg-[#1c1c24] text-white/70 border-[#363644] hover:border-white/70'
                           }`}
                         >
                           {f.label}
@@ -3036,53 +3038,53 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
 
       {/* ELEMENTS / LAYERS DRAWER */}
       {drawer === 'elements' && (
-        <div className="pointer-events-auto bg-white border-t-[1.5px] border-[#1B1814] shadow-[0_-6px_0_rgba(27,24,20,0.08)] px-4 pt-2 pb-4 max-h-[48vh] flex flex-col">
-          <div className="w-10 h-1 bg-[#1B1814]/25 mx-auto mb-2.5" />
+        <div className="pointer-events-auto bg-[#181820] border-t-2 border-[#363644] shadow-[0_-6px_0_rgba(0,0,0,0.45)] px-4 pt-2 pb-4 max-h-[48vh] flex flex-col text-white">
+          <div className="w-10 h-1 bg-white/25 mx-auto mb-2.5" />
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-neutral-800">
+            <span className="font-mono text-xs font-bold uppercase tracking-[0.06em] text-white">
               Thành phần & Lớp ({shot.elements.length})
             </span>
-            <button onClick={() => setDrawer('none')} className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-neutral-100">
-              <X className="w-4 h-4 text-neutral-500" />
+            <button onClick={() => setDrawer('none')} className="w-8 h-8 flex items-center justify-center border border-[#363644] bg-[#1c1c24] hover:bg-white hover:text-[#121214] text-white/80 cursor-pointer">
+              <X className="w-4 h-4" />
             </button>
           </div>
           {shot.elements.length === 0 ? (
-            <div className="py-8 text-center text-xs text-neutral-500">
+            <div className="py-8 text-center text-xs text-white/45">
               Khung hình chưa có thành phần nào.
             </div>
           ) : (
-            <div className="flex-1 overflow-y-auto studio-scroll divide-y divide-black/[0.05]">
+            <div className="flex-1 overflow-y-auto studio-scroll divide-y divide-[#2e2e38]">
               {[...shot.elements].reverse().map((el) => (
                 <div
                   key={el.id}
                   onClick={() => setSelectedId(el.id)}
-                  className={`flex items-center gap-3 py-2 px-2 rounded-xl cursor-pointer ${
-                    el.id === selectedId ? 'bg-[#F2EFE9] border border-[#B23A22]' : 'border border-transparent hover:bg-[#F7F5F0]'
+                  className={`flex items-center gap-3 py-2 px-2 cursor-pointer border ${
+                    el.id === selectedId ? 'bg-[#252530] border-white' : 'border-transparent hover:bg-[#1f1f26]'
                   }`}
                 >
-                  <div className="w-10 h-10 rounded-lg border border-black/10 bg-white flex items-center justify-center p-0.5 shrink-0 overflow-hidden">
+                  <div className="w-10 h-10 border border-white/80 bg-white flex items-center justify-center p-0.5 shrink-0 overflow-hidden">
                     <ElementVisual element={el} strokeColor={lookStroke} />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-xs font-semibold text-neutral-800 truncate">{el.name}</div>
-                    <div className="text-[11px] text-neutral-500 font-mono tabular-nums">
+                    <div className="text-xs font-semibold text-white truncate">{el.name}</div>
+                    <div className="text-[11px] text-white/50 font-mono tabular-nums">
                       {Math.round(el.width)} × {Math.round(el.height)}
                     </div>
                   </div>
                   <div className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
-                    <button onClick={() => moveLayer(el.id, 'up')} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-black/5">
+                    <button onClick={() => moveLayer(el.id, 'up')} className="w-8 h-8 flex items-center justify-center text-white/75 hover:bg-white/10 hover:text-white cursor-pointer">
                       <ArrowUp className="w-3.5 h-3.5" />
                     </button>
-                    <button onClick={() => moveLayer(el.id, 'down')} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-black/5">
+                    <button onClick={() => moveLayer(el.id, 'down')} className="w-8 h-8 flex items-center justify-center text-white/75 hover:bg-white/10 hover:text-white cursor-pointer">
                       <ArrowDown className="w-3.5 h-3.5" />
                     </button>
-                    <button onClick={() => updateElement(el.id, (x) => ({ ...x, hidden: !x.hidden }))} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-black/5">
+                    <button onClick={() => updateElement(el.id, (x) => ({ ...x, hidden: !x.hidden }))} className="w-8 h-8 flex items-center justify-center text-white/75 hover:bg-white/10 hover:text-white cursor-pointer">
                       {el.hidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                     </button>
-                    <button onClick={() => updateElement(el.id, (x) => ({ ...x, locked: !x.locked }))} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-black/5">
-                      {el.locked ? <Lock className="w-3.5 h-3.5 text-amber-600" /> : <Unlock className="w-3.5 h-3.5" />}
+                    <button onClick={() => updateElement(el.id, (x) => ({ ...x, locked: !x.locked }))} className="w-8 h-8 flex items-center justify-center text-white/75 hover:bg-white/10 hover:text-white cursor-pointer">
+                      {el.locked ? <Lock className="w-3.5 h-3.5 text-amber-400" /> : <Unlock className="w-3.5 h-3.5" />}
                     </button>
-                    <button onClick={() => deleteElement(el.id)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-red-50 hover:text-red-600">
+                    <button onClick={() => deleteElement(el.id)} className="w-8 h-8 flex items-center justify-center text-white/75 hover:bg-red-500/20 hover:text-red-400 cursor-pointer">
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -3095,14 +3097,14 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
 
       {/* MORE ACTIONS DRAWER */}
       {drawer === 'more' && (
-        <div className="pointer-events-auto bg-white border-t-[1.5px] border-[#1B1814] shadow-[0_-6px_0_rgba(27,24,20,0.08)] px-4 pt-2 pb-4">
-          <div className="w-10 h-1 bg-[#1B1814]/25 mx-auto mb-2.5" />
+        <div className="pointer-events-auto bg-[#181820] border-t-2 border-[#363644] shadow-[0_-6px_0_rgba(0,0,0,0.45)] px-4 pt-2 pb-4 text-white">
+          <div className="w-10 h-1 bg-white/25 mx-auto mb-2.5" />
           <div className="max-w-2xl mx-auto">
             <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 mb-3">
               <button
                 onClick={handleExportStoryboardPro}
                 disabled={exportingSvg}
-                className="flex flex-col items-center gap-1.5 p-3 border-[1.5px] border-[#1B1814] bg-[#B23A22] text-white shadow-[2px_2px_0_#1B1814] font-mono text-[11px] font-bold uppercase disabled:opacity-50 cursor-pointer"
+                className="flex flex-col items-center gap-1.5 p-3 border-2 border-white bg-white text-[#121214] shadow-[3px_3px_0_#000000] font-mono text-[11px] font-bold uppercase disabled:opacity-50 cursor-pointer"
               >
                 <Package className="w-5 h-5" />
                 Gói Storyboard Pro
@@ -3110,7 +3112,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
               <button
                 onClick={handleExportProjectSvg}
                 disabled={exportingSvg}
-                className="flex flex-col items-center gap-1.5 p-3 border-[1.5px] border-[#1B1814] bg-[#1B1814] text-white shadow-[2px_2px_0_#B23A22] font-mono text-[11px] font-bold uppercase disabled:opacity-50 cursor-pointer"
+                className="flex flex-col items-center gap-1.5 p-3 border-[1.5px] border-[#363644] bg-[#1c1c24] text-white hover:border-white shadow-[2px_2px_0_#000000] font-mono text-[11px] font-bold uppercase disabled:opacity-50 cursor-pointer"
               >
                 <FileCode2 className="w-5 h-5" />
                 Xuất hình vẽ (.svg)
@@ -3120,7 +3122,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                   setShowGrid((v) => !v);
                   setDrawer('none');
                 }}
-                className="flex flex-col items-center gap-1.5 p-3 border border-[#1B1814] bg-white hover:bg-[#F2EFE9] font-mono text-[11px] font-bold uppercase cursor-pointer"
+                className="flex flex-col items-center gap-1.5 p-3 border-[1.5px] border-[#363644] bg-[#1c1c24] text-white/85 hover:bg-[#252530] hover:border-white font-mono text-[11px] font-bold uppercase cursor-pointer"
               >
                 <Grid3x3 className="w-5 h-5" />
                 {showGrid ? 'Ẩn lưới 1/3' : 'Hiện lưới 1/3'}
@@ -3130,10 +3132,10 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                   setShowSafeGuides((v) => !v);
                   setDrawer('none');
                 }}
-                className={`flex flex-col items-center gap-1.5 p-3 border font-mono text-[11px] font-bold uppercase cursor-pointer ${
+                className={`flex flex-col items-center gap-1.5 p-3 border-[1.5px] font-mono text-[11px] font-bold uppercase cursor-pointer ${
                   showSafeGuides
-                    ? 'border-[#1B1814] bg-[#B23A22] text-white'
-                    : 'border-[#1B1814] bg-white text-[#1B1814] hover:bg-[#F2EFE9]'
+                    ? 'border-white bg-white text-[#121214]'
+                    : 'border-[#363644] bg-[#1c1c24] text-white/85 hover:bg-[#252530] hover:border-white'
                 }`}
               >
                 <Maximize2 className="w-5 h-5" />
@@ -3145,7 +3147,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                   setDrawer('none');
                 }}
                 disabled={!previousShot}
-                className="flex flex-col items-center gap-1.5 p-3 rounded-xl border border-black/10 text-xs font-medium disabled:opacity-35"
+                className="flex flex-col items-center gap-1.5 p-3 border-[1.5px] border-[#363644] bg-[#1c1c24] text-white/85 hover:bg-[#252530] text-xs font-medium disabled:opacity-35 cursor-pointer"
               >
                 <Layers className="w-5 h-5" />
                 Bóng mờ cảnh trước
@@ -3155,7 +3157,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                   setZoomMultiplier(1);
                   setDrawer('none');
                 }}
-                className="flex flex-col items-center gap-1.5 p-3 rounded-xl border border-black/10 text-xs font-medium"
+                className="flex flex-col items-center gap-1.5 p-3 border-[1.5px] border-[#363644] bg-[#1c1c24] text-white/85 hover:bg-[#252530] text-xs font-medium cursor-pointer"
               >
                 <Maximize2 className="w-5 h-5" />
                 Vừa màn hình (100%)
@@ -3166,20 +3168,20 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                   setSelectedId(null);
                   setDrawer('none');
                 }}
-                className="flex flex-col items-center gap-1.5 p-3 rounded-xl border border-red-200 text-red-600 text-xs font-medium"
+                className="flex flex-col items-center gap-1.5 p-3 border-[1.5px] border-red-500/40 bg-red-950/30 text-red-400 hover:bg-red-950/60 text-xs font-medium cursor-pointer"
               >
                 <Trash2 className="w-5 h-5" />
                 Xóa sạch khung
               </button>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-xs text-neutral-500">Nền:</span>
+              <span className="text-xs text-white/55">Nền:</span>
               {['#FFFFFF', '#F8F9FA', '#FEF9C3', '#E0F2FE', '#FCE7F3', '#1E293B'].map((bg) => (
                 <button
                   key={bg}
                   onClick={() => onUpdateShot((prev) => ({ ...prev, background: bg }), true)}
-                  className={`w-7 h-7 rounded-full border ${
-                    shot.background === bg ? 'ring-2 ring-offset-1 ring-neutral-900 border-white' : 'border-black/15'
+                  className={`w-7 h-7 rounded-full border cursor-pointer ${
+                    shot.background === bg ? 'ring-2 ring-offset-2 ring-offset-[#181820] ring-white border-white' : 'border-white/25'
                   }`}
                   style={{ backgroundColor: bg }}
                 />
@@ -3194,10 +3196,10 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
 
       {/* CONTEXTUAL BOTTOM TOOLBAR (fixed height so canvas never jumps) */}
       {selectedElement?.type === 'character' && drawer === 'none' ? (
-        <div className="relative bg-white border-t-[1.5px] border-[#1B1814] px-1 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 z-40">
+        <div className="relative bg-[#141418] border-t-2 border-[#282832] px-1 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 z-40">
           <div className="max-w-2xl mx-auto grid grid-cols-7 gap-0.5">
             <ToolbarBtn
-              icon={<Sparkles className="w-5 h-5 text-[#B23A22]" />}
+              icon={<Sparkles className="w-5 h-5" />}
               label="Tùy biến"
               active={charSubTab === 'customize'}
               onClick={() => setCharSubTab('customize')}
@@ -3249,11 +3251,11 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
             Boolean(selectedElement.cropInsets) ||
             (selectedElement.cropMode && selectedElement.cropMode !== 'full');
           return (
-            <div className="relative bg-white border-t-[1.5px] border-[#1B1814] px-2 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 z-40">
+            <div className="relative bg-[#141418] border-t-2 border-[#282832] px-2 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 z-40">
               <div className={`max-w-2xl mx-auto grid ${matchedInk ? 'grid-cols-5' : 'grid-cols-4'} gap-1`}>
                 {matchedInk && (
                   <ToolbarBtn
-                    icon={<RotateCw className="w-5 h-5 text-[#B23A22]" />}
+                    icon={<RotateCw className="w-5 h-5" />}
                     label="Xoay góc"
                     onClick={() => switchInkToRig(selectedElement, matchedInk.rigId)}
                   />
@@ -3309,7 +3311,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
           );
         })()
       ) : (
-        <div className="relative bg-white border-t-[1.5px] border-[#1B1814] px-2 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 z-40">
+        <div className="relative bg-[#141418] border-t-2 border-[#282832] px-2 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 z-40">
           <div className="max-w-2xl mx-auto grid grid-cols-4 gap-1">
             <ToolbarBtn
               icon={<Search className="w-5 h-5" />}
@@ -3365,10 +3367,10 @@ const ToolbarBtn: React.FC<{
 }> = ({ icon, label, active, onClick }) => (
   <button
     onClick={onClick}
-    className={`flex flex-col items-center justify-center gap-0.5 min-h-[48px] py-1 px-1 border transition-colors active:scale-95 cursor-pointer ${
+    className={`flex flex-col items-center justify-center gap-0.5 min-h-[48px] py-1 px-1 border-[1.5px] transition-colors active:scale-95 cursor-pointer ${
       active
-        ? 'text-[#B23A22] bg-[#F2EFE9] border-[#1B1814] shadow-[2px_2px_0_#B23A22] font-bold'
-        : 'text-[#1B1814] border-transparent hover:bg-[#F2EFE9]'
+        ? 'text-[#121214] bg-white border-white shadow-[2px_2px_0_#000000] font-bold'
+        : 'text-white/75 border-transparent hover:bg-[#252530] hover:text-white'
     }`}
   >
     {icon}
@@ -3388,8 +3390,8 @@ const QuickToolBtn: React.FC<{
     onClick={onClick}
     className={`flex flex-col items-center justify-center gap-1 transition-colors active:scale-95 cursor-pointer ${
       large
-        ? 'p-4 border-[1.5px] border-[#1B1814] hover:bg-[#F2EFE9] bg-white shadow-[2px_2px_0_rgba(27,24,20,0.15)]'
-        : 'min-h-[48px] py-1.5 px-1 border border-transparent hover:border-[#1B1814]/30 hover:bg-[#F2EFE9] text-[#1B1814]'
+        ? 'p-4 border-[1.5px] border-[#363644] hover:border-white hover:bg-[#252530] bg-[#1c1c24] text-white shadow-[2px_2px_0_#000000]'
+        : 'min-h-[48px] py-1.5 px-1 border border-transparent hover:border-[#363644] hover:bg-[#252530] text-white/80 hover:text-white'
     }`}
   >
     {icon}

@@ -13,6 +13,7 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
+        scope: './',
         includeAssets: [
           'favicon.png',
           'apple-touch-icon.png',
@@ -21,13 +22,13 @@ export default defineConfig(() => {
           'pwa-maskable-512x512.png',
         ],
         manifest: {
-          id: '/',
+          id: './',
           name: 'Phân Cảnh VN — Trình biên tập bảng phân cảnh',
           short_name: 'Phân Cảnh VN',
           description:
             'Trình biên tập bảng phân cảnh và kịch bản bằng hình vẽ nét mực vẽ tay, hỗ trợ làm việc cục bộ khi không có mạng.',
-          theme_color: '#F7F5F0',
-          background_color: '#F7F5F0',
+          theme_color: '#141418',
+          background_color: '#121214',
           display: 'standalone',
           orientation: 'any',
           scope: './',

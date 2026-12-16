@@ -59,15 +59,15 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
 
   return (
     <div className="relative flex flex-col flex-1 min-h-0 ledger-grid">
-      {/* Segmented Toggle: Đọc | Ô lưới */}
-      <div className="flex items-center justify-center py-4 px-4 shrink-0">
-        <div className="inline-flex items-center bg-white border-[1.5px] border-[#1B1814] shadow-[2px_2px_0_#1B1814]">
+      {/* Segmented Toggle: Đọc | Ô lưới (Variation 4 dark architectural strip) */}
+      <div className="flex items-center justify-center pt-5 pb-4 px-4 shrink-0">
+        <div className="inline-flex items-center bg-[#181820] border-2 border-[#363644] shadow-[3px_3px_0_#000000]">
           <button
             onClick={() => onChangeLayout('read')}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.08em] transition-colors whitespace-nowrap cursor-pointer ${
+            className={`inline-flex items-center gap-2 px-5 sm:px-6 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.1em] transition-colors whitespace-nowrap cursor-pointer ${
               layout === 'read'
-                ? 'bg-[#1B1814] text-white'
-                : 'text-[#1B1814] hover:bg-[#F2EFE9]'
+                ? 'bg-white text-[#0c0c0e]'
+                : 'text-white/70 hover:text-white hover:bg-[#22222c]'
             }`}
           >
             <ScrollText className="w-3.5 h-3.5" />
@@ -75,10 +75,10 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
           </button>
           <button
             onClick={() => onChangeLayout('tiles')}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 border-l-[1.5px] border-[#1B1814] font-mono text-[11px] font-bold uppercase tracking-[0.08em] transition-colors whitespace-nowrap cursor-pointer ${
+            className={`inline-flex items-center gap-2 px-5 sm:px-6 py-2 border-l-2 border-[#363644] font-mono text-[11px] font-bold uppercase tracking-[0.1em] transition-colors whitespace-nowrap cursor-pointer ${
               layout === 'tiles'
-                ? 'bg-[#1B1814] text-white'
-                : 'text-[#1B1814] hover:bg-[#F2EFE9]'
+                ? 'bg-white text-[#0c0c0e]'
+                : 'text-white/70 hover:text-white hover:bg-[#22222c]'
             }`}
           >
             <LayoutGrid className="w-3.5 h-3.5" />
@@ -88,10 +88,10 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
       </div>
 
       {/* Scrollable Content */}
-      <div className="flex-1 overflow-y-auto studio-scroll px-3.5 sm:px-10 pb-28">
+      <div className="flex-1 overflow-y-auto studio-scroll px-4 sm:px-12 pt-2 pb-32">
         {layout === 'tiles' ? (
-          <div className="max-w-[1080px] mx-auto">
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5 sm:gap-5">
+          <div className="max-w-[1120px] mx-auto">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-7">
               {project.shots.map((shot, idx) => {
                 const active = shot.id === activeShotId;
                 return (
@@ -111,10 +111,10 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
                     className="group flex flex-col cursor-pointer"
                   >
                     <div
-                      className={`relative overflow-hidden bg-white border-[1.5px] transition-all ${
+                      className={`relative overflow-hidden bg-white border-2 transition-all ${
                         active
-                          ? 'border-[#B23A22] shadow-[4px_4px_0_#B23A22]'
-                          : 'border-[#1B1814] shadow-[3px_3px_0_rgba(27,24,20,0.15)] group-hover:shadow-[3px_3px_0_#1B1814]'
+                          ? 'border-white shadow-[5px_5px_0_#000000,0_0_0_1px_rgba(255,255,255,0.28)]'
+                          : 'border-[#363644] shadow-[4px_4px_0_#000000] group-hover:border-white/75'
                       }`}
                     >
                       <ShotArtboardPreview
@@ -124,17 +124,17 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
                         strokeColor={lookStroke}
                       />
                     </div>
-                    <div className="flex items-center justify-between mt-2.5 gap-2">
+                    <div className="flex items-center justify-between mt-3 gap-2">
                       <span
-                        className={`inline-flex items-center justify-center min-w-[34px] h-6 px-2 font-mono tabular-nums text-[11px] font-bold border border-[#1B1814] ${
+                        className={`inline-flex items-center justify-center min-w-[42px] h-[26px] px-2 font-mono tabular-nums text-[12px] font-bold shadow-[2px_2px_0_#000000] ${
                           active
-                            ? 'bg-[#B23A22] text-white'
-                            : 'bg-[#F2EFE9] text-[#1B1814]'
+                            ? 'bg-white text-[#121214]'
+                            : 'bg-[#1c1c24] text-white/85 border border-[#363644]'
                         }`}
                       >
                         #{pad2(idx + 1)}
                       </span>
-                      <span className="font-mono text-[11px] text-[#1B1814]/65 tabular-nums truncate">
+                      <span className="font-mono text-[12px] text-white/70 tabular-nums truncate">
                         {shot.properties.duration.toFixed(1)} giây
                         {shot.properties.shotSize ? ` · ${shot.properties.shotSize.split('(')[0].trim()}` : ''}
                       </span>
@@ -143,20 +143,20 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
                 );
               })}
 
-              {/* Dashed "+ Cảnh quay mới" card */}
+              {/* Dashed "+ Cảnh quay mới" cell */}
               <button
                 onClick={() => onAddShot()}
                 className="flex flex-col group text-left cursor-pointer"
               >
                 <div
-                  className="w-full border-[1.5px] border-dashed border-[#1B1814] bg-white/70 hover:bg-white shadow-[3px_3px_0_rgba(27,24,20,0.1)] hover:shadow-[3px_3px_0_#1B1814] flex items-center justify-center transition-all"
+                  className="w-full border-2 border-dashed border-[#444455] bg-[#1c1c24]/40 group-hover:border-white group-hover:bg-white/[0.06] shadow-[3px_3px_0_rgba(0,0,0,0.4)] flex items-center justify-center transition-all"
                   style={{ aspectRatio: `${project.canvasWidth} / ${project.canvasHeight}` }}
                 >
-                  <div className="w-10 h-10 border border-[#1B1814] group-hover:bg-[#1B1814] group-hover:text-white flex items-center justify-center text-[#1B1814] transition-colors">
+                  <div className="w-11 h-11 border-[1.5px] border-[#444455] group-hover:bg-white group-hover:text-black group-hover:border-white flex items-center justify-center text-white/70 transition-colors">
                     <Plus className="w-5 h-5" />
                   </div>
                 </div>
-                <span className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#1B1814]/70 group-hover:text-[#B23A22] mt-2.5">
+                <span className="font-mono text-[12px] font-bold uppercase tracking-[0.08em] text-white/70 group-hover:text-white mt-3">
                   + Cảnh quay mới
                 </span>
               </button>
@@ -170,31 +170,36 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
               return (
                 <div key={scene.id} className="space-y-5">
                   {/* Collapsible Scene Header */}
-                  <div className="flex items-center gap-3 border-b-2 border-[#1B1814] pb-3">
-                    <button
-                      onClick={() => onToggleSceneCollapse(scene.id)}
-                      className="w-7 h-7 border border-[#1B1814] bg-white hover:bg-[#F2EFE9] inline-flex items-center justify-center text-[#1B1814] shrink-0 cursor-pointer"
-                    >
-                      {scene.collapsed ? (
-                        <ChevronRight className="w-4 h-4" />
-                      ) : (
-                        <ChevronDown className="w-4 h-4" />
-                      )}
-                    </button>
-                    <span className="font-mono text-xs font-bold bg-[#B23A22] text-white px-2.5 py-1 shadow-[2px_2px_0_#1B1814] whitespace-nowrap shrink-0 tabular-nums">
-                      PHÂN CẢNH {pad2(sIdx + 1)}
-                    </span>
-                    <input
-                      type="text"
-                      value={scene.title}
-                      onChange={(e) => onUpdateSceneTitle(scene.id, e.target.value)}
-                      placeholder="PHÂN CẢNH CHƯA ĐẶT TÊN"
-                      className="flex-1 min-w-0 font-serif text-lg sm:text-xl font-semibold text-[#1B1814] bg-transparent outline-none uppercase tracking-[-0.01em]"
-                    />
+                  <div className="space-y-1.5 border-b-2 border-[#363644] pb-3">
+                    <div className="flex items-center gap-3">
+                      <button
+                        onClick={() => onToggleSceneCollapse(scene.id)}
+                        className="w-7 h-7 border-[1.5px] border-[#363644] bg-[#1c1c24] hover:bg-[#252530] hover:text-white inline-flex items-center justify-center text-white/75 shrink-0 cursor-pointer"
+                      >
+                        {scene.collapsed ? (
+                          <ChevronRight className="w-4 h-4" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4" />
+                        )}
+                      </button>
+                      <span className="font-mono text-xs font-bold bg-white text-[#121214] px-2.5 py-1 shadow-[2px_2px_0_#000000] whitespace-nowrap shrink-0 tabular-nums">
+                        PHÂN CẢNH {pad2(sIdx + 1)}
+                      </span>
+                      <input
+                        type="text"
+                        value={scene.title}
+                        onChange={(e) => onUpdateSceneTitle(scene.id, e.target.value)}
+                        placeholder="PHÂN CẢNH CHƯA ĐẶT TÊN"
+                        className="flex-1 min-w-0 font-serif text-lg sm:text-xl font-semibold text-white bg-transparent outline-none uppercase tracking-[-0.01em] placeholder:text-white/35"
+                      />
+                    </div>
+                    {scene.synopsis && !scene.collapsed && (
+                      <p className="text-xs italic text-white/60 pl-10">{scene.synopsis}</p>
+                    )}
                   </div>
 
                   {!scene.collapsed && (
-                    <div className="space-y-5">
+                    <div className="space-y-6">
                       {sceneShots.map((shot) => {
                         const globalIdx = project.shots.findIndex((x) => x.id === shot.id);
                         const primaryLine = shot.scriptLines[0];
@@ -202,12 +207,12 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
                         return (
                           <div
                             key={shot.id}
-                            className="bg-white border-[1.5px] border-[#1B1814] shadow-[3px_3px_0_rgba(27,24,20,0.15)] overflow-hidden"
+                            className="bg-[#1a1a1f] border-2 border-[#363644] shadow-[5px_5px_0_#000000] overflow-hidden"
                           >
-                            {/* Artboard Preview */}
+                            {/* Artboard Preview (kept white for crisp ink drawing visibility) */}
                             <div
                               onClick={() => onEditShot(shot.id)}
-                              className="relative cursor-pointer group border-b-[1.5px] border-[#1B1814]"
+                              className="relative cursor-pointer group border-b-2 border-[#363644] bg-white"
                             >
                               <ShotArtboardPreview
                                 shot={shot}
@@ -215,19 +220,19 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
                                 canvasHeight={project.canvasHeight}
                                 strokeColor={lookStroke}
                               />
-                              <div className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 bg-white border-[1.5px] border-[#1B1814] shadow-[2px_2px_0_#1B1814] font-mono tabular-nums text-xs font-bold text-[#1B1814]">
-                                <GripVertical className="w-3 h-3 text-[#1B1814]/50" />
+                              <div className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 bg-[#141418] border-[1.5px] border-white shadow-[2px_2px_0_#000000] font-mono tabular-nums text-xs font-bold text-white">
+                                <GripVertical className="w-3 h-3 text-white/60" />
                                 #{pad2(globalIdx + 1)}
                               </div>
-                              <div className="absolute inset-0 bg-[#1B1814]/0 group-hover:bg-[#1B1814]/5 transition-colors flex items-center justify-center">
-                                <span className="opacity-0 group-hover:opacity-100 transition-opacity px-4 py-2 bg-[#1B1814] text-white border-[1.5px] border-[#1B1814] shadow-[3px_3px_0_#B23A22] font-mono text-xs font-bold uppercase tracking-[0.06em]">
+                              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/15 transition-colors flex items-center justify-center">
+                                <span className="opacity-0 group-hover:opacity-100 transition-opacity px-4 py-2 bg-white text-[#0c0c0e] border-2 border-black shadow-[4px_4px_0_#000000] font-mono text-xs font-bold uppercase tracking-[0.06em]">
                                   Mở bàn dựng khung hình
                                 </span>
                               </div>
                             </div>
 
                             {/* Inline Script Text */}
-                            <div className="px-5 py-4 border-b border-dashed border-[#1B1814]/20">
+                            <div className="px-5 py-4 border-b border-dashed border-[#363644]">
                               <textarea
                                 rows={2}
                                 value={primaryLine?.text || ''}
@@ -249,18 +254,18 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
                                   })
                                 }
                                 placeholder="Viết mô tả kịch bản cho cảnh quay này..."
-                                className="w-full font-serif text-[1.1rem] text-[#1B1814] placeholder:text-[#1B1814]/35 bg-transparent resize-none outline-none leading-relaxed"
+                                className="w-full font-serif text-[1.08rem] text-white placeholder:text-white/35 bg-transparent resize-none outline-none leading-relaxed"
                               />
                             </div>
 
                             {/* Metadata Summary & + Property */}
-                            <div className="px-5 py-3 bg-[#F2EFE9] flex items-center justify-between gap-2 flex-wrap">
-                              <div className="flex items-center gap-2 font-mono text-[11px] text-[#1B1814]/70 flex-wrap tabular-nums">
+                            <div className="px-5 py-3 bg-[#141418] flex items-center justify-between gap-2 flex-wrap">
+                              <div className="flex items-center gap-2 font-mono text-[11px] text-white/65 flex-wrap tabular-nums">
                                 <button
                                   onClick={() =>
                                     setOpenPropShotId((cur) => (cur === shot.id ? null : shot.id))
                                   }
-                                  className="inline-flex items-center gap-1 text-[#1B1814] hover:text-[#B23A22] font-bold uppercase tracking-[0.06em] cursor-pointer"
+                                  className="inline-flex items-center gap-1 text-white hover:text-white/80 font-bold uppercase tracking-[0.06em] cursor-pointer"
                                 >
                                   <Plus className="w-3.5 h-3.5" />
                                   Thuộc tính
@@ -288,7 +293,7 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
                               </div>
                               <button
                                 onClick={() => onEditShot(shot.id)}
-                                className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#B23A22] hover:underline whitespace-nowrap cursor-pointer"
+                                className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-white hover:underline whitespace-nowrap cursor-pointer"
                               >
                                 Vẽ khung hình →
                               </button>
@@ -296,9 +301,9 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
 
                             {/* Expandable Properties Editor */}
                             {propsOpen && (
-                              <div className="px-5 py-4 bg-[#F7F5F0] border-t-[1.5px] border-[#1B1814] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                              <div className="px-5 py-4 bg-[#181820] border-t-2 border-[#363644] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                                 <label className="space-y-1">
-                                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#1B1814]/70">Cỡ cảnh</span>
+                                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-white/60">Cỡ cảnh</span>
                                   <select
                                     value={shot.properties.shotSize || ''}
                                     onChange={(e) =>
@@ -307,7 +312,7 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
                                         properties: { ...prev.properties, shotSize: e.target.value },
                                       }))
                                     }
-                                    className="w-full px-2.5 py-2 border border-[#1B1814] bg-white outline-none text-[#1B1814]"
+                                    className="w-full px-2.5 py-2 border border-[#363644] bg-[#121214] outline-none text-white focus:border-white"
                                   >
                                     <option value="">Chọn cỡ cảnh</option>
                                     {SHOT_SIZES.map((s) => (
@@ -318,7 +323,7 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
                                   </select>
                                 </label>
                                 <label className="space-y-1">
-                                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#1B1814]/70">Góc máy</span>
+                                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-white/60">Góc máy</span>
                                   <select
                                     value={shot.properties.cameraAngle || ''}
                                     onChange={(e) =>
@@ -327,7 +332,7 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
                                         properties: { ...prev.properties, cameraAngle: e.target.value },
                                       }))
                                     }
-                                    className="w-full px-2.5 py-2 border border-[#1B1814] bg-white outline-none text-[#1B1814]"
+                                    className="w-full px-2.5 py-2 border border-[#363644] bg-[#121214] outline-none text-white focus:border-white"
                                   >
                                     <option value="">Chọn góc máy</option>
                                     {CAMERA_ANGLES.map((a) => (
@@ -338,7 +343,7 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
                                   </select>
                                 </label>
                                 <label className="space-y-1">
-                                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#1B1814]/70">Chuyển động máy</span>
+                                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-white/60">Chuyển động máy</span>
                                   <select
                                     value={shot.properties.movement || ''}
                                     onChange={(e) =>
@@ -347,7 +352,7 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
                                         properties: { ...prev.properties, movement: e.target.value },
                                       }))
                                     }
-                                    className="w-full px-2.5 py-2 border border-[#1B1814] bg-white outline-none text-[#1B1814]"
+                                    className="w-full px-2.5 py-2 border border-[#363644] bg-[#121214] outline-none text-white focus:border-white"
                                   >
                                     <option value="">Chọn chuyển động</option>
                                     {CAMERA_MOVEMENTS.map((m) => (
@@ -358,7 +363,7 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
                                   </select>
                                 </label>
                                 <label className="space-y-1">
-                                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#1B1814]/70">Thời lượng (giây)</span>
+                                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-white/60">Thời lượng (giây)</span>
                                   <input
                                     type="number"
                                     min={0.5}
@@ -374,11 +379,11 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
                                         },
                                       }))
                                     }
-                                    className="w-full px-2.5 py-2 border border-[#1B1814] bg-white outline-none font-mono tabular-nums text-[#1B1814]"
+                                    className="w-full px-2.5 py-2 border border-[#363644] bg-[#121214] outline-none font-mono tabular-nums text-white focus:border-white"
                                   />
                                 </label>
                                 <label className="sm:col-span-2 space-y-1">
-                                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#1B1814]/70">Ghi chú đạo diễn</span>
+                                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-white/60">Ghi chú đạo diễn</span>
                                   <input
                                     type="text"
                                     value={shot.properties.notes || ''}
@@ -389,7 +394,7 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
                                       }))
                                     }
                                     placeholder="Ánh sáng, âm thanh, cảm xúc..."
-                                    className="w-full px-2.5 py-2 border border-[#1B1814] bg-white outline-none text-[#1B1814]"
+                                    className="w-full px-2.5 py-2 border border-[#363644] bg-[#121214] outline-none text-white placeholder:text-white/35 focus:border-white"
                                   />
                                 </label>
                               </div>
@@ -400,7 +405,7 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
                       <div className="flex justify-center pt-1">
                         <button
                           onClick={() => onAddShot(scene.id)}
-                          className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.1em] px-6 py-2.5 bg-white border-[1.5px] border-dashed border-[#1B1814] text-[#1B1814] shadow-[3px_3px_0_rgba(27,24,20,0.12)] hover:shadow-[3px_3px_0_#1B1814] transition-all cursor-pointer"
+                          className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.1em] px-6 py-2.5 bg-[#1c1c24] border-2 border-dashed border-[#444455] text-white/80 hover:border-white hover:text-white shadow-[3px_3px_0_#000000] transition-all cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           Thêm cảnh quay vào phân cảnh này
@@ -415,9 +420,9 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
         )}
       </div>
 
-      {/* Floating Bottom Action Dock */}
+      {/* Floating Bottom Action Dock (Variation 4 dark architectural deck) */}
       {layout === 'tiles' && (
-        <div className="fixed bottom-12 left-1/2 -translate-x-1/2 z-20 flex items-center bg-white border-[1.5px] border-[#1B1814] shadow-[4px_4px_0_#1B1814]">
+        <div className="fixed bottom-11 left-1/2 -translate-x-1/2 z-20 flex items-center bg-[#181820] border-2 border-[#363644] shadow-[6px_6px_0_#000000] max-w-[calc(100vw-24px)]">
           <DockBtn
             icon={<PenSquare className="w-4 h-4" />}
             label="Chỉnh sửa"
@@ -456,14 +461,14 @@ const DockBtn: React.FC<{
   <button
     onClick={onClick}
     disabled={disabled}
-    className={`flex flex-col items-center justify-center gap-1 px-4 sm:px-5 py-2.5 border-r last:border-r-0 border-[#1B1814]/15 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer ${
+    className={`flex flex-col items-center justify-center gap-1 px-4 sm:px-6 py-2.5 sm:py-3 border-r-[1.5px] last:border-r-0 border-[#282834] transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer ${
       danger
-        ? 'text-[#1B1814] hover:bg-[#B23A22] hover:text-white'
-        : 'text-[#1B1814] hover:bg-[#F2EFE9]'
+        ? 'text-white/75 hover:bg-red-500/20 hover:text-red-300'
+        : 'text-white/75 hover:bg-[#252530] hover:text-white'
     }`}
   >
     {icon}
-    <span className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] whitespace-nowrap">
+    <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] whitespace-nowrap">
       {label}
     </span>
   </button>

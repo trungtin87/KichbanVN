@@ -122,8 +122,8 @@ export async function exportProjectToVideo(
     throw new Error('Trình duyệt này chưa hỗ trợ ghi hình MediaRecorder.');
   }
 
-  // Keep crisp HD resolution while ensuring fast smooth encoding
-  const maxEdge = 1280;
+  // Keep crisp Full HD resolution while ensuring fast smooth encoding
+  const maxEdge = 1920;
   const srcW = Math.max(1, project.canvasWidth);
   const srcH = Math.max(1, project.canvasHeight);
   const scale = Math.min(1, maxEdge / Math.max(srcW, srcH));

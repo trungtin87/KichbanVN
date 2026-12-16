@@ -3,25 +3,25 @@
 @theme {
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-serif: "Newsreader", Georgia, serif;
+  --font-display: "Syne", "Inter", sans-serif;
   --font-mono: "Space Mono", ui-monospace, SFMono-Regular, monospace;
-  --color-paper: #f7f5f0;
-  --color-paper-soft: #f2efe9;
-  --color-surface: #ffffff;
-  --color-ink: #1b1814;
-  --color-studio: #f7f5f0;
-  --color-selection: #b23a22;
-  --color-accent: #b23a22;
+  --color-paper: #121214;
+  --color-paper-soft: #1a1a1f;
+  --color-surface: #1f1f26;
+  --color-ink: #ffffff;
+  --color-studio: #111114;
+  --color-selection: #ffffff;
+  --color-accent: #ffffff;
 }
 
 :root {
-  --bg: #f7f5f0;
-  --surface: #ffffff;
-  --surface-soft: #f2efe9;
-  --ink: #1b1814;
-  --accent: #b23a22;
-  --ink-faint: rgba(27, 24, 20, 0.12);
-  --ink-subtle: rgba(27, 24, 20, 0.62);
-  --line: rgba(27, 24, 20, 0.16);
+  --bg: #121214;
+  --surface: #1a1a1f;
+  --card-bg: #1f1f26;
+  --border: #2e2e38;
+  --ink-pure: #ffffff;
+  --ink-dim: rgba(255, 255, 255, 0.72);
+  --ink-muted: rgba(255, 255, 255, 0.38);
 }
 
 @layer base {
@@ -34,66 +34,68 @@
   body {
     font-family: var(--font-sans);
     background-color: var(--bg);
-    color: var(--ink);
+    color: var(--ink-dim);
     overscroll-behavior: none;
     -webkit-font-smoothing: antialiased;
   }
 
   ::selection {
-    background: var(--accent);
-    color: #ffffff;
+    background: #ffffff;
+    color: #000000;
   }
 }
 
-/* Architectural ledger lines grid pattern */
+/* Dark Architectural Studio drafting grid */
 .ledger-grid {
-  background-color: #f7f5f0;
+  background-color: #111114;
   background-image:
-    linear-gradient(to right, rgba(27, 24, 20, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(27, 24, 20, 0.04) 1px, transparent 1px);
-  background-size: 40px 40px;
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
 }
 
-/* Brutalist hard-shadow button helpers */
+/* Dark Brutalist hard-shadow button helpers */
 .btn-ink-outline {
-  border: 1.5px solid #1b1814;
-  background-color: #ffffff;
-  color: #1b1814;
-  box-shadow: 3px 3px 0 #1b1814;
-  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms ease;
+  border: 1.5px solid #363644;
+  background-color: #1c1c24;
+  color: rgba(255, 255, 255, 0.85);
+  box-shadow: 2px 2px 0 #000000;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
 .btn-ink-outline:hover:not(:disabled) {
-  background-color: #f2efe9;
+  background-color: #252530;
+  color: #ffffff;
+  border-color: #666678;
   transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 #1b1814;
+  box-shadow: 3px 3px 0 #000000;
 }
 
 .btn-ink-outline:active:not(:disabled) {
   transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0 #1b1814;
+  box-shadow: 1px 1px 0 #000000;
 }
 
 .btn-ink-solid {
-  border: 1.5px solid #1b1814;
-  background-color: #1b1814;
-  color: #ffffff;
-  box-shadow: 3px 3px 0 #b23a22;
+  border: 1.5px solid #ffffff;
+  background-color: #ffffff;
+  color: #0c0c0e;
+  box-shadow: 3px 3px 0 #000000;
   transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms ease;
 }
 
 .btn-ink-solid:hover:not(:disabled) {
-  background-color: #2b2620;
+  background-color: #e6e6eb;
   transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 #b23a22;
+  box-shadow: 4px 4px 0 #000000;
 }
 
 .btn-ink-solid:active:not(:disabled) {
   transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0 #b23a22;
+  box-shadow: 1px 1px 0 #000000;
 }
 
-/* Custom subtle scrollbars for studio panels */
+/* Custom subtle dark scrollbars for studio panels */
 .studio-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -104,19 +106,19 @@
 }
 
 .studio-scroll::-webkit-scrollbar-thumb {
-  background: rgba(27, 24, 20, 0.2);
+  background: rgba(255, 255, 255, 0.16);
   border-radius: 0;
 }
 
 .studio-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(27, 24, 20, 0.38);
+  background: rgba(255, 255, 255, 0.32);
 }
 
-/* Artboard grid overlay */
+/* Artboard grid overlay (subtle thirds over white drawing sheet) */
 .artboard-grid {
   background-image:
-    linear-gradient(to right, rgba(178, 58, 34, 0.16) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(178, 58, 34, 0.16) 1px, transparent 1px);
+    linear-gradient(to right, rgba(24, 24, 32, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(24, 24, 32, 0.14) 1px, transparent 1px);
   background-size: 33.333% 33.333%;
 }
 
@@ -151,6 +153,7 @@
     display: block !important;
     background: #ffffff !important;
     background-image: none !important;
+    color: #000000 !important;
   }
   @page {
     size: A4 portrait;

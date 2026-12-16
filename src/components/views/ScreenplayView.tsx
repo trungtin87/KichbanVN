@@ -527,7 +527,7 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
   const titleValue = project.scriptDetails?.scriptTitle || project.title || '';
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 bg-[#F7F5F0] overflow-hidden">
+    <div className="flex-1 flex flex-col min-h-0 bg-[#111114] overflow-hidden">
       <input
         ref={importFdxInputRef}
         type="file"
@@ -536,15 +536,17 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
         onChange={handleImportFdxFile}
       />
 
-      {/* TOP FINAL DRAFT STUDIO TOOLBAR (2-tier responsive layout for mobile) */}
-      <div className="no-print bg-[#F2EFE9] border-b-[1.5px] border-[#1B1814] shrink-0">
+      {/* TOP SCREENPLAY STUDIO TOOLBAR (2-tier responsive layout for mobile) */}
+      <div className="no-print bg-[#141418] border-b-2 border-[#282832] shrink-0">
         {/* Primary action row — fits cleanly on 360px phones */}
         <div className="px-2.5 sm:px-5 py-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             <button
               onClick={() => setShowSidebar((v) => !v)}
-              className={`h-8 px-2 sm:px-2.5 border-[1.5px] border-[#1B1814] font-mono text-[11px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer transition-colors shrink-0 ${
-                showSidebar ? 'bg-[#1B1814] text-white' : 'bg-white text-[#1B1814] hover:bg-[#F7F5F0]'
+              className={`h-8 px-2 sm:px-2.5 border-[1.5px] font-mono text-[11px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer transition-colors shrink-0 shadow-[2px_2px_0_#000000] ${
+                showSidebar
+                  ? 'bg-white text-[#121214] border-white'
+                  : 'bg-[#1c1c24] text-white/80 border-[#363644] hover:bg-[#252530] hover:text-white'
               }`}
               title="Ẩn/hiện mục lục cảnh"
             >
@@ -552,13 +554,13 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
               <span className="hidden md:inline">Mục lục</span>
             </button>
 
-            <div className="flex border-[1.5px] border-[#1B1814] bg-white shrink-0">
+            <div className="flex border-[1.5px] border-[#363644] bg-[#181820] shrink-0 shadow-[2px_2px_0_#000000]">
               <button
                 onClick={() => setSubView('script')}
                 className={`h-8 px-2 sm:px-2.5 font-mono text-[10px] sm:text-[11px] font-bold uppercase inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${
                   subView === 'script'
-                    ? 'bg-[#B23A22] text-white'
-                    : 'text-[#1B1814] hover:bg-[#F2EFE9]'
+                    ? 'bg-white text-[#121214]'
+                    : 'text-white/70 hover:text-white hover:bg-[#252530]'
                 }`}
               >
                 <FileText className="w-3.5 h-3.5 shrink-0 hidden min-[400px]:inline" />
@@ -566,10 +568,10 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
               </button>
               <button
                 onClick={() => setSubView('title')}
-                className={`h-8 px-2 sm:px-2.5 border-l-[1.5px] border-[#1B1814] font-mono text-[10px] sm:text-[11px] font-bold uppercase inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+                className={`h-8 px-2 sm:px-2.5 border-l-[1.5px] border-[#363644] font-mono text-[10px] sm:text-[11px] font-bold uppercase inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${
                   subView === 'title'
-                    ? 'bg-[#B23A22] text-white'
-                    : 'text-[#1B1814] hover:bg-[#F2EFE9]'
+                    ? 'bg-white text-[#121214]'
+                    : 'text-white/70 hover:text-white hover:bg-[#252530]'
                 }`}
               >
                 <BookMarked className="w-3.5 h-3.5 shrink-0 hidden min-[400px]:inline" />
@@ -590,10 +592,10 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
                     },
                   }))
                 }
-                className={`hidden sm:inline-flex w-8 h-8 border-[1.5px] border-[#1B1814] items-center justify-center cursor-pointer transition-colors ${
+                className={`hidden sm:inline-flex w-8 h-8 border-[1.5px] items-center justify-center cursor-pointer transition-colors shadow-[2px_2px_0_#000000] ${
                   showSceneNumbers
-                    ? 'bg-[#1B1814] text-white'
-                    : 'bg-white text-[#1B1814] hover:bg-[#F7F5F0]'
+                    ? 'bg-white text-[#121214] border-white'
+                    : 'bg-[#1c1c24] text-white/75 border-[#363644] hover:bg-[#252530] hover:text-white'
                 }`}
                 title="Hiện hoặc ẩn số phân cảnh ở hai bên lề"
               >
@@ -603,7 +605,7 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
 
             <button
               onClick={() => importFdxInputRef.current?.click()}
-              className="hidden sm:inline-flex h-8 px-2.5 border-[1.5px] border-[#1B1814] bg-white hover:bg-[#F7F5F0] font-mono text-[11px] font-bold uppercase items-center gap-1.5 cursor-pointer"
+              className="hidden sm:inline-flex h-8 px-2.5 border-[1.5px] border-[#363644] bg-[#1c1c24] hover:bg-[#252530] text-white/85 hover:text-white font-mono text-[11px] font-bold uppercase items-center gap-1.5 cursor-pointer shadow-[2px_2px_0_#000000]"
               title="Nhập tệp kịch bản có sẵn từ máy tính (định dạng .fdx)"
             >
               <FileUp className="w-3.5 h-3.5" />
@@ -615,7 +617,7 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
               className="btn-ink-outline h-8 px-2 sm:px-2.5 font-mono text-[11px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer"
               title="Chuyển kịch bản này sang Bảng phân cảnh để bắt đầu dựng hình"
             >
-              <ArrowRight className="w-3.5 h-3.5 text-[#B23A22]" />
+              <ArrowRight className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Bảng phân cảnh</span>
             </button>
 
@@ -631,7 +633,7 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
               </button>
               <button
                 onClick={() => setShowExportMenu((v) => !v)}
-                className="ml-1 h-8 px-2 border-[1.5px] border-[#1B1814] bg-white hover:bg-[#F7F5F0] font-mono text-[11px] font-bold cursor-pointer"
+                className="ml-1 h-8 px-2 border-[1.5px] border-[#363644] bg-[#1c1c24] hover:bg-[#252530] text-white/85 font-mono text-[11px] font-bold cursor-pointer shadow-[2px_2px_0_#000000]"
                 title="Tùy chọn xuất tệp và đồng bộ khác"
               >
                 •••
@@ -643,15 +645,15 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
                     className="fixed inset-0 z-40"
                     onClick={() => setShowExportMenu(false)}
                   />
-                  <div className="absolute right-0 top-10 w-64 max-w-[calc(100vw-24px)] bg-white border-[1.5px] border-[#1B1814] shadow-[4px_4px_0_#1B1814] py-1.5 z-50 text-xs">
+                  <div className="absolute right-0 top-10 w-64 max-w-[calc(100vw-24px)] bg-[#181820] border-2 border-[#363644] shadow-[5px_5px_0_#000000] py-1.5 z-50 text-xs">
                     <button
                       onClick={() => {
                         setShowExportMenu(false);
                         importFdxInputRef.current?.click();
                       }}
-                      className="sm:hidden w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#F2EFE9] text-left text-[#1B1814] cursor-pointer"
+                      className="sm:hidden w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#252530] text-left text-white/85 cursor-pointer"
                     >
-                      <FileUp className="w-4 h-4 text-[#1B1814]/70 shrink-0" />
+                      <FileUp className="w-4 h-4 text-white/60 shrink-0" />
                       Nhập kịch bản (.fdx / .fountain)
                     </button>
                     {subView === 'script' && (
@@ -666,19 +668,19 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
                             },
                           }));
                         }}
-                        className="sm:hidden w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#F2EFE9] text-left text-[#1B1814] cursor-pointer"
+                        className="sm:hidden w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#252530] text-left text-white/85 cursor-pointer"
                       >
-                        <Hash className="w-4 h-4 text-[#1B1814]/70 shrink-0" />
+                        <Hash className="w-4 h-4 text-white/60 shrink-0" />
                         {showSceneNumbers ? 'Ẩn số phân cảnh' : 'Hiện số phân cảnh'}
                       </button>
                     )}
-                    <div className="sm:hidden my-1 h-px bg-[#1B1814]/15" />
+                    <div className="sm:hidden my-1 h-px bg-[#2e2e38]" />
                     <button
                       onClick={() => {
                         setShowExportMenu(false);
                         handleExportFdx();
                       }}
-                      className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#F2EFE9] text-left font-bold text-[#B23A22] cursor-pointer"
+                      className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#252530] text-left font-bold text-white cursor-pointer"
                     >
                       <FileDown className="w-4 h-4 shrink-0" />
                       Tệp kịch bản chuẩn (.fdx)
@@ -688,19 +690,19 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
                         setShowExportMenu(false);
                         handleExportFountain();
                       }}
-                      className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#F2EFE9] text-left text-[#1B1814] cursor-pointer"
+                      className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#252530] text-left text-white/85 cursor-pointer"
                     >
-                      <Download className="w-4 h-4 text-[#1B1814]/70 shrink-0" />
+                      <Download className="w-4 h-4 text-white/60 shrink-0" />
                       Tệp văn bản kịch bản (.fountain)
                     </button>
                     <button
                       onClick={handlePrintPdf}
-                      className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#F2EFE9] text-left text-[#1B1814] cursor-pointer"
+                      className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#252530] text-left text-white/85 cursor-pointer"
                     >
-                      <Printer className="w-4 h-4 text-[#1B1814]/70 shrink-0" />
+                      <Printer className="w-4 h-4 text-white/60 shrink-0" />
                       In hoặc lưu thành bản in (.pdf)
                     </button>
-                    <div className="my-1 h-px bg-[#1B1814]/15" />
+                    <div className="my-1 h-px bg-[#2e2e38]" />
                     <button
                       onClick={() => {
                         setShowExportMenu(false);
@@ -709,9 +711,9 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
                         setSubView('script');
                         showNotice('Đã lấy lại kịch bản từ Bảng phân cảnh');
                       }}
-                      className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#F2EFE9] text-left text-[#1B1814] cursor-pointer"
+                      className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#252530] text-left text-white/85 cursor-pointer"
                     >
-                      <RefreshCw className="w-4 h-4 text-[#1B1814]/70 shrink-0" />
+                      <RefreshCw className="w-4 h-4 text-white/60 shrink-0" />
                       Lấy lại từ Bảng phân cảnh
                     </button>
                   </div>
@@ -723,8 +725,8 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
 
         {/* Dedicated scrollable element-type strip (touch friendly on phones & tablets) */}
         {subView === 'script' && activeBlock && (
-          <div className="border-t border-[#1B1814]/15 bg-[#F7F5F0] px-2.5 sm:px-5 py-1.5 flex items-center gap-1.5 overflow-x-auto studio-scroll">
-            <span className="font-mono text-[9px] font-bold uppercase tracking-[0.08em] text-[#1B1814]/45 shrink-0 hidden sm:inline mr-1">
+          <div className="border-t border-[#282832] bg-[#181820] px-2.5 sm:px-5 py-1.5 flex items-center gap-1.5 overflow-x-auto studio-scroll">
+            <span className="font-mono text-[9px] font-bold uppercase tracking-[0.08em] text-white/40 shrink-0 hidden sm:inline mr-1">
               Loại dòng:
             </span>
             {SCREENPLAY_ELEMENT_ORDER.map((type, idx) => {
@@ -737,10 +739,10 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
                     e.preventDefault();
                     handleChangeBlockType(activeBlock.id, type);
                   }}
-                  className={`px-2.5 h-8 sm:h-7 border font-mono text-[10px] font-bold uppercase tracking-[0.04em] cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+                  className={`px-2.5 h-8 sm:h-7 border-[1.5px] font-mono text-[10px] font-bold uppercase tracking-[0.04em] cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
                     isActive
-                      ? 'border-[#1B1814] bg-[#1B1814] text-white shadow-[2px_2px_0_#B23A22]'
-                      : 'border-[#1B1814]/25 bg-white text-[#1B1814]/80 hover:border-[#1B1814] hover:text-[#1B1814]'
+                      ? 'border-white bg-white text-[#121214] shadow-[2px_2px_0_#000000]'
+                      : 'border-[#363644] bg-[#1c1c24] text-white/75 hover:border-white/70 hover:text-white'
                   }`}
                   title={`${meta.labelVi}: ${meta.descVi} (Phím tắt: Ctrl + ${idx + 1})`}
                 >
@@ -757,33 +759,33 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
         {/* Mobile drawer backdrop */}
         {showSidebar && (
           <div
-            className="md:hidden fixed inset-0 bg-[#1B1814]/45 z-20"
+            className="md:hidden fixed inset-0 bg-black/70 z-20"
             onClick={() => setShowSidebar(false)}
           />
         )}
 
         {/* LEFT SCENE & CAST NAVIGATOR (slide-over overlay on mobile, docked on md+) */}
         {showSidebar && (
-          <aside className="fixed md:relative inset-y-0 left-0 md:inset-auto w-[82vw] max-w-[272px] md:w-[248px] shrink-0 bg-white border-r-[1.5px] border-[#1B1814] shadow-[6px_0_0_rgba(27,24,20,0.18)] md:shadow-none flex flex-col min-h-0 z-30">
-            <div className="flex md:hidden items-center justify-between px-3 py-2 bg-[#F2EFE9] border-b border-[#1B1814]/20 shrink-0">
-              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#1B1814]">
+          <aside className="fixed md:relative inset-y-0 left-0 md:inset-auto w-[82vw] max-w-[272px] md:w-[248px] shrink-0 bg-[#181820] border-r-2 border-[#282832] shadow-[6px_0_0_rgba(0,0,0,0.45)] md:shadow-none flex flex-col min-h-0 z-30">
+            <div className="flex md:hidden items-center justify-between px-3 py-2 bg-[#141418] border-b border-[#282832] shrink-0">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-white">
                 Mục lục kịch bản
               </span>
               <button
                 onClick={() => setShowSidebar(false)}
-                className="w-7 h-7 border border-[#1B1814] bg-white inline-flex items-center justify-center cursor-pointer"
+                className="w-7 h-7 border-[1.5px] border-[#363644] bg-[#1c1c24] text-white inline-flex items-center justify-center cursor-pointer"
                 title="Đóng mục lục"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
-            <div className="grid grid-cols-2 border-b-[1.5px] border-[#1B1814] shrink-0">
+            <div className="grid grid-cols-2 border-b-2 border-[#282832] shrink-0">
               <button
                 onClick={() => setSidebarTab('scenes')}
                 className={`py-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.08em] cursor-pointer flex items-center justify-center gap-1.5 ${
                   sidebarTab === 'scenes'
-                    ? 'bg-[#1B1814] text-white'
-                    : 'bg-[#F2EFE9] text-[#1B1814]/75 hover:text-[#1B1814]'
+                    ? 'bg-white text-[#121214]'
+                    : 'bg-[#141418] text-white/65 hover:text-white'
                 }`}
               >
                 <ListTree className="w-3.5 h-3.5" />
@@ -791,10 +793,10 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
               </button>
               <button
                 onClick={() => setSidebarTab('cast')}
-                className={`py-2.5 border-l-[1.5px] border-[#1B1814] font-mono text-[10px] font-bold uppercase tracking-[0.08em] cursor-pointer flex items-center justify-center gap-1.5 ${
+                className={`py-2.5 border-l-2 border-[#282832] font-mono text-[10px] font-bold uppercase tracking-[0.08em] cursor-pointer flex items-center justify-center gap-1.5 ${
                   sidebarTab === 'cast'
-                    ? 'bg-[#1B1814] text-white'
-                    : 'bg-[#F2EFE9] text-[#1B1814]/75 hover:text-[#1B1814]'
+                    ? 'bg-white text-[#121214]'
+                    : 'bg-[#141418] text-white/65 hover:text-white'
                 }`}
               >
                 <Users className="w-3.5 h-3.5" />
@@ -806,7 +808,7 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
               {sidebarTab === 'scenes' ? (
                 <>
                   {sceneNavItems.length === 0 ? (
-                    <p className="font-mono text-[11px] text-[#1B1814]/55 p-3 text-center">
+                    <p className="font-mono text-[11px] text-white/45 p-3 text-center">
                       Chưa có tiêu đề cảnh nào.
                     </p>
                   ) : (
@@ -818,14 +820,14 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
                           onClick={() => scrollToBlock(sc.id)}
                           className={`w-full text-left p-2.5 border transition-colors cursor-pointer flex items-start gap-2 ${
                             isSelected
-                              ? 'border-[#1B1814] bg-[#F2EFE9] shadow-[2px_2px_0_#1B1814]'
-                              : 'border-transparent hover:border-[#1B1814]/30 hover:bg-[#F7F5F0]'
+                              ? 'border-white bg-[#252530] shadow-[2px_2px_0_#000000]'
+                              : 'border-transparent hover:border-[#363644] hover:bg-[#1f1f26]'
                           }`}
                         >
-                          <span className="font-mono text-[10px] font-bold bg-[#B23A22] text-white px-1.5 py-0.5 shrink-0 tabular-nums">
+                          <span className="font-mono text-[10px] font-bold bg-white text-[#121214] px-1.5 py-0.5 shrink-0 tabular-nums">
                             {sc.number}
                           </span>
-                          <span className="font-screenplay text-[11px] font-bold uppercase leading-snug text-[#1B1814] line-clamp-2">
+                          <span className="font-screenplay text-[11px] font-bold uppercase leading-snug text-white/90 line-clamp-2">
                             {sc.title}
                           </span>
                         </button>
@@ -841,7 +843,7 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
                         'TRONG NHÀ. '
                       );
                     }}
-                    className="w-full mt-2 py-2 border border-dashed border-[#1B1814]/40 hover:border-[#1B1814] hover:bg-[#F7F5F0] font-mono text-[10px] font-bold uppercase text-[#1B1814]/75 hover:text-[#1B1814] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="w-full mt-2 py-2 border border-dashed border-[#444455] hover:border-white hover:bg-[#252530] font-mono text-[10px] font-bold uppercase text-white/65 hover:text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     Thêm cảnh mới
@@ -850,7 +852,7 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
               ) : (
                 <>
                   {castItems.length === 0 ? (
-                    <p className="font-mono text-[11px] text-[#1B1814]/55 p-3 text-center">
+                    <p className="font-mono text-[11px] text-white/45 p-3 text-center">
                       Thêm đoạn Nhân vật hoặc khai báo trong Hồ sơ câu chuyện.
                     </p>
                   ) : (
@@ -868,13 +870,13 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
                             setShowSidebar(false);
                           }
                         }}
-                        className="w-full text-left px-3 py-2 border border-transparent hover:border-[#1B1814]/35 hover:bg-[#F7F5F0] flex items-center justify-between gap-2 cursor-pointer"
+                        className="w-full text-left px-3 py-2 border border-transparent hover:border-[#363644] hover:bg-[#1f1f26] flex items-center justify-between gap-2 cursor-pointer"
                         title="Nhấn để chèn lời thoại cho nhân vật này"
                       >
-                        <span className="font-screenplay text-xs font-bold uppercase text-[#1B1814] truncate">
+                        <span className="font-screenplay text-xs font-bold uppercase text-white/90 truncate">
                           {ch.name}
                         </span>
-                        <span className="font-mono text-[10px] text-[#1B1814]/55 tabular-nums shrink-0">
+                        <span className="font-mono text-[10px] text-white/50 tabular-nums shrink-0">
                           {ch.count} thoại
                         </span>
                       </button>
@@ -884,19 +886,19 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
               )}
             </div>
 
-            <div className="border-t-[1.5px] border-[#1B1814] bg-[#F2EFE9] px-3 py-2.5 grid grid-cols-2 gap-y-1 font-mono text-[10px] text-[#1B1814]/75 uppercase">
-              <span>Trang: <strong className="text-[#1B1814] tabular-nums">{stats.estimatedPages}</strong></span>
-              <span>Phút: <strong className="text-[#1B1814] tabular-nums">~{stats.estimatedMinutes}</strong></span>
-              <span>Cảnh: <strong className="text-[#1B1814] tabular-nums">{stats.sceneCount}</strong></span>
-              <span>Từ: <strong className="text-[#1B1814] tabular-nums">{stats.wordCount}</strong></span>
+            <div className="border-t-2 border-[#282832] bg-[#0D0D10] px-3 py-2.5 grid grid-cols-2 gap-y-1 font-mono text-[10px] text-white/60 uppercase">
+              <span>Trang: <strong className="text-white tabular-nums">{stats.estimatedPages}</strong></span>
+              <span>Phút: <strong className="text-white tabular-nums">~{stats.estimatedMinutes}</strong></span>
+              <span>Cảnh: <strong className="text-white tabular-nums">{stats.sceneCount}</strong></span>
+              <span>Từ: <strong className="text-white tabular-nums">{stats.wordCount}</strong></span>
             </div>
           </aside>
         )}
 
-        {/* MAIN MANUSCRIPT DESK */}
+        {/* MAIN MANUSCRIPT DESK (dark grid behind pure white US Letter paper sheet) */}
         <div className="flex-1 overflow-y-auto studio-scroll ledger-grid py-3 sm:py-8 px-2 sm:px-8 pb-24 flex flex-col items-center">
-          {/* Paper Sheet */}
-          <div className="w-full max-w-[816px] bg-white border-[1.5px] border-[#1B1814] shadow-[3px_3px_0_#1B1814] sm:shadow-[5px_5px_0_#1B1814] min-h-[60vh] sm:min-h-[1056px] relative flex flex-col">
+          {/* Paper Sheet — intentionally pure white with crisp ink text for accurate screenplay editing */}
+          <div className="w-full max-w-[816px] bg-white border-2 border-white shadow-[6px_6px_0_#000000] min-h-[60vh] sm:min-h-[1056px] relative flex flex-col text-[#1B1814]">
             {subView === 'title' ? (
               /* AUTHENTIC FINAL DRAFT TITLE PAGE */
               <div className="flex-1 px-5 sm:px-[14%] py-10 sm:py-20 flex flex-col justify-between font-screenplay text-[#1B1814]">
@@ -1227,20 +1229,20 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
       </div>
 
       {/* COMPACT BOTTOM WRITER STATUS BAR */}
-      <div className="no-print min-h-8 bg-white border-t-[1.5px] border-[#1B1814] px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 font-mono text-[10px] text-[#1B1814]/75 shrink-0">
+      <div className="no-print min-h-8 bg-[#0D0D10] border-t-2 border-[#282832] px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 font-mono text-[10px] text-white/60 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <span className="font-bold text-[#1B1814] uppercase truncate">
+          <span className="font-bold text-white uppercase truncate">
             {subView === 'title'
               ? 'Trang bìa kịch bản'
               : `${activeMeta.labelVi}`}
           </span>
           {subView === 'script' && (
-            <span className="hidden md:inline text-[#1B1814]/55 truncate">
+            <span className="hidden md:inline text-white/45 truncate">
               {activeMeta.descVi} · Enter: xuống dòng · Tab: đổi loại
             </span>
           )}
         </div>
-        <span className="whitespace-nowrap shrink-0 tabular-nums uppercase">
+        <span className="whitespace-nowrap shrink-0 tabular-nums uppercase text-white/75">
           {stats.estimatedPages} trang · khoảng {stats.estimatedMinutes} phút · {stats.sceneCount} cảnh · {stats.wordCount} từ
         </span>
       </div>
@@ -1248,42 +1250,44 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
       {/* NOTICE TOAST */}
       {notice && (
         <div
-          className={`no-print fixed bottom-16 sm:bottom-20 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-24px)] px-4 py-2 border-[1.5px] border-[#1B1814] shadow-[3px_3px_0_#1B1814] font-mono text-xs font-bold inline-flex items-center gap-2 ${
-            notice.kind === 'err' ? 'bg-[#B23A22] text-white' : 'bg-[#1B1814] text-white'
+          className={`no-print fixed bottom-16 sm:bottom-20 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-24px)] px-4 py-2 border-2 shadow-[4px_4px_0_#000000] font-mono text-xs font-bold inline-flex items-center gap-2 ${
+            notice.kind === 'err'
+              ? 'bg-red-950 border-red-400 text-red-100'
+              : 'bg-white border-white text-[#121214]'
           }`}
         >
-          {notice.kind === 'ok' && <Check className="w-3.5 h-3.5 text-[#F7F5F0] shrink-0" />}
+          {notice.kind === 'ok' && <Check className="w-3.5 h-3.5 text-[#121214] shrink-0" />}
           <span className="truncate">{notice.text}</span>
         </div>
       )}
 
       {/* INLINE CONFIRM MODAL: SYNC TO STORYBOARD */}
       {showSyncModal && syncPreview && (
-        <div className="no-print fixed inset-0 z-50 bg-[#1B1814]/55 flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-white border-[1.5px] border-[#1B1814] shadow-[6px_6px_0_#1B1814] p-6 space-y-5">
+        <div className="no-print fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-[#181820] border-2 border-[#363644] shadow-[6px_6px_0_#000000] p-6 space-y-5">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="font-serif text-2xl text-[#1B1814] leading-tight">
+                <h2 className="font-serif text-2xl text-white leading-tight">
                   Chuyển sang Bảng phân cảnh
                 </h2>
-                <p className="font-mono text-[11px] uppercase text-[#1B1814]/60 mt-1">
+                <p className="font-mono text-[11px] uppercase text-white/55 mt-1">
                   Tạo tự động phân cảnh & khung hình từ kịch bản
                 </p>
               </div>
               <button
                 onClick={() => setShowSyncModal(false)}
-                className="w-8 h-8 border border-[#1B1814] inline-flex items-center justify-center hover:bg-[#F2EFE9] cursor-pointer"
+                className="w-8 h-8 border-[1.5px] border-[#363644] bg-[#1c1c24] text-white/80 inline-flex items-center justify-center hover:bg-white hover:text-[#121214] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="bg-[#F7F5F0] border border-[#1B1814]/25 p-4 font-mono text-xs space-y-1.5 text-[#1B1814]">
+            <div className="bg-[#121214] border border-[#363644] p-4 font-mono text-xs space-y-1.5 text-white/85">
               <div>
-                • Phát hiện: <strong>{syncPreview.scenes.length} phân cảnh</strong> và{' '}
-                <strong>{syncPreview.shots.length} cảnh quay</strong>
+                • Phát hiện: <strong className="text-white">{syncPreview.scenes.length} phân cảnh</strong> và{' '}
+                <strong className="text-white">{syncPreview.shots.length} cảnh quay</strong>
               </div>
-              <div className="text-[#1B1814]/65">
+              <div className="text-white/55">
                 • Bạn có thể nối thêm vào cuối Bảng phân cảnh để giữ nguyên các hình đã dựng, hoặc thay thế toàn bộ.
               </div>
             </div>
@@ -1303,7 +1307,7 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
                   onSyncToStoryboard(syncPreview, 'replace');
                   setShowSyncModal(false);
                 }}
-                className="flex-1 btn-ink-outline py-2.5 px-4 font-mono text-xs font-bold uppercase text-[#B23A22] cursor-pointer"
+                className="flex-1 btn-ink-outline py-2.5 px-4 font-mono text-xs font-bold uppercase text-red-400 hover:text-red-300 cursor-pointer"
               >
                 Thay thế toàn bộ
               </button>

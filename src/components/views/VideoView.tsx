@@ -175,7 +175,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
 
   if (!activeShot) {
     return (
-      <div className="flex-1 flex items-center justify-center font-mono text-xs uppercase tracking-[0.08em] text-[#1B1814]/55 ledger-grid">
+      <div className="flex-1 flex items-center justify-center font-mono text-xs uppercase tracking-[0.08em] text-white/50 ledger-grid">
         Chưa có cảnh quay nào để xem trước.
       </div>
     );
@@ -192,8 +192,8 @@ export const VideoView: React.FC<VideoViewProps> = ({
     <div className="print-root flex-1 flex flex-col min-h-0 ledger-grid overflow-y-auto studio-scroll">
       <div className="no-print max-w-[1080px] w-full mx-auto px-3 sm:px-10 py-4 sm:py-8 pb-16 space-y-4 sm:space-y-6">
         {/* Stage Monitor */}
-        <div className="relative bg-white border-[1.5px] border-[#1B1814] shadow-[3px_3px_0_#1B1814] sm:shadow-[4px_4px_0_#1B1814] overflow-hidden">
-          <div className="mx-auto max-h-[42vh] sm:max-h-[54vh] flex items-center justify-center bg-[#1B1814]">
+        <div className="relative bg-[#1a1a1f] border-2 border-[#363644] shadow-[5px_5px_0_#000000] overflow-hidden">
+          <div className="mx-auto max-h-[42vh] sm:max-h-[54vh] flex items-center justify-center bg-[#09090B]">
             <div
               className="relative w-full"
               style={{
@@ -208,7 +208,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
               />
               {showSubtitles && subtitle && (
                 <div className="absolute inset-x-2.5 sm:inset-x-4 bottom-2.5 sm:bottom-4 flex justify-center pointer-events-none">
-                  <div className="px-3 sm:px-4 py-1.5 sm:py-2 bg-[#1B1814]/90 border border-white/25 text-white font-serif text-xs sm:text-base text-center max-w-[94%] sm:max-w-[90%] leading-snug line-clamp-2 sm:line-clamp-none">
+                  <div className="px-3 sm:px-4 py-1.5 sm:py-2 bg-[#0c0c0e]/90 border border-white/25 text-white font-serif text-xs sm:text-base text-center max-w-[94%] sm:max-w-[90%] leading-snug line-clamp-2 sm:line-clamp-none">
                     {subtitle}
                   </div>
                 </div>
@@ -216,14 +216,14 @@ export const VideoView: React.FC<VideoViewProps> = ({
             </div>
           </div>
 
-          {/* Transport Controls — balanced stacked rows on mobile, single bar on desktop */}
-          <div className="px-3 sm:px-5 py-3 sm:py-3.5 bg-white border-t-[1.5px] border-[#1B1814] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 sm:gap-3">
+          {/* Transport Controls */}
+          <div className="px-3 sm:px-5 py-3 sm:py-3.5 bg-[#141418] border-t-2 border-[#363644] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 sm:gap-3">
             {/* Playback cluster + shot counter */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 sm:gap-2">
                 <button
                   onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
-                  className="w-9 h-9 border border-[#1B1814] bg-white hover:bg-[#F2EFE9] inline-flex items-center justify-center text-[#1B1814] cursor-pointer shrink-0"
+                  className="w-9 h-9 border-[1.5px] border-[#363644] bg-[#1c1c24] hover:bg-[#252530] hover:border-[#666678] inline-flex items-center justify-center text-white/85 cursor-pointer shrink-0 shadow-[2px_2px_0_#000000]"
                   title="Cảnh trước"
                 >
                   <SkipBack className="w-4 h-4" />
@@ -238,31 +238,33 @@ export const VideoView: React.FC<VideoViewProps> = ({
                 </button>
                 <button
                   onClick={() => setCurrentIndex((i) => (i + 1) % project.shots.length)}
-                  className="w-9 h-9 border border-[#1B1814] bg-white hover:bg-[#F2EFE9] inline-flex items-center justify-center text-[#1B1814] cursor-pointer shrink-0"
+                  className="w-9 h-9 border-[1.5px] border-[#363644] bg-[#1c1c24] hover:bg-[#252530] hover:border-[#666678] inline-flex items-center justify-center text-white/85 cursor-pointer shrink-0 shadow-[2px_2px_0_#000000]"
                   title="Cảnh tiếp"
                 >
                   <SkipForward className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="font-mono text-[11px] sm:text-xs font-bold uppercase tracking-[0.04em] sm:tracking-[0.06em] tabular-nums text-[#1B1814]/80 text-right leading-tight lg:ml-3">
+              <div className="font-mono text-[11px] sm:text-xs font-bold uppercase tracking-[0.04em] sm:tracking-[0.06em] tabular-nums text-white/85 text-right leading-tight lg:ml-3">
                 <span className="block sm:inline">
                   Cảnh {pad2(safeIdx + 1)}/{pad2(project.shots.length)}
                 </span>
-                <span className="hidden sm:inline"> · </span>
-                <span className="block sm:inline text-[10px] sm:text-xs text-[#1B1814]/60 sm:text-[#1B1814]/80">
+                <span className="hidden sm:inline text-white/40"> · </span>
+                <span className="block sm:inline text-[10px] sm:text-xs text-white/55 sm:text-white/75">
                   Tổng {totalDuration.toFixed(1)} giây
                 </span>
               </div>
             </div>
 
             {/* Utility toggles + export/print actions */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-1.5 pt-2.5 lg:pt-0 border-t lg:border-t-0 border-dashed border-[#1B1814]/20">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-1.5 pt-2.5 lg:pt-0 border-t lg:border-t-0 border-dashed border-[#363644]">
               <div className="flex items-center gap-1.5">
                 <button
                   onClick={() => setShowSubtitles((v) => !v)}
-                  className={`h-9 px-2.5 sm:w-9 sm:px-0 border border-[#1B1814] inline-flex items-center justify-center gap-1.5 font-mono text-[10px] font-bold uppercase transition-colors cursor-pointer ${
-                    showSubtitles ? 'bg-[#1B1814] text-white' : 'bg-white text-[#1B1814] hover:bg-[#F2EFE9]'
+                  className={`h-9 px-2.5 sm:w-9 sm:px-0 border-[1.5px] inline-flex items-center justify-center gap-1.5 font-mono text-[10px] font-bold uppercase transition-colors cursor-pointer ${
+                    showSubtitles
+                      ? 'bg-white text-[#121214] border-white shadow-[2px_2px_0_#000000]'
+                      : 'bg-[#1c1c24] text-white/75 border-[#363644] hover:bg-[#252530] hover:text-white'
                   }`}
                   title="Bật/tắt phụ đề"
                 >
@@ -271,8 +273,10 @@ export const VideoView: React.FC<VideoViewProps> = ({
                 </button>
                 <button
                   onClick={() => setLoop((v) => !v)}
-                  className={`h-9 px-2.5 sm:w-9 sm:px-0 border border-[#1B1814] inline-flex items-center justify-center gap-1.5 font-mono text-[10px] font-bold uppercase transition-colors cursor-pointer ${
-                    loop ? 'bg-[#1B1814] text-white' : 'bg-white text-[#1B1814] hover:bg-[#F2EFE9]'
+                  className={`h-9 px-2.5 sm:w-9 sm:px-0 border-[1.5px] inline-flex items-center justify-center gap-1.5 font-mono text-[10px] font-bold uppercase transition-colors cursor-pointer ${
+                    loop
+                      ? 'bg-white text-[#121214] border-white shadow-[2px_2px_0_#000000]'
+                      : 'bg-[#1c1c24] text-white/75 border-[#363644] hover:bg-[#252530] hover:text-white'
                   }`}
                   title="Lặp lại"
                 >
@@ -283,7 +287,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
                   value={speed}
                   onChange={(e) => setSpeed(Number(e.target.value))}
                   aria-label="Tốc độ phát"
-                  className="h-9 px-2.5 font-mono text-xs font-bold border border-[#1B1814] bg-white outline-none text-[#1B1814] ml-auto sm:ml-0"
+                  className="h-9 px-2.5 font-mono text-xs font-bold border-[1.5px] border-[#363644] bg-[#1c1c24] outline-none text-white ml-auto sm:ml-0"
                 >
                   <option value={0.5}>0.5x</option>
                   <option value={1}>1.0x</option>
@@ -296,7 +300,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
                 <button
                   onClick={handleExportVideo}
                   disabled={isRendering}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 h-9 font-mono text-[11px] font-bold uppercase tracking-[0.05em] bg-[#B23A22] text-white border-[1.5px] border-[#1B1814] shadow-[2px_2px_0_#1B1814] hover:bg-[#962E1A] disabled:opacity-60 whitespace-nowrap cursor-pointer"
+                  className="btn-ink-solid inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 h-9 font-mono text-[11px] font-bold uppercase tracking-[0.05em] disabled:opacity-60 whitespace-nowrap cursor-pointer"
                 >
                   {isRendering ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
@@ -322,19 +326,19 @@ export const VideoView: React.FC<VideoViewProps> = ({
 
           {/* Inline Video Render Progress / Notice */}
           {(renderProgress || renderNotice) && (
-            <div className="px-3.5 sm:px-5 py-3 bg-[#F2EFE9] border-t-[1.5px] border-[#1B1814] space-y-2">
+            <div className="px-3.5 sm:px-5 py-3 bg-[#181820] border-t-2 border-[#363644] space-y-2">
               {renderProgress && (
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2 font-mono text-xs">
-                    <span className="font-bold text-[#1B1814]">{renderProgress.status}</span>
+                    <span className="font-bold text-white">{renderProgress.status}</span>
                     <div className="flex items-center gap-2">
-                      <span className="tabular-nums text-[#1B1814]/75">
+                      <span className="tabular-nums text-white/75">
                         {renderProgress.percent}%
                       </span>
                       {isRendering && (
                         <button
                           onClick={() => abortRef.current?.abort()}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 border border-[#1B1814] bg-white hover:bg-[#1B1814] hover:text-white text-[#1B1814] text-[11px] font-bold cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 border border-[#363644] bg-[#1c1c24] hover:bg-white hover:text-[#121214] text-white text-[11px] font-bold cursor-pointer"
                         >
                           <X className="w-3 h-3" />
                           Hủy
@@ -342,9 +346,9 @@ export const VideoView: React.FC<VideoViewProps> = ({
                       )}
                     </div>
                   </div>
-                  <div className="w-full h-2 bg-white border border-[#1B1814] overflow-hidden">
+                  <div className="w-full h-2 bg-[#0d0d10] border border-[#363644] overflow-hidden">
                     <div
-                      className="h-full bg-[#B23A22] transition-all duration-150"
+                      className="h-full bg-white transition-all duration-150"
                       style={{ width: `${renderProgress.percent}%` }}
                     />
                   </div>
@@ -353,13 +357,13 @@ export const VideoView: React.FC<VideoViewProps> = ({
               {!renderProgress && renderNotice && (
                 <div
                   className={`flex items-center justify-between font-mono text-xs font-bold ${
-                    renderNotice.type === 'ok' ? 'text-[#1B1814]' : 'text-[#B23A22]'
+                    renderNotice.type === 'ok' ? 'text-white' : 'text-red-400'
                   }`}
                 >
                   <span>{renderNotice.text}</span>
                   <button
                     onClick={() => setRenderNotice(null)}
-                    className="p-0.5 hover:bg-black/5 cursor-pointer"
+                    className="p-0.5 hover:bg-white/10 cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -370,14 +374,14 @@ export const VideoView: React.FC<VideoViewProps> = ({
         </div>
 
         {/* Horizontal Timeline Strip */}
-        <div className="bg-white border-[1.5px] border-[#1B1814] shadow-[3px_3px_0_rgba(27,24,20,0.15)] p-3.5 sm:p-5 space-y-3 sm:space-y-4">
-          <div className="flex items-center justify-between gap-2 flex-wrap border-b border-dashed border-[#1B1814]/25 pb-2.5">
-            <span className="font-mono text-xs font-bold uppercase tracking-[0.1em] text-[#1B1814]">
+        <div className="bg-[#1a1a1f] border-2 border-[#363644] shadow-[4px_4px_0_#000000] p-3.5 sm:p-5 space-y-3 sm:space-y-4">
+          <div className="flex items-center justify-between gap-2 flex-wrap border-b border-dashed border-[#363644] pb-2.5">
+            <span className="font-mono text-xs font-bold uppercase tracking-[0.1em] text-white">
               Dòng thời gian
             </span>
             <button
               onClick={() => onEditShot(activeShot.id)}
-              className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#B23A22] hover:underline cursor-pointer"
+              className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-white/75 hover:text-white hover:underline cursor-pointer"
             >
               Chỉnh sửa cảnh #{pad2(safeIdx + 1)} trên bàn dựng →
             </button>
@@ -393,14 +397,14 @@ export const VideoView: React.FC<VideoViewProps> = ({
                     setCurrentIndex(idx);
                     setIsPlaying(false);
                   }}
-                  className={`shrink-0 p-1.5 cursor-pointer transition-all border-[1.5px] ${
+                  className={`shrink-0 p-1.5 cursor-pointer transition-all border-2 ${
                     active
-                      ? 'border-[#B23A22] bg-[#F2EFE9] shadow-[3px_3px_0_#B23A22]'
-                      : 'border-[#1B1814] bg-white hover:bg-[#F2EFE9]'
+                      ? 'border-white bg-[#252530] shadow-[3px_3px_0_#000000]'
+                      : 'border-[#363644] bg-[#141418] hover:border-white/60 hover:bg-[#1f1f26]'
                   }`}
                   style={{ width: `${widthPx}px` }}
                 >
-                  <div className="overflow-hidden border border-[#1B1814]/25 bg-white">
+                  <div className="overflow-hidden border border-[#2e2e38] bg-white">
                     <ShotArtboardPreview
                       shot={shot}
                       canvasWidth={project.canvasWidth}
@@ -412,7 +416,11 @@ export const VideoView: React.FC<VideoViewProps> = ({
                     className="flex items-center justify-between gap-1 mt-1.5 px-0.5"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <span className={`font-mono text-[11px] font-bold tabular-nums ${active ? 'text-[#B23A22]' : 'text-[#1B1814]'}`}>
+                    <span
+                      className={`font-mono text-[11px] font-bold tabular-nums px-1 ${
+                        active ? 'bg-white text-[#121214]' : 'text-white/80'
+                      }`}
+                    >
                       #{pad2(idx + 1)}
                     </span>
                     <div className="flex items-center gap-1">
@@ -431,9 +439,9 @@ export const VideoView: React.FC<VideoViewProps> = ({
                             },
                           }))
                         }
-                        className="w-11 px-1 py-0.5 text-[11px] font-mono tabular-nums text-right bg-white border border-[#1B1814]/35 outline-none"
+                        className="w-11 px-1 py-0.5 text-[11px] font-mono tabular-nums text-right bg-[#121214] text-white border border-[#363644] outline-none focus:border-white"
                       />
-                      <span className="font-mono text-[10px] text-[#1B1814]/65">giây</span>
+                      <span className="font-mono text-[10px] text-white/50">giây</span>
                     </div>
                   </div>
                 </div>
@@ -446,26 +454,26 @@ export const VideoView: React.FC<VideoViewProps> = ({
       {/* Print Preview Modal */}
       {showPrintModal && (
         <div
-          className="no-print fixed inset-0 z-50 bg-[#1B1814]/55 flex items-center justify-center p-2 sm:p-6"
+          className="no-print fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-2 sm:p-6"
           onClick={() => setShowPrintModal(false)}
         >
           <div
-            className="w-full max-w-4xl max-h-[94dvh] sm:max-h-[90vh] bg-white border-[1.5px] border-[#1B1814] shadow-[6px_6px_0_#1B1814] flex flex-col overflow-hidden"
+            className="w-full max-w-4xl max-h-[94dvh] sm:max-h-[90vh] bg-[#181820] border-2 border-[#363644] shadow-[8px_8px_0_#000000] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-3.5 sm:px-5 py-3 sm:py-4 bg-[#F2EFE9] border-b-[1.5px] border-[#1B1814] space-y-3">
+            <div className="px-3.5 sm:px-5 py-3 sm:py-4 bg-[#141418] border-b-2 border-[#363644] space-y-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="font-serif text-lg sm:text-xl font-semibold text-[#1B1814] leading-tight">
+                  <h2 className="font-serif text-lg sm:text-xl font-semibold text-white leading-tight">
                     Xem trước bản in bảng phân cảnh
                   </h2>
-                  <p className="font-mono text-[10px] sm:text-[11px] text-[#1B1814]/65 mt-1 tabular-nums leading-snug">
+                  <p className="font-mono text-[10px] sm:text-[11px] text-white/55 mt-1 tabular-nums leading-snug">
                     {project.scenes.length} phân cảnh · {project.shots.length} cảnh quay · Tổng {totalDuration.toFixed(1)} giây · A4 dọc ({PRINT_LAYOUT_META[printColumns].perPage} cảnh / trang)
                   </p>
                 </div>
                 <button
                   onClick={() => setShowPrintModal(false)}
-                  className="w-9 h-9 border border-[#1B1814] bg-white hover:bg-[#1B1814] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                  className="w-9 h-9 border-[1.5px] border-[#363644] bg-[#1c1c24] text-white/80 hover:bg-white hover:text-[#121214] inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
                   title="Đóng"
                 >
                   <X className="w-4 h-4" />
@@ -473,7 +481,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
               </div>
 
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <div className="grid grid-cols-3 sm:inline-flex items-center border-[1.5px] border-[#1B1814] bg-white p-0.5">
+                <div className="grid grid-cols-3 sm:inline-flex items-center border-[1.5px] border-[#363644] bg-[#121214] p-0.5">
                   {([1, 2, 3] as PrintColumns[]).map((cols) => {
                     const active = printColumns === cols;
                     return (
@@ -482,8 +490,8 @@ export const VideoView: React.FC<VideoViewProps> = ({
                         onClick={() => setPrintColumns(cols)}
                         className={`px-2.5 h-8 sm:h-7 font-mono text-[10px] font-bold uppercase tracking-[0.04em] transition-colors whitespace-nowrap cursor-pointer ${
                           active
-                            ? 'bg-[#1B1814] text-white'
-                            : 'text-[#1B1814]/70 hover:bg-[#F2EFE9]'
+                            ? 'bg-white text-[#121214]'
+                            : 'text-white/65 hover:text-white hover:bg-[#1f1f26]'
                         }`}
                       >
                         {PRINT_LAYOUT_META[cols].label}
@@ -495,7 +503,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
                   <button
                     onClick={handleDownloadPdf}
                     disabled={isExportingPdf}
-                    className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 h-9 font-mono text-[11px] font-bold uppercase tracking-[0.05em] bg-[#B23A22] text-white border-[1.5px] border-[#1B1814] shadow-[2px_2px_0_#1B1814] hover:bg-[#962E1A] disabled:opacity-60 whitespace-nowrap cursor-pointer"
+                    className="btn-ink-solid inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 h-9 font-mono text-[11px] font-bold uppercase tracking-[0.05em] disabled:opacity-60 whitespace-nowrap cursor-pointer"
                   >
                     {isExportingPdf ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
@@ -519,26 +527,27 @@ export const VideoView: React.FC<VideoViewProps> = ({
 
             {printNotice && (
               <div
-                className={`px-5 py-2.5 border-b border-[#1B1814]/20 font-mono text-xs font-medium flex items-center justify-between gap-2 ${
+                className={`px-5 py-2.5 border-b border-[#363644] font-mono text-xs font-medium flex items-center justify-between gap-2 ${
                   printNotice.type === 'ok'
-                    ? 'bg-emerald-50 text-emerald-900'
+                    ? 'bg-emerald-950/70 text-emerald-200'
                     : printNotice.type === 'err'
-                      ? 'bg-red-50 text-[#B23A22]'
-                      : 'bg-[#F7F5F0] text-[#1B1814]'
+                      ? 'bg-red-950/70 text-red-200'
+                      : 'bg-[#1f1f26] text-white/85'
                 }`}
               >
                 <span>{printNotice.text}</span>
                 <button
                   onClick={() => setPrintNotice(null)}
-                  className="p-0.5 hover:bg-black/5 shrink-0 cursor-pointer"
+                  className="p-0.5 hover:bg-white/10 shrink-0 cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
             )}
 
-            <div className="flex-1 overflow-y-auto studio-scroll p-3 sm:p-7 bg-[#E9E4DB]">
-              <div className="max-w-[780px] mx-auto bg-white border-[1.5px] border-[#1B1814] shadow-[4px_4px_0_rgba(27,24,20,0.18)] p-4 sm:p-8 space-y-5 sm:space-y-6">
+            {/* Inner A4 print sheet stays pure white for accurate WYSIWYG printing */}
+            <div className="flex-1 overflow-y-auto studio-scroll p-3 sm:p-7 bg-[#0d0d10]">
+              <div className="max-w-[780px] mx-auto bg-white border-[1.5px] border-[#1B1814] shadow-[6px_6px_0_#000000] p-4 sm:p-8 space-y-5 sm:space-y-6">
                 <div className="border-b-[2px] border-[#1B1814] pb-3.5 relative">
                   <div className="h-[3px] w-24 bg-[#B23A22] absolute -bottom-[2.5px] left-0" />
                   <h3 className="font-serif text-2xl font-normal text-[#1B1814]">
@@ -606,7 +615,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
         </div>
       )}
 
-      {/* Printable Storyboard Sheet (for browser native print) */}
+      {/* Printable Storyboard Sheet (for browser native print — stays white) */}
       <div className="hidden print-only p-4 space-y-6 bg-white">
         <div className="border-b-2 border-[#1B1814] pb-3">
           <h1 className="font-serif text-3xl font-normal text-[#1B1814]">
