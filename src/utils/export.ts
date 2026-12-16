@@ -72,7 +72,7 @@ export async function exportArtboardElementToPng(
 export function exportProjectJson(project: Project): void {
   const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
-  triggerDownload(url, `${slugify(project.title || 'inkboard')}.json`);
+  triggerDownload(url, `${slugify(project.title || 'phan-canh-vn')}.json`);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 

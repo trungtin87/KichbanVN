@@ -11,14 +11,14 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 
 function slugify(input: string): string {
   return (
-    (input || 'inkboard')
+    (input || 'phan-canh-vn')
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/đ/g, 'd')
       .replace(/Đ/g, 'D')
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'inkboard'
+      .replace(/^-+|-+$/g, '') || 'phan-canh-vn'
   );
 }
 
@@ -383,7 +383,7 @@ export async function exportStoryboardPdf(
     // Footer
     ctx.fillStyle = '#78716C';
     ctx.font = '500 13px "Space Mono", monospace';
-    ctx.fillText('INKBOARD — BẢNG PHÂN CẢNH IN ẤN', marginX, A4_H_PX - 28);
+    ctx.fillText('PHÂN CẢNH VN — BẢNG PHÂN CẢNH IN ẤN', marginX, A4_H_PX - 28);
     ctx.textAlign = 'right';
     ctx.fillText(new Date().toLocaleDateString('vi-VN'), A4_W_PX - marginX, A4_H_PX - 28);
     ctx.textAlign = 'left';
@@ -392,7 +392,7 @@ export async function exportStoryboardPdf(
   }
 
   const pdfBlob = buildPdfFromJpegPages(pageJpegs, A4_W_PX, A4_H_PX);
-  const filename = `${slugify(project.title || 'inkboard')}-bang-phan-canh.pdf`;
+  const filename = `${slugify(project.title || 'phan-canh-vn')}-bang-phan-canh.pdf`;
   const url = URL.createObjectURL(pdfBlob);
   const a = document.createElement('a');
   a.href = url;

@@ -1,11 +1,10 @@
 import React, { useRef, useState } from 'react';
 import { FileUp, X } from 'lucide-react';
-import { parseScriptText } from '../../utils/scriptParser';
-import { Scene, Shot } from '../../types/storyboard';
+import { ParsedScript, parseScriptText } from '../../utils/scriptParser';
 
 interface ImportScriptModalProps {
   onClose: () => void;
-  onImport: (data: { scenes: Scene[]; shots: Shot[]; detectedTitle?: string }) => void;
+  onImport: (data: ParsedScript) => void;
 }
 
 export const ImportScriptModal: React.FC<ImportScriptModalProps> = ({
@@ -14,21 +13,18 @@ export const ImportScriptModal: React.FC<ImportScriptModalProps> = ({
 }) => {
   const fileRef = useRef<HTMLInputElement>(null);
   const [rawText, setRawText] = useState('');
-  const [preview, setPreview] = useState<{
-    scenes: Scene[];
-    shots: Shot[];
-    detectedTitle?: string;
-  } | null>(null);
+  const [preview, setPreview] = useState<ParsedScript | null>(null);
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      setRawText(String(reader.result || ''));
+      const content = String(reader.result || '');
+      setRawText(content);
       setPreview(null);
     };
-    reader.readAsText(file);
+    reader.readAsText(file, 'utf-8');
     e.target.value = '';
   };
 
@@ -36,6 +32,8 @@ export const ImportScriptModal: React.FC<ImportScriptModalProps> = ({
     if (!rawText.trim()) return;
     setPreview(parseScriptText(rawText));
   };
+
+  const directorNotesCount = preview?.metadata?.directorNotesCount || 0;
 
   return (
     <div
@@ -60,13 +58,13 @@ export const ImportScriptModal: React.FC<ImportScriptModalProps> = ({
           {!preview ? (
             <>
               <p className="text-xs text-[#1B1814]/70 leading-relaxed">
-                Dán kịch bản bên dưới hoặc chọn tệp. Hệ thống sẽ tự động nhận diện phân cảnh và từng cảnh quay.
+                Dán kịch bản bên dưới hoặc chọn tệp. Hỗ trợ đầy đủ trang tiêu đề tiếng Việt, tóm tắt cảnh, lời thoại nhiều dòng và ghi chú đạo diễn.
               </p>
               <textarea
                 rows={9}
                 value={rawText}
                 onChange={(e) => setRawText(e.target.value)}
-                placeholder={`TRONG NHÀ. QUÁN CÀ PHÊ - SÁNG\nAlex ngồi bên cửa sổ, mở máy tính xách tay.\n\nALEX: Ý tưởng này quá hay!\n\nNGOÀI TRỜI. CÔNG VIÊN - CHIỀU\nJim và Mina chạy bộ dọc hàng cây.`}
+                placeholder={`Tên tác phẩm: CHUYẾN TÀU ĐÊM\nTác giả: Nguyễn Minh Khang\n\nNỘI. SÂN GA HÀ NỘI - ĐÊM\n= Minh đợi chuyến tàu cuối năm.\n\nĐồng hồ lớn chỉ 22 giờ 45 phút.\n\nMINH\n(khẽ cười)\nCô vẫn bán muộn thế này ạ?`}
                 className="w-full px-4 py-3 font-serif text-base bg-white border-[1.5px] border-[#1B1814] focus:border-[#B23A22] outline-none resize-none leading-relaxed placeholder:text-[#1B1814]/35"
               />
               <button
@@ -84,16 +82,50 @@ export const ImportScriptModal: React.FC<ImportScriptModalProps> = ({
               <input
                 ref={fileRef}
                 type="file"
-                accept=".txt,.fountain,.fdx"
+                accept=".txt,.fountain,.fdx,.xml"
                 className="hidden"
                 onChange={handleFile}
               />
             </>
           ) : (
             <div className="space-y-3">
+              {(preview.detectedTitle || preview.metadata?.authors || preview.metadata?.subtitle) && (
+                <div className="border-[1.5px] border-[#1B1814] bg-white px-3.5 py-2.5 space-y-0.5">
+                  {preview.detectedTitle && (
+                    <div className="font-serif text-base font-bold text-[#1B1814]">
+                      {preview.detectedTitle}
+                    </div>
+                  )}
+                  {preview.metadata?.subtitle && (
+                    <div className="text-xs italic text-[#1B1814]/70">
+                      {preview.metadata.subtitle}
+                    </div>
+                  )}
+                  {preview.metadata?.authors && (
+                    <div className="font-mono text-[11px] text-[#1B1814]/80">
+                      {preview.metadata.credit ? `${preview.metadata.credit}: ` : 'Tác giả: '}
+                      <strong>{preview.metadata.authors}</strong>
+                    </div>
+                  )}
+                  {(preview.metadata?.version || preview.metadata?.draftDate) && (
+                    <div className="font-mono text-[10px] text-[#1B1814]/55">
+                      {[preview.metadata.version, preview.metadata.draftDate]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className="font-mono text-xs uppercase tracking-[0.06em] text-[#1B1814]/75">
                 Phát hiện <strong className="text-[#B23A22]">{preview.scenes.length} phân cảnh</strong> và{' '}
-                <strong className="text-[#B23A22]">{preview.shots.length} cảnh quay</strong>:
+                <strong className="text-[#B23A22]">{preview.shots.length} cảnh quay</strong>
+                {directorNotesCount > 0 ? (
+                  <>
+                    {' '}· <strong className="text-[#B23A22]">{directorNotesCount} ghi chú đạo diễn</strong>
+                  </>
+                ) : null}
+                :
               </div>
               <div className="max-h-72 overflow-y-auto studio-scroll space-y-3 border-[1.5px] border-[#1B1814] p-3.5 bg-[#F7F5F0]">
                 {preview.scenes.map((sc, i) => (
@@ -101,18 +133,43 @@ export const ImportScriptModal: React.FC<ImportScriptModalProps> = ({
                     <div className="font-mono text-[11px] font-bold text-[#1B1814] uppercase border-b border-[#1B1814]/20 pb-1">
                       PHÂN CẢNH {String(i + 1).padStart(2, '0')} · {sc.title}
                     </div>
+                    {sc.synopsis && (
+                      <div className="text-[11px] italic text-[#1B1814]/70 px-1">
+                        Tóm tắt: {sc.synopsis}
+                      </div>
+                    )}
                     {preview.shots
                       .filter((sh) => sh.sceneId === sc.id)
                       .map((sh, j) => (
                         <div
                           key={sh.id}
-                          className="text-xs bg-white border border-[#1B1814]/25 px-3 py-2 text-[#1B1814] font-serif text-sm"
+                          className="bg-white border border-[#1B1814]/25 px-3 py-2 text-[#1B1814] font-serif text-sm space-y-1"
                         >
-                          <span className="font-mono text-[11px] font-bold text-[#B23A22] mr-2">
-                            #{String(j + 1).padStart(2, '0')}
-                          </span>
-                          {sh.scriptLines[0]?.speaker ? `${sh.scriptLines[0].speaker}: ` : ''}
-                          {sh.scriptLines[0]?.text}
+                          {sh.scriptLines.map((ln, k) => (
+                            <div key={ln.id}>
+                              {k === 0 && (
+                                <span className="font-mono text-[11px] font-bold text-[#B23A22] mr-2">
+                                  #{String(j + 1).padStart(2, '0')}
+                                </span>
+                              )}
+                              {ln.type === 'dialogue' && ln.speaker ? (
+                                <>
+                                  <strong className="font-mono text-[11px] uppercase mr-1">
+                                    {ln.speaker}:
+                                  </strong>
+                                  <span>{ln.text}</span>
+                                </>
+                              ) : ln.type === 'note' ? (
+                                <span className="italic text-[#1B1814]/75 text-xs">{ln.text}</span>
+                              ) : ln.type === 'caption' ? (
+                                <span className="font-mono text-xs font-bold uppercase text-[#B23A22]">
+                                  {ln.text}
+                                </span>
+                              ) : (
+                                <span>{ln.text}</span>
+                              )}
+                            </div>
+                          ))}
                         </div>
                       ))}
                   </div>

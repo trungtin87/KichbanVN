@@ -232,7 +232,7 @@ export async function exportProjectToVideo(
 
     const blob = await stopPromise;
     const ext = blob.type.includes('mp4') ? 'mp4' : chosen.ext;
-    const filename = `${slugify(project.title || 'inkboard')}-animatic.${ext}`;
+    const filename = `${slugify(project.title || 'phan-canh-vn')}-animatic.${ext}`;
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

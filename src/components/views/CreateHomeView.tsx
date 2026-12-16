@@ -11,6 +11,7 @@ import {
 import { LookStyle, Project } from '../../types/storyboard';
 import { CANVAS_PRESETS, LOOK_STYLES } from '../../data/presets';
 import { ShotArtboardPreview } from '../canvas/ShotArtboardPreview';
+import { PWAInstallButton } from '../pwa/PWAInstallButton';
 
 interface CreateHomeViewProps {
   projects: Project[];
@@ -103,7 +104,7 @@ export const CreateHomeView: React.FC<CreateHomeViewProps> = ({
       {/* Architectural Header */}
       <header className="sticky top-0 z-30 h-16 px-5 sm:px-10 bg-white border-b-[1.5px] border-[#1B1814] flex items-center justify-between gap-8">
         <span className="font-serif text-xl font-semibold tracking-[-0.02em] text-[#1B1814] whitespace-nowrap shrink-0">
-          InkBoard
+          Phân Cảnh VN
         </span>
         <nav className="hidden sm:flex items-center gap-7 font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-[#1B1814]/70">
           <a href="#create" className="hover:text-[#B23A22] transition-colors whitespace-nowrap shrink-0">
@@ -116,13 +117,16 @@ export const CreateHomeView: React.FC<CreateHomeViewProps> = ({
             Kích thước
           </a>
         </nav>
-        <button
-          onClick={() => onCreateBlank(1280, 720, selectedStyle)}
-          className="btn-ink-solid inline-flex items-center gap-1.5 px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.06em] whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-          Dự án mới
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <PWAInstallButton variant="header" />
+          <button
+            onClick={() => onCreateBlank(1280, 720, selectedStyle)}
+            className="btn-ink-solid inline-flex items-center gap-1.5 px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.06em] whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+            Dự án mới
+          </button>
+        </div>
       </header>
 
       <main className="flex-1 px-5 sm:px-10 py-10 sm:py-14 max-w-[1080px] w-full mx-auto space-y-14">
@@ -343,7 +347,7 @@ export const CreateHomeView: React.FC<CreateHomeViewProps> = ({
       </main>
 
       <footer className="h-[38px] bg-[#1B1814] text-white flex items-center justify-between px-5 sm:px-10 font-mono text-[10px] tracking-[0.12em] uppercase shrink-0">
-        <span>InkBoard — Trình biên tập bảng phân cảnh</span>
+        <span>Phân Cảnh VN — Trình biên tập bảng phân cảnh</span>
         <span>{projects.length} dự án đã lưu</span>
       </footer>
     </div>

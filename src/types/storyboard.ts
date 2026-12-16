@@ -362,6 +362,7 @@ export interface Shot {
 export interface Scene {
   id: string;
   title: string;
+  synopsis?: string;
   collapsed?: boolean;
 }
 
@@ -413,6 +414,7 @@ export interface ScreenplayBlock {
 }
 
 export interface ScreenplayMeta {
+  subtitle?: string;
   credit?: string;
   source?: string;
   copyright?: string;

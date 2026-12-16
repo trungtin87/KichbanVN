@@ -326,7 +326,7 @@ function buildFinalCutXmlV5(project: Project, panels: IndexedPanel[]): string {
 <!DOCTYPE xmeml>
 <xmeml version="5">
   <sequence id="seq-1">
-    <name>${xmlEsc(project.title || 'InkBoard Storyboard')}</name>
+    <name>${xmlEsc(project.title || 'Phân Cảnh VN Storyboard')}</name>
     <duration>${totalFrames}</duration>
     <rate>
       <timebase>${FPS}</timebase>
@@ -379,7 +379,7 @@ function buildStoryboardProScript(project: Project, panels: IndexedPanel[]): str
 
   // Strict ES5 JavaScript for Toon Boom Storyboard Pro's embedded QtScript engine
   return `/*
- * InkBoard -> Toon Boom Storyboard Pro Auto-Importer (ES5 QtScript)
+ * Phan Canh VN -> Toon Boom Storyboard Pro Auto-Importer (ES5 QtScript)
  * Du an: ${project.title.replace(/\*\//g, '')}
  *
  * CACH CHAY:
@@ -388,7 +388,7 @@ function buildStoryboardProScript(project: Project, panels: IndexedPanel[]): str
  * 3. Vao menu: Windows > Script Editor.
  * 4. Bam File > Import Script... -> chon file "import_to_storyboard_pro.js" nay.
  *    (Hoac dan toan bo noi dung file vao Script Editor).
- * 5. Chon ham "importInkBoardProject" -> bam nut Run (hinh tam giac).
+ * 5. Chon ham "importPhanCanhVNProject" -> bam nut Run (hinh tam giac).
  * 6. Chon thu muc vua giai nen (thu muc chua thu muc con "panels/").
  */
 
@@ -429,7 +429,7 @@ function _safeSetCaption(cm, fieldName, panelId, text) {
   }
 }
 
-function importInkBoardProject() {
+function importPhanCanhVNProject() {
   var folder = "";
   try {
     folder = FileDialog.getExistingDirectory(
@@ -442,7 +442,7 @@ function importInkBoardProject() {
   }
 
   if (!folder) {
-    MessageLog.trace("[InkBoard] Da huy chon thu muc.");
+    MessageLog.trace("[Phan Canh VN] Da huy chon thu muc.");
     return;
   }
 
@@ -508,7 +508,7 @@ function importInkBoardProject() {
     try {
       sb.setPanelDuration(panelId, item.frames);
     } catch (eDur) {
-      MessageLog.trace("[InkBoard] Bo qua thoi luong cho " + item.baseName + ": " + eDur);
+      MessageLog.trace("[Phan Canh VN] Bo qua thoi luong cho " + item.baseName + ": " + eDur);
     }
 
     // Import panel PNG as a layer
@@ -544,7 +544,7 @@ function importInkBoardProject() {
   }
 
   var summary =
-    "Da nhap xong tu InkBoard!\\n" +
+    "Da nhap xong tu Phan Canh VN!\\n" +
     "- Tong panel tao moi: " + createdPanels + " / " + INKBOARD_PANELS.length + "\\n" +
     "- Anh da chen thanh cong: " + importedImages + " / " + INKBOARD_PANELS.length;
 
@@ -552,7 +552,7 @@ function importInkBoardProject() {
     summary += "\\n\\nCac panel chua chen duoc anh:\\n- " + failedImages.slice(0, 10).join("\\n- ");
   }
 
-  MessageLog.trace("[InkBoard] " + summary);
+  MessageLog.trace("[Phan Canh VN] " + summary);
   try {
     MessageBox.information(summary);
   } catch (eMsg) {
@@ -561,7 +561,7 @@ function importInkBoardProject() {
 }
 
 // Tu dong chay neu nguoi dung bam Run truc tiep
-importInkBoardProject();
+importPhanCanhVNProject();
 `;
 }
 
@@ -578,7 +578,7 @@ CÁCH 1 (KHUYÊN DÙNG - TỰ ĐỘNG BẰNG SCRIPT, TRÁNH LỖI NHẬP TAY):
 3. Mở: Windows > Script Editor.
 4. Vào menu File > Import Script... -> chọn file "import_to_storyboard_pro.js".
    (Hoặc copy toàn bộ nội dung file .js dán trực tiếp vào khung Script Editor).
-5. Bấm Run (nút tam giác) -> nếu có danh sách hàm, chọn "importInkBoardProject".
+5. Bấm Run (nút tam giác) -> nếu có danh sách hàm, chọn "importPhanCanhVNProject".
 6. Khi hộp thoại hiện ra, chọn thư mục bạn vừa giải nén (thư mục có chứa "panels/").
 -> Script sẽ TỰ ĐỘNG tạo Scene, Panel, đặt thời lượng frame, chèn ảnh PNG và điền Action / Dialogue / Slugging!
 -> Sau đó chỉ cần bấm File > Save để lưu thẳng thành file .sboard gốc.
@@ -601,7 +601,7 @@ export async function exportStoryboardProPackage(
   project: Project,
   onProgress?: (current: number, total: number, label: string) => void
 ): Promise<void> {
-  const slug = slugify(project.title || 'inkboard');
+  const slug = slugify(project.title || 'phan-canh-vn');
   const panels = buildIndexedPanels(project);
   const zip = new JSZip();
   const panelsFolder = zip.folder('panels');

@@ -15,8 +15,10 @@ import {
   MoreVertical,
   Package,
   Printer,
+  Redo2,
   ScrollText,
   Settings,
+  Undo2,
   Upload,
 } from 'lucide-react';
 import {
@@ -29,7 +31,7 @@ import {
   StoryboardLayout,
 } from './types/storyboard';
 import { createBlankProject, createId, createSeedProject } from './data/presets';
-import { parseScriptText } from './utils/scriptParser';
+import { ParsedScript, parseScriptText } from './utils/scriptParser';
 import { exportProjectJson } from './utils/export';
 import { exportProjectToVectorSvg } from './utils/vectorExport';
 import { exportStoryboardProPackage } from './utils/storyboardProExport';
@@ -43,8 +45,17 @@ import { StoryBibleView } from './components/views/StoryBibleView';
 import { VideoView } from './components/views/VideoView';
 import { ImportScriptModal } from './components/modals/ImportScriptModal';
 import { ProjectSettingsModal } from './components/modals/ProjectSettingsModal';
+import { OfflineIndicator } from './components/pwa/OfflineIndicator';
+import { PWAInstallButton } from './components/pwa/PWAInstallButton';
 
 const STORAGE_KEY = 'inkboard_projects_v4';
+const MAX_HISTORY = 40;
+const HISTORY_DEBOUNCE_MS = 650;
+
+interface HistoryState {
+  past: Project[];
+  future: Project[];
+}
 
 const VIEW_META: { id: EditorView; label: string; icon: React.ReactNode }[] = [
   { id: 'bible', label: 'Hồ sơ câu chuyện', icon: <BookOpen className="w-4 h-4" /> },
@@ -85,9 +96,14 @@ export default function App() {
   const [printRequestNonce, setPrintRequestNonce] = useState(0);
   const importJsonRef = useRef<HTMLInputElement>(null);
 
-  // History stack for Undo/Redo within the active project
-  const [past, setPast] = useState<Project[]>([]);
-  const [future, setFuture] = useState<Project[]>([]);
+  // Atomic ref-safe history stack for global Undo/Redo within the active project
+  const [history, setHistory] = useState<HistoryState>({ past: [], future: [] });
+  const historyRef = useRef<HistoryState>(history);
+  const lastBurstTimeRef = useRef<number>(0);
+
+  useEffect(() => {
+    historyRef.current = history;
+  }, [history]);
 
   // Persist projects to localStorage
   useEffect(() => {
@@ -103,6 +119,17 @@ export default function App() {
     [projects, activeProjectId]
   );
 
+  const projectsRef = useRef<Project[]>(projects);
+  const activeProjectRef = useRef<Project>(activeProject);
+
+  useEffect(() => {
+    projectsRef.current = projects;
+  }, [projects]);
+
+  useEffect(() => {
+    activeProjectRef.current = activeProject;
+  }, [activeProject]);
+
   const activeShotIndex = useMemo(() => {
     const idx = activeProject.shots.findIndex((s) => s.id === activeShotId);
     return idx >= 0 ? idx : 0;
@@ -111,49 +138,122 @@ export default function App() {
   const activeShot = activeProject.shots[activeShotIndex] || activeProject.shots[0];
   const previousShot = activeShotIndex > 0 ? activeProject.shots[activeShotIndex - 1] : undefined;
 
+  const resetHistory = useCallback(() => {
+    const empty: HistoryState = { past: [], future: [] };
+    historyRef.current = empty;
+    lastBurstTimeRef.current = 0;
+    setHistory(empty);
+  }, []);
+
   const updateActiveProject = useCallback(
-    (updater: (proj: Project) => Project, recordHistory = false) => {
-      setProjects((prev) => {
-        const current = prev.find((p) => p.id === activeProject.id);
-        if (!current) return prev;
-        if (recordHistory) {
-          setPast((h) => [...h.slice(-24), current]);
-          setFuture([]);
-        }
-        const next = { ...updater(current), updatedAt: Date.now() };
-        return prev.map((p) => (p.id === current.id ? next : p));
-      });
+    (updater: (proj: Project) => Project, recordHistory: boolean | 'debounce' = false) => {
+      const targetId = activeProjectRef.current.id;
+      const current = projectsRef.current.find((p) => p.id === targetId);
+      if (!current) return;
+
+      const updated = updater(current);
+      if (updated === current) return;
+
+      const next: Project = { ...updated, updatedAt: Date.now() };
+      const now = Date.now();
+
+      const shouldPushHistory =
+        recordHistory === true ||
+        (recordHistory === 'debounce' && now - lastBurstTimeRef.current > HISTORY_DEBOUNCE_MS);
+
+      if (recordHistory === 'debounce') {
+        lastBurstTimeRef.current = now;
+      } else if (recordHistory === true) {
+        lastBurstTimeRef.current = 0;
+      }
+
+      if (shouldPushHistory) {
+        const snapshot: Project = JSON.parse(JSON.stringify(current));
+        const nextHistory: HistoryState = {
+          past: [...historyRef.current.past.slice(-(MAX_HISTORY - 1)), snapshot],
+          future: [],
+        };
+        historyRef.current = nextHistory;
+        setHistory(nextHistory);
+      }
+
+      const nextProjects = projectsRef.current.map((p) => (p.id === current.id ? next : p));
+      projectsRef.current = nextProjects;
+      activeProjectRef.current = next;
+      setProjects(nextProjects);
     },
-    [activeProject.id]
+    []
   );
 
   const handleUndo = useCallback(() => {
-    setPast((prevPast) => {
-      if (prevPast.length === 0) return prevPast;
-      const previous = prevPast[prevPast.length - 1];
-      setFuture((f) => [activeProject, ...f.slice(0, 24)]);
-      setProjects((ps) => ps.map((p) => (p.id === previous.id ? previous : p)));
-      return prevPast.slice(0, -1);
-    });
-  }, [activeProject]);
+    const { past, future } = historyRef.current;
+    if (past.length === 0) return;
+    const previous = past[past.length - 1];
+    const currentSnapshot: Project = JSON.parse(JSON.stringify(activeProjectRef.current));
+    const nextHistory: HistoryState = {
+      past: past.slice(0, -1),
+      future: [currentSnapshot, ...future.slice(0, MAX_HISTORY - 1)],
+    };
+    historyRef.current = nextHistory;
+    lastBurstTimeRef.current = 0;
+    setHistory(nextHistory);
+
+    const nextProjects = projectsRef.current.map((p) => (p.id === previous.id ? previous : p));
+    projectsRef.current = nextProjects;
+    activeProjectRef.current = previous;
+    setProjects(nextProjects);
+  }, []);
 
   const handleRedo = useCallback(() => {
-    setFuture((prevFuture) => {
-      if (prevFuture.length === 0) return prevFuture;
-      const next = prevFuture[0];
-      setPast((p) => [...p.slice(-24), activeProject]);
-      setProjects((ps) => ps.map((p) => (p.id === next.id ? next : p)));
-      return prevFuture.slice(1);
-    });
-  }, [activeProject]);
+    const { past, future } = historyRef.current;
+    if (future.length === 0) return;
+    const next = future[0];
+    const currentSnapshot: Project = JSON.parse(JSON.stringify(activeProjectRef.current));
+    const nextHistory: HistoryState = {
+      past: [...past.slice(-(MAX_HISTORY - 1)), currentSnapshot],
+      future: future.slice(1),
+    };
+    historyRef.current = nextHistory;
+    lastBurstTimeRef.current = 0;
+    setHistory(nextHistory);
+
+    const nextProjects = projectsRef.current.map((p) => (p.id === next.id ? next : p));
+    projectsRef.current = nextProjects;
+    activeProjectRef.current = next;
+    setProjects(nextProjects);
+  }, []);
+
+  // Global keyboard shortcuts for Undo / Redo across all editor views
+  useEffect(() => {
+    if (route !== 'editor') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
+        return;
+      }
+      const mod = e.metaKey || e.ctrlKey;
+      if (!mod) return;
+      const key = e.key.toLowerCase();
+      if (key === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        handleUndo();
+      } else if ((key === 'z' && e.shiftKey) || (key === 'y' && e.ctrlKey)) {
+        e.preventDefault();
+        handleRedo();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [route, handleUndo, handleRedo]);
 
   const handleOpenProject = (projectId: string, startView: 'storyboard' | 'canvas' = 'storyboard') => {
     const target = projects.find((p) => p.id === projectId);
     if (!target) return;
     setActiveProjectId(target.id);
     setActiveShotId(target.shots[0]?.id || '');
-    setPast([]);
-    setFuture([]);
+    resetHistory();
     setView(startView);
     setRoute('editor');
   };
@@ -163,38 +263,71 @@ export default function App() {
     setProjects((prev) => [proj, ...prev]);
     setActiveProjectId(proj.id);
     setActiveShotId(proj.shots[0].id);
-    setPast([]);
-    setFuture([]);
+    resetHistory();
     setView('canvas');
     setRoute('editor');
   };
 
   const handleCreateFromText = (text: string, style: LookStyle) => {
     const parsed = parseScriptText(text);
+    const base = createBlankProject(parsed.detectedTitle || 'Phân cảnh mới', 1280, 720, style);
     const proj: Project = {
-      ...createBlankProject(parsed.detectedTitle || 'Phân cảnh mới', 1280, 720, style),
+      ...base,
       scenes: parsed.scenes,
       shots: parsed.shots,
+      ...(parsed.blocks ? { screenplay: parsed.blocks } : {}),
+      scriptDetails: {
+        ...base.scriptDetails,
+        scriptTitle: parsed.detectedTitle || base.scriptDetails.scriptTitle,
+        authors: parsed.metadata?.authors || base.scriptDetails.authors,
+        version: parsed.metadata?.version || base.scriptDetails.version,
+        draftDate: parsed.metadata?.draftDate || base.scriptDetails.draftDate,
+        contact: parsed.metadata?.contact || base.scriptDetails.contact,
+      },
+      screenplayMeta: {
+        ...base.screenplayMeta,
+        ...(parsed.metadata?.subtitle ? { subtitle: parsed.metadata.subtitle } : {}),
+        ...(parsed.metadata?.credit ? { credit: parsed.metadata.credit } : {}),
+        ...(parsed.metadata?.source ? { source: parsed.metadata.source } : {}),
+        ...(parsed.metadata?.copyright ? { copyright: parsed.metadata.copyright } : {}),
+      },
     };
     setProjects((prev) => [proj, ...prev]);
     setActiveProjectId(proj.id);
     setActiveShotId(proj.shots[0]?.id || '');
-    setPast([]);
-    setFuture([]);
+    resetHistory();
     setView('storyboard');
     setRoute('editor');
   };
 
-  const handleImportIntoProject = (data: { scenes: Scene[]; shots: Shot[]; detectedTitle?: string }) => {
+  const handleImportIntoProject = (data: ParsedScript) => {
     if (route === 'home') {
+      const base = createBlankProject(data.detectedTitle || 'Kịch bản đã nhập', 1280, 720, 'ink');
       const proj: Project = {
-        ...createBlankProject(data.detectedTitle || 'Kịch bản đã nhập', 1280, 720, 'ink'),
+        ...base,
         scenes: data.scenes,
         shots: data.shots,
+        ...(data.blocks ? { screenplay: data.blocks } : {}),
+        scriptDetails: {
+          ...base.scriptDetails,
+          scriptTitle: data.detectedTitle || base.scriptDetails.scriptTitle,
+          authors: data.metadata?.authors || base.scriptDetails.authors,
+          version: data.metadata?.version || base.scriptDetails.version,
+          draftDate: data.metadata?.draftDate || base.scriptDetails.draftDate,
+          contact: data.metadata?.contact || base.scriptDetails.contact,
+        },
+        screenplayMeta: {
+          ...base.screenplayMeta,
+          ...(data.metadata?.subtitle ? { subtitle: data.metadata.subtitle } : {}),
+          ...(data.metadata?.credit ? { credit: data.metadata.credit } : {}),
+          ...(data.metadata?.source ? { source: data.metadata.source } : {}),
+          ...(data.metadata?.copyright ? { copyright: data.metadata.copyright } : {}),
+        },
       };
       setProjects((prev) => [proj, ...prev]);
       setActiveProjectId(proj.id);
       setActiveShotId(proj.shots[0]?.id || '');
+      resetHistory();
       setView('storyboard');
       setRoute('editor');
     } else {
@@ -204,6 +337,22 @@ export default function App() {
           title: data.detectedTitle || proj.title,
           scenes: data.scenes,
           shots: data.shots,
+          ...(data.blocks ? { screenplay: data.blocks } : {}),
+          scriptDetails: {
+            ...proj.scriptDetails,
+            scriptTitle: data.detectedTitle || proj.scriptDetails.scriptTitle,
+            authors: data.metadata?.authors || proj.scriptDetails.authors,
+            version: data.metadata?.version || proj.scriptDetails.version,
+            draftDate: data.metadata?.draftDate || proj.scriptDetails.draftDate,
+            contact: data.metadata?.contact || proj.scriptDetails.contact,
+          },
+          screenplayMeta: {
+            ...proj.screenplayMeta,
+            ...(data.metadata?.subtitle ? { subtitle: data.metadata.subtitle } : {}),
+            ...(data.metadata?.credit ? { credit: data.metadata.credit } : {}),
+            ...(data.metadata?.source ? { source: data.metadata.source } : {}),
+            ...(data.metadata?.copyright ? { copyright: data.metadata.copyright } : {}),
+          },
         }),
         true
       );
@@ -244,7 +393,7 @@ export default function App() {
       sceneId: targetSceneId,
       background: '#FFFFFF',
       updatedAt: Date.now(),
-      properties: { duration: 3, shotSize: 'Trung cảnh (MS)', cameraAngle: 'Ngang tầm mắt' },
+      properties: { duration: 3, shotSize: 'Trung cảnh (từ thắt lưng trở lên)', cameraAngle: 'Ngang tầm mắt' },
       scriptLines: [{ id: createId('line'), type: 'action', text: '' }],
       elements: [],
     };
@@ -369,6 +518,7 @@ export default function App() {
             onImport={handleImportIntoProject}
           />
         )}
+        <OfflineIndicator />
       </>
     );
   }
@@ -462,18 +612,41 @@ export default function App() {
           </div>
         </div>
 
-        {/* Right: Overflow menu */}
-        <div className="relative shrink-0">
-          <button
-            onClick={() => {
-              setShowRightMenu((v) => !v);
-              setShowViewMenu(false);
-            }}
-            className="w-[38px] h-[38px] border border-[#1B1814] rounded-[2px] bg-transparent text-[#1B1814] hover:bg-[#F2EFE9] inline-flex items-center justify-center transition-colors cursor-pointer"
-            title="Tùy chọn dự án"
-          >
-            <MoreVertical className="w-[18px] h-[18px]" />
-          </button>
+        {/* Right: Global Undo/Redo + Overflow menu */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="inline-flex items-center h-[38px] bg-white border border-[#1B1814] rounded-[2px] shrink-0">
+            <button
+              onClick={handleUndo}
+              disabled={history.past.length === 0}
+              className="w-[34px] sm:w-[38px] h-full inline-flex items-center justify-center text-[#1B1814] hover:bg-[#F2EFE9] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              title="Hoàn tác (Ctrl+Z)"
+              aria-label="Hoàn tác"
+            >
+              <Undo2 className="w-4 h-4" />
+            </button>
+            <div className="w-px h-5 bg-[#1B1814]/20" />
+            <button
+              onClick={handleRedo}
+              disabled={history.future.length === 0}
+              className="w-[34px] sm:w-[38px] h-full inline-flex items-center justify-center text-[#1B1814] hover:bg-[#F2EFE9] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              title="Làm lại (Ctrl+Shift+Z)"
+              aria-label="Làm lại"
+            >
+              <Redo2 className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="relative shrink-0">
+            <button
+              onClick={() => {
+                setShowRightMenu((v) => !v);
+                setShowViewMenu(false);
+              }}
+              className="w-[38px] h-[38px] border border-[#1B1814] rounded-[2px] bg-transparent text-[#1B1814] hover:bg-[#F2EFE9] inline-flex items-center justify-center transition-colors cursor-pointer"
+              title="Tùy chọn dự án"
+            >
+              <MoreVertical className="w-[18px] h-[18px]" />
+            </button>
 
           {showRightMenu && (
             <>
@@ -577,9 +750,14 @@ export default function App() {
                   <Printer className="w-4 h-4 text-[#1B1814]/65" />
                   In bảng phân cảnh
                 </button>
+                <PWAInstallButton
+                  variant="menu"
+                  onAction={() => setShowRightMenu(false)}
+                />
               </div>
             </>
           )}
+          </div>
         </div>
       </header>
 
@@ -600,24 +778,33 @@ export default function App() {
             onDuplicateShot={handleDuplicateShot}
             onDeleteShot={handleDeleteShot}
             onUpdateShot={(shotId, updater) =>
-              updateActiveProject((proj) => ({
-                ...proj,
-                shots: proj.shots.map((s) => (s.id === shotId ? updater(s) : s)),
-              }))
+              updateActiveProject(
+                (proj) => ({
+                  ...proj,
+                  shots: proj.shots.map((s) => (s.id === shotId ? updater(s) : s)),
+                }),
+                'debounce'
+              )
             }
             onUpdateSceneTitle={(sceneId, title) =>
-              updateActiveProject((proj) => ({
-                ...proj,
-                scenes: proj.scenes.map((sc) => (sc.id === sceneId ? { ...sc, title } : sc)),
-              }))
+              updateActiveProject(
+                (proj) => ({
+                  ...proj,
+                  scenes: proj.scenes.map((sc) => (sc.id === sceneId ? { ...sc, title } : sc)),
+                }),
+                'debounce'
+              )
             }
             onToggleSceneCollapse={(sceneId) =>
-              updateActiveProject((proj) => ({
-                ...proj,
-                scenes: proj.scenes.map((sc) =>
-                  sc.id === sceneId ? { ...sc, collapsed: !sc.collapsed } : sc
-                ),
-              }))
+              updateActiveProject(
+                (proj) => ({
+                  ...proj,
+                  scenes: proj.scenes.map((sc) =>
+                    sc.id === sceneId ? { ...sc, collapsed: !sc.collapsed } : sc
+                  ),
+                }),
+                true
+              )
             }
             onReorderShots={handleReorderShots}
           />
@@ -630,8 +817,8 @@ export default function App() {
             previousShot={previousShot}
             shotIndex={activeShotIndex}
             totalShots={activeProject.shots.length}
-            canUndo={past.length > 0}
-            canRedo={future.length > 0}
+            canUndo={history.past.length > 0}
+            canRedo={history.future.length > 0}
             onUndo={handleUndo}
             onRedo={handleRedo}
             onUpdateShot={(updater, recordHistory = false) =>
@@ -692,17 +879,23 @@ export default function App() {
             onAddShot={handleAddShot}
             onAddScene={handleAddScene}
             onUpdateSceneTitle={(sceneId, title) =>
-              updateActiveProject((proj) => ({
-                ...proj,
-                scenes: proj.scenes.map((sc) => (sc.id === sceneId ? { ...sc, title } : sc)),
-              }))
+              updateActiveProject(
+                (proj) => ({
+                  ...proj,
+                  scenes: proj.scenes.map((sc) => (sc.id === sceneId ? { ...sc, title } : sc)),
+                }),
+                'debounce'
+              )
             }
             onDeleteScene={handleDeleteScene}
             onUpdateShot={(shotId, updater) =>
-              updateActiveProject((proj) => ({
-                ...proj,
-                shots: proj.shots.map((s) => (s.id === shotId ? updater(s) : s)),
-              }))
+              updateActiveProject(
+                (proj) => ({
+                  ...proj,
+                  shots: proj.shots.map((s) => (s.id === shotId ? updater(s) : s)),
+                }),
+                'debounce'
+              )
             }
             onDeleteShot={handleDeleteShot}
           />
@@ -711,7 +904,7 @@ export default function App() {
         {view === 'bible' && (
           <StoryBibleView
             project={activeProject}
-            onUpdateProject={(updater) => updateActiveProject(updater)}
+            onUpdateProject={(updater) => updateActiveProject(updater, 'debounce')}
           />
         )}
 
@@ -719,10 +912,13 @@ export default function App() {
           <VideoView
             project={activeProject}
             onUpdateShot={(shotId, updater) =>
-              updateActiveProject((proj) => ({
-                ...proj,
-                shots: proj.shots.map((s) => (s.id === shotId ? updater(s) : s)),
-              }))
+              updateActiveProject(
+                (proj) => ({
+                  ...proj,
+                  shots: proj.shots.map((s) => (s.id === shotId ? updater(s) : s)),
+                }),
+                'debounce'
+              )
             }
             onEditShot={(id) => {
               setActiveShotId(id);
@@ -736,7 +932,7 @@ export default function App() {
       {view !== 'canvas' && view !== 'screenplay' && (
         <footer className="no-print h-[34px] sm:h-[36px] bg-[#1B1814] text-white flex items-center justify-between px-3 sm:px-10 font-mono text-[10px] tracking-[0.08em] sm:tracking-[0.12em] uppercase shrink-0 gap-3">
           <span className="truncate">
-            InkBoard — {activeProject.title || 'Chưa có tiêu đề'}
+            Phân Cảnh VN — {activeProject.title || 'Chưa có tiêu đề'}
           </span>
           <span className="whitespace-nowrap shrink-0 tabular-nums text-white/85">
             {activeProject.scenes.length} phân cảnh · {activeProject.shots.length} cảnh quay
@@ -809,6 +1005,8 @@ export default function App() {
           {exportProgress}
         </div>
       )}
+
+      <OfflineIndicator />
     </div>
   );
 }

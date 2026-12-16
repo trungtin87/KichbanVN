@@ -606,17 +606,113 @@ function mapFdxType(rawType: string | null): ScreenplayElementType {
 export interface ParsedFinalDraftResult {
   blocks: ScreenplayBlock[];
   title?: string;
+  subtitle?: string;
   credit?: string;
   authors?: string;
   source?: string;
+  version?: string;
   draftDate?: string;
   contact?: string;
   copyright?: string;
+  sceneSynopses?: Record<string, string>;
+  directorNotesCount?: number;
+}
+
+const VIET_SCENE_HEADING_RE =
+  /^(INT\.?\/EXT\.?|I\/E\.?|INT\.|EXT\.|EST\.|TRONG\/NGOÀI\s+NHÀ\.|TRONG\s+NHÀ\.|NGOÀI\s+TRỜI\.|NỘI\/NGOẠI\.|NỘI\s+CẢNH\.|NGOẠI\s+CẢNH\.|NỘI\.|NGOẠI\.|SCENE\s+\d+|PHÂN\s+CẢNH\s+\d+|CẢNH\s+\d+)/i;
+
+const VIET_CREDIT_RE =
+  /^(by|written\s+by|screenplay\s+by|script\s+by|kịch\s+bản(?:\s+của)?|viết\s+bởi|biên\s+kịch|tác\s+giả|tạo\s+bởi)$/i;
+
+const VIET_TRANSITION_SUFFIX_RE =
+  /^(CẮT\s+SANG:|CHUYỂN\s+CẢNH.*:|HÒA\s+HÌNH.*:|TAN\s+DẦN.*:|HIỆN\s+DẦN.*:|MỜ\s+DẦN.*:|CUT\s+TO:|FADE\s+(?:IN|OUT|TO).*|DISSOLVE\s+TO:|SMASH\s+CUT\s+TO:)$/i;
+
+const VN_TITLE_META_KEY_MAP: Record<string, keyof Pick<ParsedFinalDraftResult, 'title' | 'subtitle' | 'credit' | 'authors' | 'source' | 'version' | 'draftDate' | 'contact' | 'copyright'>> = {
+  'title': 'title',
+  'tên tác phẩm': 'title',
+  'ten tac pham': 'title',
+  'tên kịch bản': 'title',
+  'ten kich ban': 'title',
+  'subtitle': 'subtitle',
+  'phụ đề': 'subtitle',
+  'phu de': 'subtitle',
+  'credit': 'credit',
+  'vai trò': 'credit',
+  'vai tro': 'credit',
+  'author': 'authors',
+  'authors': 'authors',
+  'tác giả': 'authors',
+  'tac gia': 'authors',
+  'biên kịch': 'authors',
+  'bien kich': 'authors',
+  'source': 'source',
+  'dựa trên': 'source',
+  'dua tren': 'source',
+  'version': 'version',
+  'phiên bản': 'version',
+  'phien ban': 'version',
+  'bản thảo': 'version',
+  'draft date': 'draftDate',
+  'draft': 'draftDate',
+  'ngày bản thảo': 'draftDate',
+  'ngay ban thao': 'draftDate',
+  'contact': 'contact',
+  'liên hệ': 'contact',
+  'lien he': 'contact',
+  'copyright': 'copyright',
+  'bản quyền': 'copyright',
+  'ban quyen': 'copyright',
+};
+
+function splitVersionAndDate(raw: string): { version?: string; draftDate?: string } {
+  const clean = raw.trim();
+  if (!clean) return {};
+  const parts = clean
+    .split(/\s*[·•|]\s*/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length >= 2) {
+    return {
+      version: parts[0],
+      draftDate: parts.slice(1).join(' · '),
+    };
+  }
+  if (/bản thảo|draft|ver\.?|phiên bản/i.test(clean)) {
+    return { version: clean };
+  }
+  return { draftDate: clean };
+}
+
+function isLikelyUppercaseLine(text: string): boolean {
+  const cleaned = text.replace(/\s*\([^)]*\)\s*/g, '').trim();
+  if (!cleaned) return false;
+  // Must contain at least one letter and equal its uppercase form
+  return /\p{L}/u.test(cleaned) && cleaned === cleaned.toUpperCase();
+}
+
+function isLikelyCharacterCue(line: string): boolean {
+  const trimmed = line.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('@')) return true;
+  if (trimmed.length < 2 || trimmed.length > 48) return false;
+  if (VIET_SCENE_HEADING_RE.test(trimmed)) return false;
+  if (trimmed.endsWith(':') || trimmed.startsWith('>') || trimmed.startsWith('=') || trimmed.startsWith('[[')) {
+    return false;
+  }
+  if (/[.!?…]$/.test(trimmed) && !/\([^)]+\)$/.test(trimmed)) return false;
+  if (!isLikelyUppercaseLine(trimmed)) return false;
+  const wordCount = trimmed.replace(/\([^)]*\)/g, '').trim().split(/\s+/).filter(Boolean).length;
+  return wordCount >= 1 && wordCount <= 5;
+}
+
+export function isFdxXml(raw: string): boolean {
+  const trimmed = raw.trim();
+  return trimmed.startsWith('<?xml') || trimmed.includes('<FinalDraft');
 }
 
 /**
  * Parses a genuine Final Draft `.fdx` XML file using DOMParser, preserving exact paragraph types,
- * scene numbers, and title page fields.
+ * scene numbers, Vietnamese 8-field title pages, and custom ScriptNotes (SceneSynopsis & DirectorNote).
  */
 export function parseFinalDraftFdx(xmlString: string): ParsedFinalDraftResult {
   const parser = new DOMParser();
@@ -626,7 +722,7 @@ export function parseFinalDraftFdx(xmlString: string): ParsedFinalDraftResult {
     throw new Error('Tệp .fdx không đúng định dạng XML của Final Draft.');
   }
 
-  const blocks: ScreenplayBlock[] = [];
+  const contentBlocks: ScreenplayBlock[] = [];
   const contentEl = doc.querySelector('FinalDraft > Content') || doc.querySelector('Content');
   if (contentEl) {
     const paragraphs = Array.from(contentEl.children).filter((el) => el.tagName === 'Paragraph');
@@ -635,30 +731,126 @@ export function parseFinalDraftFdx(xmlString: string): ParsedFinalDraftResult {
       const sceneNumber = p.getAttribute('Number') || undefined;
       const textNodes = Array.from(p.querySelectorAll('Text'));
       const text = textNodes.map((n) => n.textContent || '').join('');
-      blocks.push(createScreenplayBlock(fdxType, text, sceneNumber));
+      contentBlocks.push(createScreenplayBlock(fdxType, text, sceneNumber));
     }
   }
 
-  // Extract TitlePage hints if present
+  // Extract custom <ScriptNotes> (SceneSynopsis & DirectorNote)
+  const sceneSynopses: Record<string, string> = {};
+  const directorNotesByAfterIdx = new Map<number, string[]>();
+  let directorNotesCount = 0;
+
+  const scriptNotesEl = doc.querySelector('FinalDraft > ScriptNotes');
+  if (scriptNotesEl) {
+    const synopsisEls = Array.from(scriptNotesEl.querySelectorAll('SceneSynopsis'));
+    for (const syn of synopsisEls) {
+      const scNum = (syn.getAttribute('SceneNumber') || '').trim();
+      const synText = (syn.getAttribute('Title') || syn.textContent || '').trim();
+      if (scNum && synText) {
+        sceneSynopses[scNum] = synText;
+      }
+    }
+
+    const noteEls = Array.from(scriptNotesEl.querySelectorAll('DirectorNote'));
+    for (const dn of noteEls) {
+      const noteText = (dn.getAttribute('Text') || dn.textContent || '').trim();
+      if (!noteText) continue;
+      const rawIdx = parseInt(dn.getAttribute('AfterContentIndex') || '', 10);
+      const afterIdx = Number.isFinite(rawIdx)
+        ? Math.max(-1, Math.min(contentBlocks.length - 1, rawIdx))
+        : contentBlocks.length - 1;
+      const arr = directorNotesByAfterIdx.get(afterIdx) || [];
+      arr.push(noteText);
+      directorNotesByAfterIdx.set(afterIdx, arr);
+      directorNotesCount += 1;
+    }
+  }
+
+  // Merge director notes inline right after their referenced content paragraph
+  const blocks: ScreenplayBlock[] = [];
+  const beforeStartNotes = directorNotesByAfterIdx.get(-1);
+  if (beforeStartNotes) {
+    beforeStartNotes.forEach((txt) => blocks.push(createScreenplayBlock('general', txt)));
+  }
+  contentBlocks.forEach((blk, idx) => {
+    blocks.push(blk);
+    const notesAfter = directorNotesByAfterIdx.get(idx);
+    if (notesAfter) {
+      notesAfter.forEach((txt) => blocks.push(createScreenplayBlock('general', txt)));
+    }
+  });
+
+  // Extract TitlePage metadata (supports both standard Final Draft & Vietnamese 8-paragraph format)
   const titlePageEl = doc.querySelector('FinalDraft > TitlePage > Content');
   let title: string | undefined;
-  let authors: string | undefined;
+  let subtitle: string | undefined;
   let credit: string | undefined;
+  let authors: string | undefined;
+  let source: string | undefined;
+  let version: string | undefined;
+  let draftDate: string | undefined;
+  let contact: string | undefined;
+  let copyright: string | undefined;
+
   if (titlePageEl) {
-    const tLines = Array.from(titlePageEl.children)
+    const tEntries = Array.from(titlePageEl.children)
       .filter((el) => el.tagName === 'Paragraph')
-      .map((p) =>
-        Array.from(p.querySelectorAll('Text'))
+      .map((p) => {
+        const alignment = (p.getAttribute('Alignment') || '').toLowerCase();
+        const text = Array.from(p.querySelectorAll('Text'))
           .map((n) => n.textContent || '')
           .join('')
-          .trim()
-      )
-      .filter(Boolean);
+          .trim();
+        return { alignment, text };
+      })
+      .filter((e) => e.text.length > 0);
 
-    if (tLines.length > 0) title = tLines[0];
-    if (tLines.length > 1 && /by|viết bởi|kịch bản/i.test(tLines[1])) {
-      credit = tLines[1];
-      if (tLines.length > 2) authors = tLines[2];
+    const centerEntries = tEntries.filter((e) => e.alignment !== 'left');
+    const leftEntries = tEntries.filter((e) => e.alignment === 'left');
+
+    if (centerEntries.length > 0) {
+      title = centerEntries[0].text;
+      const creditIdx = centerEntries.findIndex(
+        (e, i) => i > 0 && VIET_CREDIT_RE.test(e.text.trim())
+      );
+
+      if (creditIdx > 0) {
+        if (creditIdx > 1) {
+          subtitle = centerEntries
+            .slice(1, creditIdx)
+            .map((e) => e.text)
+            .join(' · ');
+        }
+        credit = centerEntries[creditIdx].text;
+        if (centerEntries[creditIdx + 1]) {
+          authors = centerEntries[creditIdx + 1].text;
+        }
+        if (centerEntries[creditIdx + 2]) {
+          source = centerEntries
+            .slice(creditIdx + 2)
+            .map((e) => e.text)
+            .join(' · ');
+        }
+      } else if (centerEntries.length > 1) {
+        subtitle = centerEntries[1].text;
+        if (centerEntries.length > 2) authors = centerEntries[2].text;
+        if (centerEntries.length > 3) source = centerEntries[3].text;
+      }
+    }
+
+    for (const entry of leftEntries) {
+      const t = entry.text;
+      if (/^©|bản quyền|copyright/i.test(t)) {
+        copyright = t;
+      } else if (t.includes('@') || /\b\d{8,11}\b/.test(t) || /liên hệ|contact/i.test(t)) {
+        contact = t;
+      } else if (/bản thảo|draft|phiên bản|tháng|ngày|\d{4}/i.test(t) && !draftDate && !version) {
+        const split = splitVersionAndDate(t);
+        version = split.version;
+        draftDate = split.draftDate;
+      } else if (!contact) {
+        contact = t;
+      }
     }
   }
 
@@ -667,14 +859,282 @@ export function parseFinalDraftFdx(xmlString: string): ParsedFinalDraftResult {
     blocks.push(createScreenplayBlock('action', ''));
   }
 
-  return { blocks, title, credit, authors };
+  return {
+    blocks,
+    title,
+    subtitle,
+    credit,
+    authors,
+    source,
+    version,
+    draftDate,
+    contact,
+    copyright,
+    sceneSynopses,
+    directorNotesCount,
+  };
 }
 
 /**
- * Converts a Final Draft screenplay into Storyboard scenes and shots so users can
- * immediately start boarding scenes on the InkBoard canvas.
+ * Parses Fountain `.fountain` / plain text screenplays including Vietnamese title-page keys
+ * (Tên tác phẩm, Phụ đề, Vai trò, Tác giả, Dựa trên, Ngày bản thảo, Liên hệ, Bản quyền),
+ * `= scene synopsis`, `[[director note]]`, `> TRANSITION`, and multi-line Character/Dialogue blocks.
  */
-export function convertScreenplayToScenesAndShots(blocks: ScreenplayBlock[]): {
+export function parseFountainText(raw: string): ParsedFinalDraftResult {
+  const normalized = raw.replace(/\r\n?/g, '\n').trim();
+  if (!normalized) {
+    return {
+      blocks: [
+        createScreenplayBlock('scene-heading', 'TRONG NHÀ. ĐỊA ĐIỂM - BAN NGÀY', '1'),
+        createScreenplayBlock('action', ''),
+      ],
+    };
+  }
+
+  let title: string | undefined;
+  let subtitle: string | undefined;
+  let credit: string | undefined;
+  let authors: string | undefined;
+  let source: string | undefined;
+  let version: string | undefined;
+  let draftDate: string | undefined;
+  let contact: string | undefined;
+  let copyright: string | undefined;
+
+  const rawParagraphs = normalized.split(/\n{2,}/);
+  let startParaIdx = 0;
+
+  // Detect optional Title Page key: value block at the top (supports Vietnamese & English keys)
+  const firstLines = rawParagraphs[0]
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  if (firstLines.length > 0) {
+    let matchedMetaLines = 0;
+    const tempMeta: Partial<ParsedFinalDraftResult> = {};
+    for (const line of firstLines) {
+      const m = line.match(/^([^:]{2,28}):\s*(.*)$/);
+      if (!m) break;
+      const key = m[1].trim().toLowerCase();
+      const val = m[2].trim();
+      const mapped = VN_TITLE_META_KEY_MAP[key];
+      if (!mapped) break;
+      matchedMetaLines += 1;
+      if (mapped === 'draftDate') {
+        const split = splitVersionAndDate(val);
+        if (split.version) tempMeta.version = split.version;
+        if (split.draftDate) tempMeta.draftDate = split.draftDate;
+      } else {
+        tempMeta[mapped] = val;
+      }
+    }
+
+    if (matchedMetaLines > 0 && matchedMetaLines === firstLines.length) {
+      title = tempMeta.title;
+      subtitle = tempMeta.subtitle;
+      credit = tempMeta.credit;
+      authors = tempMeta.authors;
+      source = tempMeta.source;
+      version = tempMeta.version;
+      draftDate = tempMeta.draftDate;
+      contact = tempMeta.contact;
+      copyright = tempMeta.copyright;
+      startParaIdx = 1;
+    }
+  }
+
+  const blocks: ScreenplayBlock[] = [];
+  const sceneSynopses: Record<string, string> = {};
+  let sceneCount = 0;
+  let currentSceneNumber = '';
+  let directorNotesCount = 0;
+
+  const bodyParagraphs = rawParagraphs.slice(startParaIdx);
+
+  for (const para of bodyParagraphs) {
+    const lines = para
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lines.length === 0) continue;
+
+    // 1. Check if paragraph starts with a Scene Heading (or forced `.HEADING`)
+    const first = lines[0];
+    const isForcedHeading = first.startsWith('.') && first.length > 1 && !first.startsWith('..');
+    if (isForcedHeading || VIET_SCENE_HEADING_RE.test(first)) {
+      let headingText = isForcedHeading ? first.slice(1).trim() : first;
+      let scNum: string | undefined;
+      const numMatch = headingText.match(/\s*#([^#]+)#\s*$/);
+      if (numMatch) {
+        scNum = numMatch[1].trim();
+        headingText = headingText.slice(0, numMatch.index).trim();
+      }
+      sceneCount += 1;
+      currentSceneNumber = scNum || String(sceneCount);
+      blocks.push(createScreenplayBlock('scene-heading', headingText.toUpperCase(), currentSceneNumber));
+
+      const remaining = lines.slice(1);
+      if (remaining.length > 0) {
+        parseBodySublines(remaining);
+      }
+      continue;
+    }
+
+    // 2. Single-line or multi-line paragraph handling
+    parseBodySublines(lines);
+  }
+
+  function parseBodySublines(lines: string[]): void {
+    let i = 0;
+    while (i < lines.length) {
+      const line = lines[i];
+
+      // Scene synopsis (`= ...`)
+      if (line.startsWith('=')) {
+        const synText = line.slice(1).trim();
+        if (synText) {
+          const targetKey = currentSceneNumber || String(Math.max(1, sceneCount));
+          sceneSynopses[targetKey] = sceneSynopses[targetKey]
+            ? `${sceneSynopses[targetKey]} ${synText}`
+            : synText;
+        }
+        i += 1;
+        continue;
+      }
+
+      // Fountain note (`[[...]]`, can span multiple lines within paragraph)
+      if (line.startsWith('[[')) {
+        let noteBuf = line;
+        while (!noteBuf.includes(']]') && i + 1 < lines.length) {
+          i += 1;
+          noteBuf += ` ${lines[i]}`;
+        }
+        const cleanedNote = noteBuf.replace(/^\[\[/, '').replace(/\]\]$/, '').trim();
+        if (cleanedNote) {
+          blocks.push(createScreenplayBlock('general', cleanedNote));
+          directorNotesCount += 1;
+        }
+        i += 1;
+        continue;
+      }
+
+      // Forced or standard Transition (`> CẮT SANG:`, `CẮT SANG:`)
+      if (
+        (line.startsWith('>') && !line.endsWith('<')) ||
+        (lines.length === 1 && VIET_TRANSITION_SUFFIX_RE.test(line))
+      ) {
+        const transText = line.replace(/^>\s*/, '').trim().toUpperCase();
+        if (transText) {
+          blocks.push(createScreenplayBlock('transition', transText));
+        }
+        i += 1;
+        continue;
+      }
+
+      // Forced Shot (`!...`)
+      if (line.startsWith('!') && line.length > 1) {
+        blocks.push(createScreenplayBlock('shot', line.slice(1).trim().toUpperCase()));
+        i += 1;
+        continue;
+      }
+
+      // Multi-line Character -> (Parenthetical) -> Dialogue block
+      if (i + 1 < lines.length && isLikelyCharacterCue(line)) {
+        const charName = line.replace(/^@/, '').trim().toUpperCase();
+        blocks.push(createScreenplayBlock('character', charName));
+        i += 1;
+        while (i < lines.length) {
+          const dLine = lines[i];
+          if (dLine.startsWith('[[') || dLine.startsWith('=') || dLine.startsWith('>')) {
+            break;
+          }
+          if (/^\([^)]*\)$/.test(dLine)) {
+            blocks.push(createScreenplayBlock('parenthetical', dLine));
+          } else {
+            blocks.push(createScreenplayBlock('dialogue', dLine));
+          }
+          i += 1;
+        }
+        continue;
+      }
+
+      // Inline `NHÂN VẬT: lời thoại` fallback for casual plain-text scripts
+      const colonMatch = line.match(/^([A-ZÀ-Ỹ0-9\s]{2,26}):\s*(.+)$/u);
+      if (colonMatch && isLikelyUppercaseLine(colonMatch[1]) && !VIET_TRANSITION_SUFFIX_RE.test(line)) {
+        blocks.push(createScreenplayBlock('character', colonMatch[1].trim().toUpperCase()));
+        blocks.push(createScreenplayBlock('dialogue', colonMatch[2].trim()));
+        i += 1;
+        continue;
+      }
+
+      // Standalone parenthetical or lyric
+      if (/^\([^)]*\)$/.test(line)) {
+        blocks.push(createScreenplayBlock('parenthetical', line));
+        i += 1;
+        continue;
+      }
+
+      // Plain action line(s)
+      const actionBuf: string[] = [line];
+      i += 1;
+      while (i < lines.length) {
+        const nextLine = lines[i];
+        if (
+          nextLine.startsWith('=') ||
+          nextLine.startsWith('[[') ||
+          nextLine.startsWith('>') ||
+          nextLine.startsWith('!') ||
+          (i + 1 < lines.length && isLikelyCharacterCue(nextLine))
+        ) {
+          break;
+        }
+        actionBuf.push(nextLine);
+        i += 1;
+      }
+      blocks.push(createScreenplayBlock('action', actionBuf.join(' ')));
+    }
+  }
+
+  if (blocks.length === 0) {
+    blocks.push(createScreenplayBlock('scene-heading', 'TRONG NHÀ. ĐỊA ĐIỂM - BAN NGÀY', '1'));
+    blocks.push(createScreenplayBlock('action', ''));
+  }
+
+  return {
+    blocks,
+    title,
+    subtitle,
+    credit,
+    authors,
+    source,
+    version,
+    draftDate,
+    contact,
+    copyright,
+    sceneSynopses,
+    directorNotesCount,
+  };
+}
+
+/**
+ * Automatically detects and parses `.fdx` XML, `.fountain`, or plain text scripts.
+ */
+export function parseScreenplayAuto(raw: string): ParsedFinalDraftResult {
+  if (isFdxXml(raw)) {
+    return parseFinalDraftFdx(raw);
+  }
+  return parseFountainText(raw);
+}
+
+/**
+ * Converts screenplay blocks (and optional per-scene synopses) into Storyboard scenes and shots
+ * so users can immediately start boarding scenes on the Phân Cảnh VN canvas.
+ */
+export function convertScreenplayToScenesAndShots(
+  blocks: ScreenplayBlock[],
+  sceneSynopses?: Record<string, string>
+): {
   scenes: Scene[];
   shots: Shot[];
 } {
@@ -682,15 +1142,22 @@ export function convertScreenplayToScenesAndShots(blocks: ScreenplayBlock[]): {
   const shots: Shot[] = [];
 
   let currentScene: Scene | null = null;
+  let sceneCounter = 0;
   let currentSpeaker = '';
   let pendingLines: ShotScriptLine[] = [];
 
   const flushShot = () => {
+    if (pendingLines.length === 0) return;
     if (!currentScene) {
-      currentScene = { id: createId('scene'), title: 'PHÂN CẢNH 1' };
+      sceneCounter += 1;
+      const syn = sceneSynopses?.[String(sceneCounter)];
+      currentScene = {
+        id: createId('scene'),
+        title: `PHÂN CẢNH ${sceneCounter}`,
+        ...(syn ? { synopsis: syn } : {}),
+      };
       scenes.push(currentScene);
     }
-    if (pendingLines.length === 0) return;
     shots.push({
       id: createId('shot'),
       sceneId: currentScene.id,
@@ -714,9 +1181,13 @@ export function convertScreenplayToScenesAndShots(blocks: ScreenplayBlock[]): {
     if (block.type === 'scene-heading') {
       flushShot();
       currentSpeaker = '';
+      sceneCounter += 1;
+      const scKey = block.sceneNumber?.trim() || String(sceneCounter);
+      const syn = sceneSynopses?.[scKey] || sceneSynopses?.[String(sceneCounter)];
       currentScene = {
         id: createId('scene'),
         title: text.toUpperCase(),
+        ...(syn ? { synopsis: syn } : {}),
       };
       scenes.push(currentScene);
     } else if (block.type === 'action' || block.type === 'shot') {
@@ -752,11 +1223,24 @@ export function convertScreenplayToScenesAndShots(blocks: ScreenplayBlock[]): {
       });
       flushShot();
     } else {
-      pendingLines.push({
-        id: createId('line'),
-        type: 'note',
-        text,
-      });
+      // Director notes / general notes attach to the most recent shot if in the same scene, else queue
+      const lastShot =
+        currentScene && shots.length > 0 && shots[shots.length - 1].sceneId === currentScene.id
+          ? shots[shots.length - 1]
+          : null;
+      if (pendingLines.length === 0 && lastShot) {
+        lastShot.scriptLines.push({
+          id: createId('line'),
+          type: 'note',
+          text,
+        });
+      } else {
+        pendingLines.push({
+          id: createId('line'),
+          type: 'note',
+          text,
+        });
+      }
     }
   }
 

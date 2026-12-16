@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<FinalDraft DocumentType="Script" Template="No" Version="4">
+  <Content>
+    <Paragraph Type="Scene Heading" Number="1">
+      <Text>NỘI. SÂN GA HÀ NỘI - ĐÊM</Text>
+    </Paragraph>
+    <Paragraph Type="Action">
+      <Text>Đồng hồ lớn trên sảnh chính chỉ 22 giờ 45 phút. Hơi sương mỏng bảng lảng dưới ánh đèn vàng cao áp. Hành khách lỉnh kỉnh va li, túi quà Tết.</Text>
+    </Paragraph>
+    <Paragraph Type="Action">
+      <Text>MINH (32 tuổi, áo khoác dạ sẫm màu, đeo túi bản vẽ dài) đứng tựa cột sắt, mắt dõi về bảng điện tử báo giờ tàu.</Text>
+    </Paragraph>
+    <Paragraph Type="Character">
+      <Text>BÀ LAN</Text>
+    </Paragraph>
+    <Paragraph Type="Parenthetical">
+      <Text>(rót nước sôi vào cốc thủy tinh)</Text>
+    </Paragraph>
+    <Paragraph Type="Dialogue">
+      <Text>Chú uống chén trà gừng cho ấm bụng. Tàu SE7 nay chậm mười phút vì sương mù đoạn Ninh Bình đấy.</Text>
+    </Paragraph>
+    <Paragraph Type="Character">
+      <Text>MINH</Text>
+    </Paragraph>
+    <Paragraph Type="Dialogue">
+      <Text>Dạ, cháu cảm ơn cô. Cô vẫn bán muộn thế này ạ?</Text>
+    </Paragraph>
+    <Paragraph Type="Character">
+      <Text>BÀ LAN</Text>
+    </Paragraph>
+    <Paragraph Type="Dialogue">
+      <Text>Còn khách đợi tàu là còn ấm nước nóng. Cậu đi làm xa mới về à?</Text>
+    </Paragraph>
+    <Paragraph Type="Action">
+      <Text>Minh khẽ gật đầu, hai tay ôm lấy thành cốc ấm nóng. Tiếng còi tàu rúc lên từ phía đường ray số 2.</Text>
+    </Paragraph>
+    <Paragraph Type="Transition">
+      <Text>CẮT SANG:</Text>
+    </Paragraph>
+    <Paragraph Type="Scene Heading" Number="2">
+      <Text>NỘI. TOA TÀU SỐ 4 - ĐÊM (CHUYỂN ĐỘNG)</Text>
+    </Paragraph>
+    <Paragraph Type="Action">
+      <Text>Ánh đèn neon dịu nhẹ chạy dọc trần toa. Tiếng bánh sắt lăn đều trên ray: xình xịch, xình xịch. Ngoài ô cửa kính, ánh đèn phố lùi dần vào màn đêm.</Text>
+    </Paragraph>
+    <Paragraph Type="Action">
+      <Text>Minh đặt túi bản vẽ lên giá hành lý. Khi ngồi xuống ghế, anh khựng lại khi thấy PHƯƠNG (30 tuổi, đang đọc dở cuốn sổ tay) ở ghế đối diện.</Text>
+    </Paragraph>
+    <Paragraph Type="Character">
+      <Text>PHƯƠNG</Text>
+    </Paragraph>
+    <Paragraph Type="Parenthetical">
+      <Text>(ngước lên, thoáng ngỡ ngàng rồi mỉm cười)</Text>
+    </Paragraph>
+    <Paragraph Type="Dialogue">
+      <Text>Bảy năm rồi mà anh vẫn giữ thói quen mua vé ghế sát cửa sổ à?</Text>
+    </Paragraph>
+    <Paragraph Type="Character">
+      <Text>MINH</Text>
+    </Paragraph>
+    <Paragraph Type="Dialogue">
+      <Text>Phương... Em cũng về chuyến này sao?</Text>
+    </Paragraph>
+  </Content>
+  <TitlePage>
+    <HeaderAndFooter FooterFirstPage="No" FooterVisible="No" HeaderFirstPage="No" HeaderVisible="No" StartingPage="1">
+      <Header><Paragraph><Text></Text></Paragraph></Header>
+      <Footer><Paragraph><Text></Text></Paragraph></Footer>
+    </HeaderAndFooter>
+    <Content>
+      <Paragraph Alignment="Center" FirstIndent="0.00" Leading="Regular" LeftIndent="1.00" RightIndent="7.50" SpaceBefore="288" Spacing="1" StartsNewPage="No">
+        <Text Style="Bold+Underline">CHUYẾN TÀU ĐÊM CUỐI NĂM</Text>
+      </Paragraph>
+      <Paragraph Alignment="Center" FirstIndent="0.00" Leading="Regular" LeftIndent="1.00" RightIndent="7.50" SpaceBefore="12" Spacing="1" StartsNewPage="No">
+        <Text>Kịch bản phim ngắn</Text>
+      </Paragraph>
+      <Paragraph Alignment="Center" FirstIndent="0.00" Leading="Regular" LeftIndent="1.00" RightIndent="7.50" SpaceBefore="24" Spacing="1" StartsNewPage="No">
+        <Text>Biên kịch</Text>
+      </Paragraph>
+      <Paragraph Alignment="Center" FirstIndent="0.00" Leading="Regular" LeftIndent="1.00" RightIndent="7.50" SpaceBefore="12" Spacing="1" StartsNewPage="No">
+        <Text>Nguyễn Minh Khang</Text>
+      </Paragraph>
+      <Paragraph Alignment="Center" FirstIndent="0.00" Leading="Regular" LeftIndent="1.00" RightIndent="7.50" SpaceBefore="12" Spacing="1" StartsNewPage="No">
+        <Text>Truyện ngắn gốc cùng tên</Text>
+      </Paragraph>
+      <Paragraph Alignment="Left" FirstIndent="0.00" Leading="Regular" LeftIndent="1.00" RightIndent="7.50" SpaceBefore="192" Spacing="1" StartsNewPage="No">
+        <Text>Bản thảo 2 · Tháng 12/2026</Text>
+      </Paragraph>
+      <Paragraph Alignment="Left" FirstIndent="0.00" Leading="Regular" LeftIndent="1.00" RightIndent="7.50" SpaceBefore="12" Spacing="1" StartsNewPage="No">
+        <Text>minhkhang.bienkich@example.com · Hà Nội</Text>
+      </Paragraph>
+      <Paragraph Alignment="Left" FirstIndent="0.00" Leading="Regular" LeftIndent="1.00" RightIndent="7.50" SpaceBefore="12" Spacing="1" StartsNewPage="No">
+        <Text>© 2026 Bảo lưu mọi quyền</Text>
+      </Paragraph>
+    </Content>
+  </TitlePage>
+  <HeaderAndFooter FooterFirstPage="No" FooterVisible="No" HeaderFirstPage="No" HeaderVisible="Yes" StartingPage="1">
+    <Header>
+      <Paragraph Alignment="Right">
+        <Text><DynamicLabel Type="Page #"/>.</Text>
+      </Paragraph>
+    </Header>
+    <Footer>
+      <Paragraph><Text></Text></Paragraph>
+    </Footer>
+  </HeaderAndFooter>
+  <PageLayout BackgroundColor="#FFFFFFFF" BottomMargin="72" BreakDialogueAndActionAtSentences="Yes" DocumentLeading="Normal" FooterMargin="36" ForegroundColor="#00000000" HeaderMargin="36" InvisiblesColor="#80808080" TopMargin="72" UsesSmartQuotes="Yes">
+    <PageSize Height="11.00" Width="8.50"/>
+    <AutoCastList AddParentheses="Yes" AutomaticallyGenerate="Yes" CastListElement="Cast List"/>
+  </PageLayout>
+  <ScriptNotes>
+    <SceneSynopsis SceneNumber="1" Title="Minh đợi chuyến tàu SE cuối năm trong cái rét ngọt cuối đông, gặp lại hàng nước quen." />
+    <SceneSynopsis SceneNumber="2" Title="Minh tìm thấy chỗ ngồi cạnh cửa sổ và bất ngờ gặp lại Phương." />
+    <DirectorNote AfterContentIndex="19" Text="Ghi chú đạo diễn: Giữ nhịp máy chậm ở cảnh đối thoại đầu tiên, tập trung vào ánh đèn phố phản chiếu trên mặt kính." />
+  </ScriptNotes>
+</FinalDraft>

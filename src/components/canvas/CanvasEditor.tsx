@@ -319,12 +319,6 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || editingTextId) return;
 
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
-        e.preventDefault();
-        if (e.shiftKey) onRedo();
-        else onUndo();
-        return;
-      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd' && selectedId) {
         e.preventDefault();
         duplicateElement(selectedId);

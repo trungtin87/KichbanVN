@@ -39,12 +39,12 @@ import {
   exportFinalDraftFdxFile,
   exportScreenplayFountainFile,
   getNextElementTypeOnEnter,
-  parseFinalDraftFdx,
+  parseScreenplayAuto,
 } from '../../utils/finalDraft';
 
 interface ScreenplayViewProps {
   project: Project;
-  onUpdateProject: (updater: (proj: Project) => Project, recordHistory?: boolean) => void;
+  onUpdateProject: (updater: (proj: Project) => Project, recordHistory?: boolean | 'debounce') => void;
   onSyncToStoryboard: (
     data: { scenes: Scene[]; shots: Shot[] },
     mode: 'replace' | 'append'
@@ -187,7 +187,10 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
   }, [activeBlocks, project.bibleEntries]);
 
   const updateBlocks = useCallback(
-    (updater: (prev: ScreenplayBlock[]) => ScreenplayBlock[], recordHistory = false) => {
+    (
+      updater: (prev: ScreenplayBlock[]) => ScreenplayBlock[],
+      recordHistory: boolean | 'debounce' = false
+    ) => {
       onUpdateProject(
         (proj) => ({
           ...proj,
@@ -200,15 +203,17 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
   );
 
   const handleTextChange = (blockId: string, rawValue: string) => {
-    updateBlocks((prev) =>
-      prev.map((b) => {
-        if (b.id !== blockId) return b;
-        const meta = SCREENPLAY_ELEMENT_META[b.type];
-        return {
-          ...b,
-          text: meta.uppercase ? rawValue.toUpperCase() : rawValue,
-        };
-      })
+    updateBlocks(
+      (prev) =>
+        prev.map((b) => {
+          if (b.id !== blockId) return b;
+          const meta = SCREENPLAY_ELEMENT_META[b.type];
+          return {
+            ...b,
+            text: meta.uppercase ? rawValue.toUpperCase() : rawValue,
+          };
+        }),
+      'debounce'
     );
   };
 
@@ -437,26 +442,38 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = parseFinalDraftFdx(String(reader.result || ''));
+        const parsed = parseScreenplayAuto(String(reader.result || ''));
         onUpdateProject(
           (proj) => ({
             ...proj,
+            title: parsed.title || proj.title,
             screenplay: parsed.blocks,
             scriptDetails: {
               ...proj.scriptDetails,
               scriptTitle: parsed.title || proj.scriptDetails.scriptTitle,
               authors: parsed.authors || proj.scriptDetails.authors,
+              version: parsed.version || proj.scriptDetails.version,
+              draftDate: parsed.draftDate || proj.scriptDetails.draftDate,
+              contact: parsed.contact || proj.scriptDetails.contact,
             },
             screenplayMeta: {
               ...proj.screenplayMeta,
+              ...(parsed.subtitle ? { subtitle: parsed.subtitle } : {}),
               ...(parsed.credit ? { credit: parsed.credit } : {}),
+              ...(parsed.source ? { source: parsed.source } : {}),
+              ...(parsed.copyright ? { copyright: parsed.copyright } : {}),
             },
           }),
           true
         );
         setSubView('script');
         setActiveBlockId(parsed.blocks[0]?.id || '');
-        showNotice(`Đã nhập ${parsed.blocks.length} đoạn từ tệp kịch bản (.fdx)`);
+        const extra: string[] = [];
+        const synCount = parsed.sceneSynopses ? Object.keys(parsed.sceneSynopses).length : 0;
+        if (synCount > 0) extra.push(`${synCount} tóm tắt cảnh`);
+        if (parsed.directorNotesCount) extra.push(`${parsed.directorNotesCount} ghi chú đạo diễn`);
+        const suffix = extra.length > 0 ? ` (${extra.join(', ')})` : '';
+        showNotice(`Đã nhập ${parsed.blocks.length} đoạn từ tệp "${file.name}"${suffix}`);
       } catch (err) {
         showNotice(
           err instanceof Error ? err.message : 'Không thể đọc tệp kịch bản này.',
@@ -514,7 +531,7 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
       <input
         ref={importFdxInputRef}
         type="file"
-        accept=".fdx,.xml"
+        accept=".fdx,.xml,.fountain,.txt"
         className="hidden"
         onChange={handleImportFdxFile}
       />
@@ -635,7 +652,7 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
                       className="sm:hidden w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#F2EFE9] text-left text-[#1B1814] cursor-pointer"
                     >
                       <FileUp className="w-4 h-4 text-[#1B1814]/70 shrink-0" />
-                      Nhập kịch bản có sẵn (.fdx)
+                      Nhập kịch bản (.fdx / .fountain)
                     </button>
                     {subView === 'script' && (
                       <button
@@ -1304,6 +1321,9 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
             <h1 className="text-xl font-bold uppercase underline underline-offset-4">
               {titleValue || 'CHƯA CÓ TIÊU ĐỀ'}
             </h1>
+            {project.screenplayMeta?.subtitle && (
+              <p className="italic">{project.screenplayMeta.subtitle}</p>
+            )}
             {project.scriptDetails?.authors && (
               <>
                 <p>{project.screenplayMeta?.credit || 'Kịch bản của'}</p>
