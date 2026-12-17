@@ -8,30 +8,147 @@ export type LookStyle = 'ink' | 'charcoal' | 'sketch' | 'minimal';
 
 export type LineType = 'action' | 'dialogue' | 'caption' | 'note' | 'lyric';
 
-export type CharacterId = 'trixcy' | 'jim' | 'niko' | 'luna' | 'alex' | 'maya' | 'mina';
+export type StickCharacterId =
+  | 'adult-male'
+  | 'adult-female'
+  | 'kid-male'
+  | 'kid-female';
+
+export type CharacterId =
+  | StickCharacterId
+  | 'trixcy'
+  | 'jim'
+  | 'niko'
+  | 'luna'
+  | 'alex'
+  | 'maya'
+  | 'mina';
 
 export type CharacterPose =
+  // Cơ bản & Di chuyển
   | 'stand'
+  | 'stand-casual'
   | 'walk'
+  | 'walk-hurry'
+  | 'run'
+  | 'sprint'
+  | 'sneak'
+  | 'stumble'
+  | 'jump'
+  | 'leap'
+  | 'tiptoe'
+  | 'stop-halt'
+  // Cảm xúc & Giao tiếp
   | 'wave'
+  | 'greet-bow'
+  | 'point'
+  | 'point-up'
+  | 'explain'
+  | 'shrug'
+  | 'cross-arms'
+  | 'think'
+  | 'headache'
+  | 'cheer'
+  | 'cry-kneel'
+  | 'scared'
+  | 'laugh-hold'
+  | 'whisper'
+  | 'salute'
+  | 'clap'
+  // Ngồi, Quỳ & Nằm
   | 'sit'
+  | 'sit-slouch'
+  | 'sit-cross'
+  | 'sit-lean-back'
+  | 'sit-edge'
+  | 'kneel'
+  | 'kneel-both'
+  | 'squat'
+  | 'crawl'
+  | 'lie-back'
+  | 'lie-stomach'
+  | 'fall-flat'
+  | 'faint-back'
+  | 'stretch-wake'
+  // Đời sống & Công việc
   | 'phone'
   | 'laptop'
-  | 'point'
-  | 'run'
-  | 'think';
+  | 'read'
+  | 'write-desk'
+  | 'carry-box'
+  | 'carry-heavy'
+  | 'push'
+  | 'pull'
+  | 'sweep'
+  | 'camera-shoot'
+  | 'megaphone'
+  | 'umbrella'
+  | 'eat-sit'
+  | 'look-binocular'
+  // Hành động, Thể thao & Võ thuật
+  | 'punch'
+  | 'uppercut'
+  | 'kick'
+  | 'high-kick'
+  | 'block'
+  | 'dodge'
+  | 'martial-ready'
+  | 'sword-slash'
+  | 'bow-arrow'
+  | 'throw'
+  | 'catch'
+  | 'climb'
+  | 'swim'
+  | 'balance'
+  | 'dance'
+  | 'lift-weights';
 
 export type CharacterExpression =
+  | 'none'
   | 'neutral'
   | 'happy'
-  | 'surprised'
-  | 'angry'
-  | 'sad'
+  | 'laugh'
+  | 'smile-blush'
+  | 'smirk'
+  | 'love'
+  | 'starry'
   | 'wink'
+  | 'surprised'
+  | 'shocked'
+  | 'scared'
+  | 'sad'
+  | 'cry'
+  | 'angry'
+  | 'furious'
   | 'think'
-  | 'laugh';
+  | 'confused'
+  | 'sleepy'
+  | 'dizzy'
+  | 'talk';
+
+export type StickMouthViseme = 'closed' | 'slight' | 'open' | 'wide' | 'round';
 
 export type CharacterCrop = 'full' | 'medium' | 'closeup';
+
+export type StickJointPoint = [number, number];
+
+export interface StickRigPose {
+  hip: StickJointPoint;
+  shoulder: StickJointPoint;
+  spineBend: number;
+  headDx?: number;
+  headDy?: number;
+  lElbow: StickJointPoint;
+  lHand: StickJointPoint;
+  rElbow: StickJointPoint;
+  rHand: StickJointPoint;
+  lKnee: StickJointPoint;
+  lFoot: StickJointPoint;
+  rKnee: StickJointPoint;
+  rFoot: StickJointPoint;
+  lToe?: -1 | 0 | 1;
+  rToe?: -1 | 0 | 1;
+}
 
 export type CharacterPartTab =
   | 'hair'
@@ -148,17 +265,24 @@ export type GlassesId =
   | 'aviator';
 
 export interface CharacterParts {
-  hair: HairStyleId;
-  face: FaceStyleId;
-  top: TopStyleId;
-  arms: ArmStyleId;
-  legs: LegStyleId;
-  wrinkles: WrinkleStyleId;
-  facialHair: FacialHairId;
-  glasses: GlassesId;
-  /** Optional scale modifier for kid proportions */
+  hair?: HairStyleId;
+  face?: FaceStyleId;
+  top?: TopStyleId;
+  arms?: ArmStyleId;
+  legs?: LegStyleId;
+  wrinkles?: WrinkleStyleId;
+  facialHair?: FacialHairId;
+  glasses?: GlassesId;
+  /** Child proportions (smaller body, slightly larger relative head) */
   isKid?: boolean;
-  /** Optional dark vs white hair fill override */
+  /** Female hair bow distinction */
+  hasBow?: boolean;
+  /** Bow fill color */
+  bowColor?: string;
+  /** Stroke thickness multiplier (0.75 = thin, 1 = normal, 1.35 = bold) */
+  strokeWeight?: number;
+  /** Custom joint positions edited directly on canvas or via sliders */
+  customRig?: Partial<StickRigPose>;
   hairTone?: 'dark' | 'light';
 }
 
@@ -208,6 +332,33 @@ export type TemplateId =
   | 'classroom'
   | 'living-room';
 
+export type PerspectiveGridMode = '1-point' | '2-point' | '3-point';
+export type PerspectivePlane = 'none' | 'depth' | 'left' | 'right' | 'floor';
+
+export interface ElementPerspective {
+  plane: PerspectivePlane;
+  rotateX: number; // -72..72 deg (floor/ceiling tilt)
+  rotateY: number; // -72..72 deg (left/right wall plane turn)
+  skewX: number;   // -45..45 deg
+  skewY: number;   // -45..45 deg
+  focalLength?: number; // CSS 3D perspective focal distance in px (default 720)
+}
+
+export interface ShotPerspectiveGrid {
+  enabled: boolean;
+  locked?: boolean;
+  mode: PerspectiveGridMode;
+  horizonY: number; // normalized 0.05..0.95 of canvasHeight
+  vp1X: number;     // normalized -0.6..1.6 of canvasWidth
+  vp2X: number;     // normalized -0.4..1.8 of canvasWidth
+  vp3X: number;     // normalized 0..1 of canvasWidth (for 3-point vertical VP)
+  vp3Y: number;     // normalized -1.4..2.4 of canvasHeight
+  groundY: number;  // normalized 0.4..1.1 of canvasHeight
+  density: number;  // 8..24 rays
+  opacity: number;  // 0.2..0.95
+  snapToGrid?: boolean;
+}
+
 export interface BaseCanvasElement {
   id: string;
   name: string;
@@ -221,6 +372,8 @@ export interface BaseCanvasElement {
   opacity?: number;
   locked?: boolean;
   hidden?: boolean;
+  groupId?: string;
+  perspective?: ElementPerspective;
 }
 
 export interface CharacterCropBox {
@@ -357,6 +510,8 @@ export interface ShotScriptLine {
   type: LineType;
   speaker?: string;
   text: string;
+  characterElementId?: string;
+  speechRate?: number;
 }
 
 export interface ShotProperties {
@@ -368,6 +523,11 @@ export interface ShotProperties {
   notes?: string;
 }
 
+export interface ShotGuides {
+  x: number[];
+  y: number[];
+}
+
 export interface Shot {
   id: string;
   sceneId: string;
@@ -375,6 +535,8 @@ export interface Shot {
   elements: CanvasElement[];
   background: string;
   properties: ShotProperties;
+  perspectiveGrid?: ShotPerspectiveGrid;
+  guides?: ShotGuides;
   updatedAt: number;
 }
 
@@ -456,6 +618,10 @@ export interface Project {
   scenes: Scene[];
   shots: Shot[];
   bibleEntries: BibleEntry[];
+  audioTrackId?: string;
+  audioTrackName?: string;
+  audioVolume?: number;
+  audioMuted?: boolean;
   createdAt: number;
   updatedAt: number;
 }

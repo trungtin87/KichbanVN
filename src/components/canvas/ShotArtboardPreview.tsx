@@ -1,12 +1,14 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { Shot } from '../../types/storyboard';
+import { Shot, StickMouthViseme } from '../../types/storyboard';
 import { ElementVisual } from '../vector/ElementRenderer';
+import { buildElementTransformCss } from '../../utils/perspective';
 
 interface ShotArtboardPreviewProps {
   shot: Shot;
   canvasWidth: number;
   canvasHeight: number;
   strokeColor?: string;
+  lipSyncVisemes?: Record<string, StickMouthViseme>;
   className?: string;
 }
 
@@ -19,6 +21,7 @@ export const ShotArtboardPreview: React.FC<ShotArtboardPreviewProps> = ({
   canvasWidth,
   canvasHeight,
   strokeColor,
+  lipSyncVisemes,
   className = '',
 }) => {
   const outerRef = useRef<HTMLDivElement>(null);
@@ -73,12 +76,16 @@ export const ShotArtboardPreview: React.FC<ShotArtboardPreviewProps> = ({
                   width: `${el.width}px`,
                   height: `${el.height}px`,
                   opacity: el.opacity ?? 1,
-                  transform: `rotate(${el.rotation || 0}deg)`,
+                  transform: buildElementTransformCss(el),
                   zIndex: isBg ? 1 : 10,
                 }}
               >
                 <div className="w-full h-full" style={{ transform: flip || undefined }}>
-                  <ElementVisual element={el} strokeColor={strokeColor} />
+                  <ElementVisual
+                    element={el}
+                    strokeColor={strokeColor}
+                    mouthViseme={el.type === 'character' ? lipSyncVisemes?.[el.id] : undefined}
+                  />
                 </div>
               </div>
             );

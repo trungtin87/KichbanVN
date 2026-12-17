@@ -4,6 +4,7 @@ import {
   CanvasElement,
   PathElement,
   ShapeElement,
+  StickMouthViseme,
 } from '../../types/storyboard';
 import { VectorCharacter } from './VectorCharacter';
 import { VectorPropSvg, VectorTemplateSvg } from './VectorAssets';
@@ -211,9 +212,10 @@ export const renderPathSvg = (el: PathElement) => {
 interface ElementVisualProps {
   element: CanvasElement;
   strokeColor?: string;
+  mouthViseme?: StickMouthViseme;
 }
 
-export const ElementVisual: React.FC<ElementVisualProps> = ({ element, strokeColor }) => {
+export const ElementVisual: React.FC<ElementVisualProps> = ({ element, strokeColor, mouthViseme }) => {
   switch (element.type) {
     case 'character':
       return (
@@ -223,6 +225,7 @@ export const ElementVisual: React.FC<ElementVisualProps> = ({ element, strokeCol
           bodyTurn={element.bodyTurn}
           headTurn={element.headTurn}
           expression={element.expression}
+          mouthViseme={mouthViseme}
           crop={element.crop}
           cropBox={element.cropBox}
           shirtColor={element.shirtColor}

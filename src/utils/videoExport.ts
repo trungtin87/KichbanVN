@@ -1,6 +1,14 @@
-import { Project } from '../types/storyboard';
+import { Project, Shot } from '../types/storyboard';
 import { getShotPrimaryText, slugify } from './export';
 import { buildShotSvgString } from './vectorExport';
+import {
+  buildShotLipSyncPlan,
+  collectPlanVisemeStates,
+  getActiveDialogueSubtitle,
+  getVisemesAtTime,
+  serializeVisemeMapKey,
+  ShotLipSyncPlan,
+} from './lipSync';
 
 export interface VideoRenderProgress {
   currentShot: number;
@@ -12,20 +20,33 @@ export interface VideoRenderProgress {
 export interface VideoRenderOptions {
   speed?: number;
   showSubtitles?: boolean;
+  enableLipSync?: boolean;
+  autoExtendDuration?: boolean;
   fps?: number;
+  audioTrackBlob?: Blob | null;
+  audioVolume?: number;
+  audioMuted?: boolean;
   signal?: AbortSignal;
   onProgress?: (progress: VideoRenderProgress) => void;
 }
 
-function pickBestMimeType(): { mimeType: string; ext: string } | null {
+function pickBestMimeType(hasAudio: boolean): { mimeType: string; ext: string } | null {
   if (typeof MediaRecorder === 'undefined') return null;
-  const candidates = [
-    { mimeType: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4' },
-    { mimeType: 'video/mp4', ext: 'mp4' },
-    { mimeType: 'video/webm;codecs=vp9', ext: 'webm' },
-    { mimeType: 'video/webm;codecs=vp8', ext: 'webm' },
-    { mimeType: 'video/webm', ext: 'webm' },
-  ];
+  const candidates = hasAudio
+    ? [
+        { mimeType: 'video/webm;codecs=vp9,opus', ext: 'webm' },
+        { mimeType: 'video/webm;codecs=vp8,opus', ext: 'webm' },
+        { mimeType: 'video/webm', ext: 'webm' },
+        { mimeType: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', ext: 'mp4' },
+        { mimeType: 'video/mp4', ext: 'mp4' },
+      ]
+    : [
+        { mimeType: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4' },
+        { mimeType: 'video/mp4', ext: 'mp4' },
+        { mimeType: 'video/webm;codecs=vp9', ext: 'webm' },
+        { mimeType: 'video/webm;codecs=vp8', ext: 'webm' },
+        { mimeType: 'video/webm', ext: 'webm' },
+      ];
   for (const c of candidates) {
     if (MediaRecorder.isTypeSupported(c.mimeType)) {
       return c;
@@ -103,22 +124,70 @@ function drawSubtitleOverlay(
   ctx.restore();
 }
 
+interface PreparedShotFrames {
+  shot: Shot;
+  plan: ShotLipSyncPlan;
+  effectiveSec: number;
+  durationMs: number;
+  fallbackSubtitle: string;
+  bg: string;
+  idleImg: HTMLImageElement;
+  imagesByState: Map<string, HTMLImageElement>;
+}
+
 /**
  * Renders the full storyboard animatic directly in the browser using pure SVG -> Canvas -> MediaRecorder.
- * Works 100% client-side (ideal for GitHub Pages and offline usage).
+ * Includes script-driven lip-sync viseme animation and auto-aligned dialogue timing.
  */
 export async function exportProjectToVideo(
   project: Project,
   options: VideoRenderOptions = {}
 ): Promise<{ ext: string; filename: string }> {
-  const { speed = 1, showSubtitles = true, fps = 30, signal, onProgress } = options;
+  const {
+    speed = 1,
+    showSubtitles = true,
+    enableLipSync = true,
+    autoExtendDuration = true,
+    fps = 30,
+    audioTrackBlob = null,
+    audioVolume = 0.85,
+    audioMuted = false,
+    signal,
+    onProgress,
+  } = options;
   const shots = project.shots;
   if (shots.length === 0) {
     throw new Error('Chưa có cảnh quay nào để xuất video.');
   }
 
-  const chosen = pickBestMimeType();
+  // Decode optional project audio track into Web Audio buffer before picking MIME type
+  let audioCtx: AudioContext | null = null;
+  let audioBuffer: AudioBuffer | null = null;
+  const wantsAudio = Boolean(audioTrackBlob && !audioMuted && audioVolume > 0);
+  if (wantsAudio && audioTrackBlob) {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (AudioCtx) {
+      try {
+        audioCtx = new AudioCtx();
+        const rawBuf = await audioTrackBlob.arrayBuffer();
+        audioBuffer = await audioCtx.decodeAudioData(rawBuf.slice(0));
+      } catch {
+        // Fallback to video-only cleanly if audio codec cannot be decoded
+        if (audioCtx) {
+          audioCtx.close().catch(() => {});
+          audioCtx = null;
+        }
+        audioBuffer = null;
+      }
+    }
+  }
+
+  const hasMuxedAudio = Boolean(audioCtx && audioBuffer);
+  const chosen = pickBestMimeType(hasMuxedAudio);
   if (!chosen) {
+    if (audioCtx) audioCtx.close().catch(() => {});
     throw new Error('Trình duyệt này chưa hỗ trợ ghi hình MediaRecorder.');
   }
 
@@ -130,27 +199,56 @@ export async function exportProjectToVideo(
   const outW = Math.max(2, Math.round((srcW * scale) / 2) * 2);
   const outH = Math.max(2, Math.round((srcH * scale) / 2) * 2);
 
-  // Step 1: Pre-render all shot SVGs into decoded HTMLImageElements
+  // Step 1: Pre-render all shot viseme states into decoded HTMLImageElements
   const totalShots = shots.length;
-  const frames: { img: HTMLImageElement; durationMs: number; subtitle: string; bg: string }[] = [];
+  const frames: PreparedShotFrames[] = [];
 
   for (let i = 0; i < totalShots; i++) {
     if (signal?.aborted) throw new Error('Đã hủy xuất video.');
+    const shot = shots[i];
+    const plan = buildShotLipSyncPlan(shot, project);
+    const effectiveSec = autoExtendDuration
+      ? Math.max(shot.properties.duration || 2, plan.recommendedDurationSec)
+      : shot.properties.duration || 2;
+    const durationMs = Math.max(300, Math.round((effectiveSec * 1000) / speed));
+
     onProgress?.({
       currentShot: i + 1,
       totalShots,
       percent: Math.round((i / totalShots) * 30),
-      status: `Đang chuẩn bị khung hình ${i + 1}/${totalShots}...`,
+      status:
+        enableLipSync && plan.cues.length > 0
+          ? `Đang dựng khẩu hình lip-sync cảnh ${i + 1}/${totalShots}...`
+          : `Đang chuẩn bị khung hình ${i + 1}/${totalShots}...`,
     });
-    const shot = shots[i];
-    const svg = await buildShotSvgString(project, shot, i);
-    const img = await loadSvgAsImage(svg);
-    const durationMs = Math.max(300, Math.round(((shot.properties.duration || 2) * 1000) / speed));
+
+    const imagesByState = new Map<string, HTMLImageElement>();
+    if (enableLipSync && plan.cues.length > 0) {
+      const visemeStates = collectPlanVisemeStates(plan, effectiveSec);
+      for (const [stateKey, visemes] of visemeStates.entries()) {
+        if (signal?.aborted) throw new Error('Đã hủy xuất video.');
+        const svg = await buildShotSvgString(project, shot, i, visemes);
+        const img = await loadSvgAsImage(svg);
+        imagesByState.set(stateKey, img);
+      }
+    } else {
+      const svg = await buildShotSvgString(project, shot, i);
+      const img = await loadSvgAsImage(svg);
+      imagesByState.set('idle', img);
+    }
+
+    const idleImg =
+      imagesByState.get('idle') || imagesByState.values().next().value!;
+
     frames.push({
-      img,
+      shot,
+      plan,
+      effectiveSec,
       durationMs,
-      subtitle: showSubtitles ? getShotPrimaryText(shot) : '',
+      fallbackSubtitle: getShotPrimaryText(shot),
       bg: shot.background || '#FFFFFF',
+      idleImg,
+      imagesByState,
     });
   }
 
@@ -163,7 +261,45 @@ export async function exportProjectToVideo(
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Không thể khởi tạo canvas kết xuất video.');
 
-  const stream = canvas.captureStream(fps);
+  const videoStream = canvas.captureStream(fps);
+  let audioSource: AudioBufferSourceNode | null = null;
+  let stream: MediaStream = videoStream;
+
+  if (audioCtx && audioBuffer) {
+    if (audioCtx.state === 'suspended') {
+      await audioCtx.resume().catch(() => {});
+    }
+    const dest = audioCtx.createMediaStreamDestination();
+    const gainNode = audioCtx.createGain();
+    gainNode.gain.value = Math.max(0, Math.min(1, audioVolume));
+    audioSource = audioCtx.createBufferSource();
+    audioSource.buffer = audioBuffer;
+    audioSource.playbackRate.value = speed;
+    audioSource.connect(gainNode);
+    gainNode.connect(dest);
+    stream = new MediaStream([
+      ...videoStream.getVideoTracks(),
+      ...dest.stream.getAudioTracks(),
+    ]);
+  }
+
+  const cleanupMedia = () => {
+    if (audioSource) {
+      try {
+        audioSource.stop();
+      } catch {
+        // ignore if already stopped
+      }
+      audioSource = null;
+    }
+    stream.getTracks().forEach((t) => t.stop());
+    videoStream.getTracks().forEach((t) => t.stop());
+    if (audioCtx) {
+      audioCtx.close().catch(() => {});
+      audioCtx = null;
+    }
+  };
+
   const recorderOptions: MediaRecorderOptions = chosen.mimeType
     ? { mimeType: chosen.mimeType, videoBitsPerSecond: 4_500_000 }
     : { videoBitsPerSecond: 4_500_000 };
@@ -183,18 +319,42 @@ export async function exportProjectToVideo(
     };
   });
 
-  const drawFrame = (f: (typeof frames)[number]) => {
+  const drawFrameAt = (f: PreparedShotFrames, timelineElapsedMs: number) => {
+    const visemes =
+      enableLipSync && f.plan.cues.length > 0
+        ? getVisemesAtTime(f.plan, timelineElapsedMs, f.effectiveSec)
+        : {};
+    const stateKey = serializeVisemeMapKey(visemes);
+    const img = f.imagesByState.get(stateKey) || f.idleImg;
+
     ctx.fillStyle = f.bg;
     ctx.fillRect(0, 0, outW, outH);
-    ctx.drawImage(f.img, 0, 0, outW, outH);
-    if (f.subtitle) {
-      drawSubtitleOverlay(ctx, f.subtitle, outW, outH);
+    ctx.drawImage(img, 0, 0, outW, outH);
+
+    if (showSubtitles) {
+      const subText = getActiveDialogueSubtitle(
+        f.plan,
+        f.shot,
+        timelineElapsedMs,
+        f.effectiveSec,
+        f.fallbackSubtitle
+      );
+      if (subText) {
+        drawSubtitleOverlay(ctx, subText, outW, outH);
+      }
     }
   };
 
   // Prime first frame before starting recorder so frame 0 is never black
-  drawFrame(frames[0]);
+  drawFrameAt(frames[0], 0);
   recorder.start(100);
+  if (audioSource) {
+    try {
+      audioSource.start(0);
+    } catch {
+      // ignore start error
+    }
+  }
 
   const totalDurationMs = frames.reduce((sum, f) => sum + f.durationMs, 0);
   let elapsedBefore = 0;
@@ -207,11 +367,12 @@ export async function exportProjectToVideo(
       while (performance.now() - shotStart < f.durationMs) {
         if (signal?.aborted) {
           recorder.stop();
-          stream.getTracks().forEach((t) => t.stop());
+          cleanupMedia();
           throw new Error('Đã hủy xuất video.');
         }
-        drawFrame(f);
-        const curElapsed = elapsedBefore + (performance.now() - shotStart);
+        const rawElapsed = performance.now() - shotStart;
+        drawFrameAt(f, rawElapsed * speed);
+        const curElapsed = elapsedBefore + rawElapsed;
         const ratio = Math.min(1, curElapsed / Math.max(1, totalDurationMs));
         onProgress?.({
           currentShot: i + 1,
@@ -219,16 +380,19 @@ export async function exportProjectToVideo(
           percent: Math.min(99, 30 + Math.round(ratio * 69)),
           status: `Đang kết xuất cảnh ${i + 1}/${totalShots}...`,
         });
-        await new Promise((r) => window.setTimeout(r, Math.round(1000 / Math.min(fps, 24))));
+        await new Promise((r) =>
+          window.setTimeout(r, Math.round(1000 / Math.min(fps, 24)))
+        );
       }
       elapsedBefore += f.durationMs;
     }
 
     // Hold final frame briefly so video tail closes cleanly
-    drawFrame(frames[frames.length - 1]);
+    const lastFrame = frames[frames.length - 1];
+    drawFrameAt(lastFrame, lastFrame.effectiveSec * 1000);
     await new Promise((r) => window.setTimeout(r, 120));
     recorder.stop();
-    stream.getTracks().forEach((t) => t.stop());
+    cleanupMedia();
 
     const blob = await stopPromise;
     const ext = blob.type.includes('mp4') ? 'mp4' : chosen.ext;
@@ -258,7 +422,7 @@ export async function exportProjectToVideo(
         // ignore stop errors
       }
     }
-    stream.getTracks().forEach((t) => t.stop());
+    cleanupMedia();
     throw err;
   }
 }

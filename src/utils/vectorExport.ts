@@ -7,27 +7,16 @@ import {
   Project,
   ShapeElement,
   Shot,
+  StickMouthViseme,
   TextElement,
 } from '../types/storyboard';
 import { LOOK_STYLES } from '../data/presets';
-import { isTopDark, resolveCharacterParts } from '../data/characterParts';
+import { resolveCharacterParts } from '../data/characterParts';
 import { fitBubbleTextLines } from '../components/vector/bubbleLayout';
-import {
-  InkRenderCtx,
-  renderArms,
-  renderFace,
-  renderFacialHair,
-  renderGlasses,
-  renderHairBack,
-  renderHairFront,
-  renderHeadBase,
-  renderLegs,
-  renderTop,
-  renderWrinkles,
-} from '../components/vector/characterPaths';
 import { VectorCharacter } from '../components/vector/VectorCharacter';
 import { VectorPropSvg, VectorTemplateSvg } from '../components/vector/VectorAssets';
 import { slugify } from './export';
+import { buildElementSvgPerspectiveTransforms } from './perspective';
 
 const XML_HEADER = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>';
 
@@ -182,13 +171,18 @@ function renderTextMarkup(el: TextElement): string {
 async function serializeElement(
   el: CanvasElement,
   lookStroke: string,
-  clipPrefix: string
+  clipPrefix: string,
+  lipSyncVisemes?: Record<string, StickMouthViseme>
 ): Promise<string> {
   if (el.hidden) return '';
 
   const transforms: string[] = [`translate(${el.x} ${el.y})`];
   if (el.rotation) {
     transforms.push(`rotate(${el.rotation} ${el.width / 2} ${el.height / 2})`);
+  }
+  const perspOps = buildElementSvgPerspectiveTransforms(el);
+  if (perspOps.length > 0) {
+    transforms.push(...perspOps);
   }
   if (el.flipX || el.flipY) {
     const sx = el.flipX ? -1 : 1;
@@ -206,6 +200,7 @@ async function serializeElement(
           bodyTurn: el.bodyTurn,
           headTurn: el.headTurn,
           expression: el.expression,
+          mouthViseme: lipSyncVisemes?.[el.id],
           crop: el.crop,
           cropBox: el.cropBox,
           shirtColor: el.shirtColor,
@@ -297,7 +292,8 @@ async function serializeShotContent(
   width: number,
   height: number,
   lookStroke: string,
-  clipPrefix: string
+  clipPrefix: string,
+  lipSyncVisemes?: Record<string, StickMouthViseme>
 ): Promise<string> {
   const parts: string[] = [];
   parts.push(`<rect x="0" y="0" width="${width}" height="${height}" fill="${esc(shot.background || '#FFFFFF')}" />`);
@@ -307,7 +303,7 @@ async function serializeShotContent(
   const fgEls = shot.elements.filter((el) => !(el.type === 'template' || (el.type === 'image' && el.isBackground)));
 
   for (const el of [...bgEls, ...fgEls]) {
-    const g = await serializeElement(el, lookStroke, clipPrefix);
+    const g = await serializeElement(el, lookStroke, clipPrefix, lipSyncVisemes);
     if (g) parts.push(g);
   }
   return parts.join('\n');
@@ -331,13 +327,14 @@ function downloadSvg(svgMarkup: string, filename: string): void {
 export async function buildShotSvgString(
   project: Project,
   shot: Shot,
-  shotIndex: number
+  shotIndex: number,
+  lipSyncVisemes?: Record<string, StickMouthViseme>
 ): Promise<string> {
   const w = project.canvasWidth;
   const h = project.canvasHeight;
   const lookStroke = LOOK_STYLES.find((s) => s.id === project.style)?.stroke || '#14171A';
   const shotClip = `shot_${shotIndex + 1}_clip`;
-  const inner = await serializeShotContent(shot, w, h, lookStroke, `s${shotIndex + 1}`);
+  const inner = await serializeShotContent(shot, w, h, lookStroke, `s${shotIndex + 1}`, lipSyncVisemes);
 
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
   <title>${esc(`${project.title} - Cảnh ${shotIndex + 1}`)}</title>
@@ -476,127 +473,58 @@ export function exportCharacterRigTemplateSvg(character: CharacterElement): void
     character.expression,
     character.parts
   );
-  const ink = '#14171A';
-  const paper = '#FFFFFF';
-  const isKid = Boolean(parts.isKid);
-  const isDressTop = parts.top === 'dressBlack' || parts.top === 'dressWhite';
-  const topDark = isTopDark(parts.top);
-  const sleeveFill = character.shirtColor
-    ? isDressTop
-      ? paper
-      : character.shirtColor
-    : topDark && !isDressTop && parts.top !== 'vestBlack'
-      ? ink
-      : paper;
-  const sleeveIsDark = sleeveFill.toLowerCase() !== '#ffffff';
 
   const angles = [
-    { key: 'front', label: '1. Nhìn thẳng', bodyTurn: 0, headTurn: 0 },
-    { key: 'three_quarter', label: '2. Nghiêng ba phần tư phải', bodyTurn: 35, headTurn: 1 },
-    { key: 'profile', label: '3. Nhìn ngang', bodyTurn: 45, headTurn: 2 },
-    { key: 'back', label: '4. Nhìn từ sau lưng', bodyTurn: -100, headTurn: 3 },
+    { key: 'front', label: '1. Nhìn thẳng', bodyTurn: 0, headTurn: 0 as const },
+    { key: 'three_quarter', label: '2. Nghiêng 3/4 phải', bodyTurn: 35, headTurn: 1 as const },
+    { key: 'profile', label: '3. Nhìn ngang', bodyTurn: 45, headTurn: 2 as const },
+    { key: 'back', label: '4. Nhìn từ sau', bodyTurn: -100, headTurn: 3 as const },
   ];
 
   const colW = 240;
-  const colH = 560;
+  const colH = 340;
   const gap = 24;
   const padX = 32;
   const padTop = 96;
-  const footerH = 92;
+  const footerH = 72;
   const sheetW = padX * 2 + angles.length * colW + (angles.length - 1) * gap;
   const sheetH = padTop + colH + footerH;
-
-  const renderNode = (node: React.ReactNode): string => {
-    if (!node) return '';
-    return renderToStaticMarkup(React.createElement(React.Fragment, null, node));
-  };
 
   const columns = angles
     .map((ang, idx) => {
       const ox = padX + idx * (colW + gap);
-      const isBackBody = ang.bodyTurn <= -65;
-      const isBackHead = Math.abs(ang.headTurn) === 3 || (isBackBody && ang.headTurn === 0);
-      const bodyShift = Math.max(-1, Math.min(1, ang.bodyTurn / 50));
-      const torsoWidthScale = isBackBody ? 1 : 1 - Math.abs(bodyShift) * 0.14;
-      const headOffsetX = Math.max(-13, Math.min(13, ang.headTurn * 4.8));
-      const isProfileHead = Math.abs(ang.headTurn) === 2;
-      const headDir = ang.headTurn < 0 ? -1 : 1;
-
-      const ctx: InkRenderCtx = {
-        ink,
-        paper,
-        headCx: 100 + bodyShift * 2.5,
-        headCy: isKid ? 84 : 66,
-        headRx: isKid ? 24 : 22,
-        headRy: 27,
-        headOffsetX,
-        headDir,
-        isBackHead,
-        isProfileHead,
-        torsoCx: 100,
-        shoulderY: isKid ? 132 : 118,
-        waistY: isKid ? 246 : 238,
-        hipY: isKid ? 272 : 266,
-        halfShoulder: (isKid ? 35 : isDressTop ? 36 : 42) * torsoWidthScale,
-        halfWaist: (isKid ? 30 : isDressTop ? 30 : 30) * torsoWidthScale,
-        bodyShift,
-        isBackBody,
-        sleeveFill,
-        sleeveIsDark,
-        sleeveDetail: sleeveIsDark ? paper : ink,
-        isDressTop,
-        isKid,
-      };
-
-      const neckPath = `<path d="M ${ctx.headCx - 7} ${ctx.headCy + ctx.headRy - 6} L ${ctx.headCx - 8.5} ${ctx.shoulderY + 2} Q ${ctx.headCx} ${ctx.shoulderY + 8} ${ctx.headCx + 8.5} ${ctx.shoulderY + 2} L ${ctx.headCx + 7} ${ctx.headCy + ctx.headRy - 6} Z" fill="${paper}" stroke="${ink}" stroke-width="2.1" stroke-linejoin="round" />`;
-      const ls = ctx.torsoCx - ctx.halfShoulder + 5;
-      const rs = ctx.torsoCx + ctx.halfShoulder - 5;
-      const ay = ctx.shoulderY + 12;
-
+      const markup = renderToStaticMarkup(
+        React.createElement(VectorCharacter, {
+          characterId: character.characterId,
+          pose: character.pose,
+          bodyTurn: ang.bodyTurn,
+          headTurn: ang.headTurn,
+          expression: character.expression,
+          crop: 'full',
+          shirtColor: character.shirtColor,
+          parts,
+        })
+      );
+      const inner = sizeRootSvg(markup, 200, 260, true);
       return `
   <g inkscape:groupmode="layer" id="angle_${ang.key}" inkscape:label="${esc(ang.label)}" transform="translate(${ox} ${padTop})">
     <rect x="0" y="0" width="${colW}" height="${colH}" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" />
-    <text x="${colW / 2}" y="22" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="700" fill="#1E293B" text-anchor="middle">${esc(ang.label)}</text>
-    <g transform="translate(20 26)">
-      <g id="${ang.key}_00_guides" inkscape:label="Guides (khong xuat)" opacity="0.55">
-        <line x1="100" y1="0" x2="100" y2="528" stroke="#0EA5E9" stroke-width="0.9" stroke-dasharray="4 4" />
-        <line x1="12" y1="${ctx.shoulderY}" x2="188" y2="${ctx.shoulderY}" stroke="#0EA5E9" stroke-width="0.7" stroke-dasharray="3 3" />
-        <line x1="12" y1="${ctx.waistY}" x2="188" y2="${ctx.waistY}" stroke="#0EA5E9" stroke-width="0.7" stroke-dasharray="3 3" />
-        <line x1="12" y1="${ctx.hipY}" x2="188" y2="${ctx.hipY}" stroke="#0EA5E9" stroke-width="0.7" stroke-dasharray="3 3" />
-        <line x1="12" y1="${isKid ? 506 : 514}" x2="188" y2="${isKid ? 506 : 514}" stroke="#EC4899" stroke-width="1" stroke-dasharray="4 3" />
-        <circle cx="${ctx.headCx}" cy="${ctx.headCy}" r="2.6" fill="#0EA5E9" />
-        <circle cx="${ls}" cy="${ay}" r="2.6" fill="#F97316" />
-        <circle cx="${rs}" cy="${ay}" r="2.6" fill="#F97316" />
-      </g>
-      <g id="${ang.key}_01_legs" inkscape:label="01_legs (Chan / Quan)">${renderNode(renderLegs(parts.legs, ctx))}</g>
-      <g id="${ang.key}_02_arms" inkscape:label="02_arms (Tay)">${renderNode(renderArms(parts.arms, ctx))}</g>
-      <g id="${ang.key}_03_top" inkscape:label="03_top (Ao / Than)">${renderNode(renderTop(parts.top, ctx))}</g>
-      <g id="${ang.key}_04_neck" inkscape:label="04_neck (Co)">${neckPath}</g>
-      <g id="${ang.key}_05_hair_back" inkscape:label="05_hair_back (Toc sau)">${renderNode(renderHairBack(parts.hair, ctx))}</g>
-      <g id="${ang.key}_06_head" inkscape:label="06_head (Dau &amp; Tai)">${renderNode(renderHeadBase(ctx))}</g>
-      <g id="${ang.key}_07_hair_front" inkscape:label="07_hair_front (Toc truoc)">${renderNode(renderHairFront(parts.hair, ctx))}</g>
-      <g id="${ang.key}_08_face" inkscape:label="08_face (Khuon mat)">${renderNode(renderFace(parts.face, ctx))}</g>
-      <g id="${ang.key}_09_wrinkles" inkscape:label="09_wrinkles (Nep nhan)">${renderNode(renderWrinkles(parts.wrinkles, ctx))}</g>
-      <g id="${ang.key}_10_facial_hair" inkscape:label="10_facial_hair (Rau / Ria)">${renderNode(renderFacialHair(parts.facialHair, ctx))}</g>
-      <g id="${ang.key}_11_glasses" inkscape:label="11_glasses (Kinh mat)">${renderNode(renderGlasses(parts.glasses, ctx))}</g>
-    </g>
+    <text x="${colW / 2}" y="24" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="700" fill="#1E293B" text-anchor="middle">${esc(ang.label)}</text>
+    <g transform="translate(20 44)">${inner}</g>
   </g>`;
     })
     .join('\n');
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" width="${sheetW}" height="${sheetH}" viewBox="0 0 ${sheetW} ${sheetH}">
-  <title>Bộ mẫu nhân vật 4 góc x 8 lớp - ${esc(character.name)}</title>
+  <title>Nhân vật Stick 4 góc - ${esc(character.name)}</title>
   <g inkscape:groupmode="layer" id="layer_sheet_bg" inkscape:label="Nen &amp; Huong dan">
     <rect x="0" y="0" width="${sheetW}" height="${sheetH}" fill="#F1F5F9" />
-    <text x="${padX}" y="42" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="24" font-weight="800" fill="#0F172A">${esc(`Bộ mẫu nhân vật đa góc — ${character.name}`)}</text>
-    <text x="${padX}" y="68" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="500" fill="#475569">Khung chuẩn mỗi góc: 200 × 540 điểm ảnh · Giữ nguyên trục giữa (x=100), điểm cam (vai), đường hồng (mặt đất y=514) khi vẽ lại từng lớp</text>
-    <text x="${padX}" y="${padTop + colH + 34}" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="700" fill="#1E293B">Quy tắc thiết kế bộ phận:</text>
-    <text x="${padX}" y="${padTop + colH + 56}" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12" fill="#475569">• Mỗi lớp (chân → kính mắt) được tách sẵn thành nhóm riêng để dễ đồ lại hoặc thay kiểu tóc, mặt, áo, tay, chân theo cùng khung 200 × 540 điểm ảnh.</text>
-    <text x="${padX}" y="${padTop + colH + 74}" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12" fill="#475569">• Chấm xanh: tâm đầu · Chấm cam: khớp vai xoay tay · Đường xanh đứt: trục giữa, vai, eo, hông · Đường hồng: chân chạm đất.</text>
+    <text x="${padX}" y="42" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="24" font-weight="800" fill="#0F172A">${esc(`Nhân vật Stick 4 góc — ${character.name}`)}</text>
+    <text x="${padX}" y="68" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="500" fill="#475569">${parts.isKid ? 'Phom Trẻ con' : 'Phom Người lớn'} · ${parts.hasBow ? 'Có nơ (Nữ)' : 'Không nơ (Nam)'} · Tư thế: ${esc(character.pose)}</text>
   </g>
   ${columns}
 </svg>`;
 
-  downloadSvg(svg, `bo-mau-rig-${character.name}-4goc-ai-inkscape`);
+  downloadSvg(svg, `nhan-vat-stick-${character.name}-4goc`);
 }
 

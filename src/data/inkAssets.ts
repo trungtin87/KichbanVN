@@ -22,44 +22,7 @@ export interface InkTemplateAsset {
   src: string;
 }
 
-export const INK_CHARACTER_CATALOG: InkCharacterAsset[] = [
-  {
-    id: 'ink-jim',
-    rigId: 'jim',
-    name: 'Jim',
-    role: 'Văn phòng · Kính cận',
-    src: charJimInk,
-    aspect: 350 / 1190,
-    heightRatio: 1,
-  },
-  {
-    id: 'ink-niko',
-    rigId: 'niko',
-    name: 'Niko',
-    role: 'Cậu bé · Đang chạy',
-    src: charNikoInk,
-    aspect: 684 / 1053,
-    heightRatio: 0.78,
-  },
-  {
-    id: 'ink-luna',
-    rigId: 'luna',
-    name: 'Luna',
-    role: 'Cô gái · Váy đen',
-    src: charLunaInk,
-    aspect: 386 / 1170,
-    heightRatio: 0.96,
-  },
-  {
-    id: 'ink-alex',
-    rigId: 'alex',
-    name: 'Alex',
-    role: 'Người sáng tạo · Cầm điện thoại',
-    src: charAlexInk,
-    aspect: 369 / 1168,
-    heightRatio: 0.98,
-  },
-];
+export const INK_CHARACTER_CATALOG: InkCharacterAsset[] = [];
 
 export const INK_TEMPLATE_CATALOG: InkTemplateAsset[] = [
   {

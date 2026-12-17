@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ArrowRight,
   Copy,
+  Download,
   FileUp,
   FolderOpen,
   Plus,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import { LookStyle, Project } from '../../types/storyboard';
 import { CANVAS_PRESETS, LOOK_STYLES } from '../../data/presets';
@@ -20,6 +22,8 @@ interface CreateHomeViewProps {
   onOpenImport: () => void;
   onDuplicateProject: (projectId: string) => void;
   onDeleteProject: (projectId: string) => void;
+  onExportWorkspaceZip: () => void;
+  onImportWorkspaceZip: (file: File) => void;
 }
 
 const FacesBannerSvg: React.FC = () => (
@@ -88,8 +92,11 @@ export const CreateHomeView: React.FC<CreateHomeViewProps> = ({
   onOpenImport,
   onDuplicateProject,
   onDeleteProject,
+  onExportWorkspaceZip,
+  onImportWorkspaceZip,
 }) => {
   const [storyIdea, setStoryIdea] = useState('');
+  const zipInputRef = useRef<HTMLInputElement>(null);
 
   const handleBreakdown = () => {
     if (!storyIdea.trim()) return;
@@ -180,11 +187,40 @@ export const CreateHomeView: React.FC<CreateHomeViewProps> = ({
 
         {/* Saved Projects Shelf */}
         <section id="projects" className="space-y-5">
-          <div className="flex items-center justify-between border-b-2 border-[#2e2e38] pb-3">
+          <input
+            ref={zipInputRef}
+            type="file"
+            accept=".zip"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (f) onImportWorkspaceZip(f);
+            }}
+          />
+          <div className="flex items-center justify-between gap-3 flex-wrap border-b-2 border-[#2e2e38] pb-3">
             <h2 className="font-serif text-2xl font-semibold text-white flex items-center gap-2.5">
               <FolderOpen className="w-5 h-5 text-white" />
               Dự án đã lưu ({projects.length})
             </h2>
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                onClick={onExportWorkspaceZip}
+                className="btn-ink-outline inline-flex items-center gap-1.5 px-3 h-[34px] font-mono text-[10px] font-bold uppercase tracking-[0.06em] cursor-pointer"
+                title="Sao lưu toàn bộ dự án, ảnh thư viện và âm thanh ra tệp .zip"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Sao lưu toàn bộ (.zip)
+              </button>
+              <button
+                onClick={() => zipInputRef.current?.click()}
+                className="btn-ink-outline inline-flex items-center gap-1.5 px-3 h-[34px] font-mono text-[10px] font-bold uppercase tracking-[0.06em] cursor-pointer"
+                title="Khôi phục toàn bộ dự án & thư viện từ bản sao lưu .zip"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                Khôi phục (.zip)
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">

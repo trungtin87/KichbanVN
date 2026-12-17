@@ -46,8 +46,17 @@ import { VideoView } from './components/views/VideoView';
 import { ImportScriptModal } from './components/modals/ImportScriptModal';
 import { ProjectSettingsModal } from './components/modals/ProjectSettingsModal';
 import { PWAInstallButton } from './components/pwa/PWAInstallButton';
+import {
+  cloneSnapshot,
+  loadProjectsFromStore,
+  readLegacyLocalProjects,
+  saveProjectsToStore,
+} from './utils/projectStore';
+import {
+  exportWorkspaceBackupZip,
+  importWorkspaceBackupZip,
+} from './utils/workspaceBackup';
 
-const STORAGE_KEY = 'inkboard_projects_v4';
 const MAX_HISTORY = 40;
 const HISTORY_DEBOUNCE_MS = 650;
 
@@ -66,15 +75,8 @@ const VIEW_META: { id: EditorView; label: string; icon: React.ReactNode }[] = [
 ];
 
 function loadInitialProjects(): Project[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-  } catch {
-    // ignore storage errors
-  }
+  const legacy = readLegacyLocalProjects();
+  if (legacy.length > 0) return legacy;
   return [createSeedProject()];
 }
 
@@ -94,6 +96,11 @@ export default function App() {
   const [exportProgress, setExportProgress] = useState<string | null>(null);
   const [printRequestNonce, setPrintRequestNonce] = useState(0);
   const importJsonRef = useRef<HTMLInputElement>(null);
+  const importBackupZipRef = useRef<HTMLInputElement>(null);
+
+  const hydratedRef = useRef(false);
+  const dirtyBeforeHydrateRef = useRef(false);
+  const saveTimerRef = useRef<number | null>(null);
 
   // Atomic ref-safe history stack for global Undo/Redo within the active project
   const [history, setHistory] = useState<HistoryState>({ past: [], future: [] });
@@ -104,14 +111,52 @@ export default function App() {
     historyRef.current = history;
   }, [history]);
 
-  // Persist projects to localStorage
+  // Hydrate projects asynchronously from IndexedDB (auto-migrates legacy localStorage)
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
-    } catch {
-      // ignore quota errors
+    let active = true;
+    loadProjectsFromStore().then((stored) => {
+      if (!active) return;
+      hydratedRef.current = true;
+      if (stored && stored.length > 0 && !dirtyBeforeHydrateRef.current) {
+        setProjects(stored);
+        setActiveProjectId(stored[0].id);
+        setActiveShotId(stored[0].shots[0]?.id || '');
+      } else if (!stored || stored.length === 0) {
+        saveProjectsToStore(projectsRef.current);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Debounced IndexedDB persistence (eliminates 5MB localStorage limit & 60fps drag jank)
+  useEffect(() => {
+    if (!hydratedRef.current) {
+      dirtyBeforeHydrateRef.current = true;
     }
+    if (saveTimerRef.current) {
+      window.clearTimeout(saveTimerRef.current);
+    }
+    saveTimerRef.current = window.setTimeout(() => {
+      saveProjectsToStore(projects);
+      saveTimerRef.current = null;
+    }, 220);
+
+    return () => {
+      if (saveTimerRef.current) {
+        window.clearTimeout(saveTimerRef.current);
+      }
+    };
   }, [projects]);
+
+  useEffect(() => {
+    const flushSave = () => {
+      saveProjectsToStore(projectsRef.current);
+    };
+    window.addEventListener('beforeunload', flushSave);
+    return () => window.removeEventListener('beforeunload', flushSave);
+  }, []);
 
   const activeProject = useMemo(
     () => projects.find((p) => p.id === activeProjectId) || projects[0],
@@ -167,7 +212,7 @@ export default function App() {
       }
 
       if (shouldPushHistory) {
-        const snapshot: Project = JSON.parse(JSON.stringify(current));
+        const snapshot: Project = cloneSnapshot(current);
         const nextHistory: HistoryState = {
           past: [...historyRef.current.past.slice(-(MAX_HISTORY - 1)), snapshot],
           future: [],
@@ -188,7 +233,7 @@ export default function App() {
     const { past, future } = historyRef.current;
     if (past.length === 0) return;
     const previous = past[past.length - 1];
-    const currentSnapshot: Project = JSON.parse(JSON.stringify(activeProjectRef.current));
+    const currentSnapshot: Project = cloneSnapshot(activeProjectRef.current);
     const nextHistory: HistoryState = {
       past: past.slice(0, -1),
       future: [currentSnapshot, ...future.slice(0, MAX_HISTORY - 1)],
@@ -207,7 +252,7 @@ export default function App() {
     const { past, future } = historyRef.current;
     if (future.length === 0) return;
     const next = future[0];
-    const currentSnapshot: Project = JSON.parse(JSON.stringify(activeProjectRef.current));
+    const currentSnapshot: Project = cloneSnapshot(activeProjectRef.current);
     const nextHistory: HistoryState = {
       past: [...past.slice(-(MAX_HISTORY - 1)), currentSnapshot],
       future: future.slice(1),
@@ -365,7 +410,7 @@ export default function App() {
     const found = projects.find((p) => p.id === projectId);
     if (!found) return;
     const copy: Project = {
-      ...JSON.parse(JSON.stringify(found)),
+      ...cloneSnapshot(found),
       id: createId('proj'),
       title: `${found.title} (Bản sao)`,
       updatedAt: Date.now(),
@@ -408,7 +453,7 @@ export default function App() {
     if (idx === -1) return;
     const orig = activeProject.shots[idx];
     const copy: Shot = {
-      ...JSON.parse(JSON.stringify(orig)),
+      ...cloneSnapshot(orig),
       id: createId('shot'),
       updatedAt: Date.now(),
     };
@@ -497,6 +542,41 @@ export default function App() {
     e.target.value = '';
   };
 
+  const handleExportWorkspaceZip = async () => {
+    if (exportProgress) return;
+    setExportProgress('Đang đóng gói sao lưu toàn bộ (.zip)...');
+    try {
+      const res = await exportWorkspaceBackupZip(projectsRef.current);
+      setExportProgress(
+        `Đã sao lưu ${res.projectCount} dự án, ${res.assetCount} ảnh thư viện (${res.filename}).`
+      );
+      window.setTimeout(() => setExportProgress(null), 2600);
+    } catch (err) {
+      setExportProgress(err instanceof Error ? err.message : 'Lỗi khi tạo tệp sao lưu .zip');
+      window.setTimeout(() => setExportProgress(null), 3000);
+    }
+  };
+
+  const handleImportWorkspaceZipFile = async (file: File) => {
+    if (exportProgress) return;
+    setExportProgress('Đang khôi phục dữ liệu từ bản sao lưu (.zip)...');
+    try {
+      const res = await importWorkspaceBackupZip(file);
+      projectsRef.current = res.projects;
+      setProjects(res.projects);
+      setActiveProjectId(res.projects[0].id);
+      setActiveShotId(res.projects[0].shots[0]?.id || '');
+      resetHistory();
+      setExportProgress(
+        `Đã khôi phục ${res.projects.length} dự án và ${res.assetCount} ảnh thư viện.`
+      );
+      window.setTimeout(() => setExportProgress(null), 2600);
+    } catch (err) {
+      setExportProgress(err instanceof Error ? err.message : 'Không thể đọc tệp sao lưu .zip');
+      window.setTimeout(() => setExportProgress(null), 3200);
+    }
+  };
+
   const currentViewMeta = VIEW_META.find((m) => m.id === view) || VIEW_META[2];
 
   if (route === 'home') {
@@ -510,12 +590,19 @@ export default function App() {
           onOpenImport={() => setShowImportModal(true)}
           onDuplicateProject={handleDuplicateProject}
           onDeleteProject={handleDeleteProject}
+          onExportWorkspaceZip={handleExportWorkspaceZip}
+          onImportWorkspaceZip={handleImportWorkspaceZipFile}
         />
         {showImportModal && (
           <ImportScriptModal
             onClose={() => setShowImportModal(false)}
             onImport={handleImportIntoProject}
           />
+        )}
+        {exportProgress && (
+          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 bg-[#181820] text-white border-2 border-[#363644] shadow-[4px_4px_0_#000000] font-mono text-xs font-bold whitespace-nowrap">
+            {exportProgress}
+          </div>
         )}
       </>
     );
@@ -529,6 +616,17 @@ export default function App() {
         accept=".json"
         className="hidden"
         onChange={handleImportJsonFile}
+      />
+      <input
+        ref={importBackupZipRef}
+        type="file"
+        accept=".zip"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (f) handleImportWorkspaceZipFile(f);
+        }}
       />
 
       {/* TOP STUDIO DECK (Variation 4 dark architectural style) */}
@@ -729,6 +827,26 @@ export default function App() {
                   <button
                     onClick={() => {
                       setShowRightMenu(false);
+                      handleExportWorkspaceZip();
+                    }}
+                    className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#252530] text-left text-emerald-300 hover:text-emerald-200 font-semibold cursor-pointer"
+                  >
+                    <Package className="w-4 h-4 text-emerald-400" />
+                    Sao lưu toàn bộ (.zip)
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowRightMenu(false);
+                      importBackupZipRef.current?.click();
+                    }}
+                    className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#252530] text-left text-white/85 hover:text-white cursor-pointer"
+                  >
+                    <Upload className="w-4 h-4 text-white/60" />
+                    Khôi phục từ (.zip)
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowRightMenu(false);
                       handleDuplicateProject(activeProject.id);
                     }}
                     className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#252530] text-left text-white/75 hover:text-white cursor-pointer"
@@ -908,6 +1026,7 @@ export default function App() {
         {view === 'video' && (
           <VideoView
             project={activeProject}
+            onUpdateProject={(updater) => updateActiveProject(updater, true)}
             onUpdateShot={(shotId, updater) =>
               updateActiveProject(
                 (proj) => ({

@@ -32,7 +32,7 @@ export const StoryBibleView: React.FC<StoryBibleViewProps> = ({
   const [draftName, setDraftName] = useState('');
   const [draftRole, setDraftRole] = useState('');
   const [draftDesc, setDraftDesc] = useState('');
-  const [draftCharId, setDraftCharId] = useState<CharacterId>('jim');
+  const [draftCharId, setDraftCharId] = useState<CharacterId>('adult-male');
 
   const coverCss =
     COVER_STYLES.find((c) => c.id === project.coverStyle)?.css || COVER_STYLES[0].css;

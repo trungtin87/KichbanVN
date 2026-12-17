@@ -9,6 +9,7 @@ const DB_VERSION = 1;
 const STORE_NAME = 'custom_assets';
 const LEGACY_STORAGE_KEY = 'inkboard_custom_assets_v1';
 const CUSTOM_CATEGORIES_KEY = 'inkboard_library_categories_v1';
+const HIDDEN_BUILTINS_KEY = 'inkboard_hidden_builtins_v1';
 
 const SUPPORTED_EXT_RE = /\.(svg|png|webp|jpe?g)$/i;
 
@@ -162,14 +163,20 @@ export function buildAssetSearchIndex(
     for (const t of categoryMeta.keywords) addTag(t);
   }
 
-  const builtinCatTerms =
-    item.category === 'background'
-      ? 'boi canh nen background'
-      : item.category === 'character'
-        ? 'nhan vat character'
-        : item.category === 'prop'
-          ? 'dao cu prop'
-          : '';
+  const builtinCatTermsMap: Record<string, string> = {
+    background: 'boi canh nen background',
+    character: 'nhan vat character',
+    prop: 'dao cu prop',
+    office: 'van phong office ban ghe may tinh dao cu',
+    devices: 'thiet bi so devices laptop dien thoai may anh micro dao cu',
+    cafe: 'ca phe nha hang cafe quan ly banh dao cu',
+    school: 'truong hoc school vo but balo dao cu',
+    food: 'do an food pizza banh mi to mi dao cu',
+    emoticon: 'hieu ung truyen emoticon cam xuc icon dao cu',
+    emoji: 'bieu cam emoji mat cuoi khoc dao cu',
+    outdoors: 'ngoai troi outdoors cay xanh o to may den duong dao cu',
+  };
+  const builtinCatTerms = item.category ? builtinCatTermsMap[item.category] || '' : '';
 
   const tags = Array.from(mergedTagMap.values()).slice(0, 32);
   const rawIndex = [
@@ -236,6 +243,25 @@ export function loadCustomCategories(): CustomLibraryCategory[] {
 export function saveCustomCategories(categories: CustomLibraryCategory[]): void {
   try {
     localStorage.setItem(CUSTOM_CATEGORIES_KEY, JSON.stringify(categories));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function loadHiddenBuiltInIds(): string[] {
+  try {
+    const raw = localStorage.getItem(HIDDEN_BUILTINS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveHiddenBuiltInIds(ids: string[]): void {
+  try {
+    localStorage.setItem(HIDDEN_BUILTINS_KEY, JSON.stringify(ids));
   } catch {
     // ignore storage errors
   }

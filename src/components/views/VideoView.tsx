@@ -1,26 +1,47 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Clock,
   Download,
   Film,
   Loader2,
+  MessageSquare,
+  Music,
   Pause,
   Play,
   Printer,
   Repeat,
   SkipBack,
   SkipForward,
+  Sparkles,
   Subtitles,
+  Trash2,
+  Upload,
+  UserRound,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
-import { Project, Shot } from '../../types/storyboard';
+import { CharacterElement, Project, Shot } from '../../types/storyboard';
 import { LOOK_STYLES } from '../../data/presets';
 import { ShotArtboardPreview } from '../canvas/ShotArtboardPreview';
 import { getShotPrimaryText } from '../../utils/export';
 import { exportProjectToVideo, VideoRenderProgress } from '../../utils/videoExport';
 import { exportStoryboardPdf, PRINT_LAYOUT_META, PrintColumns } from '../../utils/pdfExport';
+import {
+  buildShotLipSyncPlan,
+  getActiveDialogueSubtitle,
+  getVisemesAtTime,
+} from '../../utils/lipSync';
+import {
+  deleteAudioTrack,
+  loadAudioTrack,
+  saveAudioTrackFile,
+  trackToBlob,
+} from '../../utils/audioAssetStore';
 
 interface VideoViewProps {
   project: Project;
+  onUpdateProject: (updater: (project: Project) => Project) => void;
   onUpdateShot: (shotId: string, updater: (shot: Shot) => Shot) => void;
   onEditShot: (shotId: string) => void;
   openPrintSignal?: number;
@@ -30,6 +51,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 
 export const VideoView: React.FC<VideoViewProps> = ({
   project,
+  onUpdateProject,
   onUpdateShot,
   onEditShot,
   openPrintSignal,
@@ -38,7 +60,10 @@ export const VideoView: React.FC<VideoViewProps> = ({
   const [isPlaying, setIsPlaying] = useState(false);
   const [loop, setLoop] = useState(true);
   const [showSubtitles, setShowSubtitles] = useState(true);
+  const [enableLipSync, setEnableLipSync] = useState(true);
+  const [autoExtendDuration, setAutoExtendDuration] = useState(true);
   const [speed, setSpeed] = useState(1);
+  const [elapsedShotMs, setElapsedShotMs] = useState(0);
   const [isRendering, setIsRendering] = useState(false);
   const [renderProgress, setRenderProgress] = useState<VideoRenderProgress | null>(null);
   const [renderNotice, setRenderNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -47,7 +72,12 @@ export const VideoView: React.FC<VideoViewProps> = ({
   const [pdfProgress, setPdfProgress] = useState<{ current: number; total: number } | null>(null);
   const [printNotice, setPrintNotice] = useState<{ type: 'ok' | 'err' | 'info'; text: string } | null>(null);
   const [printColumns, setPrintColumns] = useState<PrintColumns>(2);
+  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [audioError, setAudioError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioInputRef = useRef<HTMLInputElement | null>(null);
 
   const lastPrintSignalRef = useRef<number>(openPrintSignal || 0);
 
@@ -57,6 +87,44 @@ export const VideoView: React.FC<VideoViewProps> = ({
     };
   }, []);
 
+  // Load project background/dialogue audio track from IndexedDB whenever audioTrackId changes
+  useEffect(() => {
+    let active = true;
+    let objectUrl: string | null = null;
+    if (!project.audioTrackId) {
+      setAudioBlob(null);
+      setAudioUrl(null);
+      setAudioError(null);
+      return;
+    }
+
+    loadAudioTrack(project.audioTrackId)
+      .then((rec) => {
+        if (!active) return;
+        if (!rec) {
+          setAudioBlob(null);
+          setAudioUrl(null);
+          return;
+        }
+        const blob = trackToBlob(rec);
+        objectUrl = URL.createObjectURL(blob);
+        setAudioBlob(blob);
+        setAudioUrl(objectUrl);
+        setAudioError(null);
+      })
+      .catch(() => {
+        if (active) {
+          setAudioBlob(null);
+          setAudioUrl(null);
+        }
+      });
+
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [project.audioTrackId]);
+
   useEffect(() => {
     if (openPrintSignal && openPrintSignal > lastPrintSignalRef.current) {
       lastPrintSignalRef.current = openPrintSignal;
@@ -65,6 +133,182 @@ export const VideoView: React.FC<VideoViewProps> = ({
       setShowPrintModal(true);
     }
   }, [openPrintSignal]);
+
+  const lookStroke = LOOK_STYLES.find((s) => s.id === project.style)?.stroke || '#1B1814';
+
+  const lipSyncPlans = useMemo(
+    () => project.shots.map((s) => buildShotLipSyncPlan(s, project)),
+    [project]
+  );
+
+  const effectiveDurations = useMemo(
+    () =>
+      project.shots.map((s, idx) =>
+        autoExtendDuration
+          ? Math.max(s.properties.duration || 2, lipSyncPlans[idx]?.recommendedDurationSec || 2)
+          : s.properties.duration || 2
+      ),
+    [project.shots, lipSyncPlans, autoExtendDuration]
+  );
+
+  const totalDuration = useMemo(
+    () => effectiveDurations.reduce((sum, d) => sum + d, 0),
+    [effectiveDurations]
+  );
+
+  const shotsNeedingExtendCount = useMemo(
+    () => lipSyncPlans.filter((p) => p.needsExtend).length,
+    [lipSyncPlans]
+  );
+
+  const sceneNumberMap = useMemo(
+    () => new Map(project.scenes.map((sc, idx) => [sc.id, idx + 1])),
+    [project.scenes]
+  );
+
+  const safeIdx = Math.min(currentIndex, Math.max(0, project.shots.length - 1));
+  const activeShot = project.shots[safeIdx];
+  const activePlan = lipSyncPlans[safeIdx];
+  const activeEffectiveSec = effectiveDurations[safeIdx] || 2;
+
+  const cumulativeShotStartSec = useMemo(() => {
+    const starts: number[] = [];
+    let acc = 0;
+    for (const dur of effectiveDurations) {
+      starts.push(acc);
+      acc += dur;
+    }
+    return starts;
+  }, [effectiveDurations]);
+
+  const audioVolume = project.audioVolume ?? 0.85;
+  const audioMuted = Boolean(project.audioMuted);
+
+  const seekAudioTo = (shotIdx: number, shotElapsedMs: number) => {
+    const audio = audioRef.current;
+    if (!audio || !audioUrl) return;
+    const globalSec = (cumulativeShotStartSec[shotIdx] || 0) + shotElapsedMs / 1000;
+    try {
+      const target =
+        Number.isFinite(audio.duration) && audio.duration > 0
+          ? Math.min(globalSec, Math.max(0, audio.duration - 0.05))
+          : globalSec;
+      audio.currentTime = Math.max(0, target);
+    } catch {
+      // ignore seek errors before metadata is loaded
+    }
+  };
+
+  // Sync audio volume, mute & playback rate
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.volume = Math.max(0, Math.min(1, audioVolume));
+    audio.muted = audioMuted;
+    audio.playbackRate = speed;
+  }, [audioVolume, audioMuted, speed, audioUrl]);
+
+  // Sync HTMLAudioElement play/pause with Stage Monitor
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio || !audioUrl) return;
+    if (!isPlaying) {
+      audio.pause();
+      return;
+    }
+    const globalSec = (cumulativeShotStartSec[safeIdx] || 0) + elapsedShotMs / 1000;
+    if (Number.isFinite(audio.duration) && audio.duration > 0 && globalSec >= audio.duration) {
+      audio.pause();
+      return;
+    }
+    if (Math.abs((audio.currentTime || 0) - globalSec) > 0.35) {
+      seekAudioTo(safeIdx, elapsedShotMs);
+    }
+    audio.play().catch(() => {
+      // ignore autoplay blocks until user interaction
+    });
+  }, [isPlaying, safeIdx, audioUrl]);
+
+  // Continuous playback loop synced with lip-sync viseme clock
+  useEffect(() => {
+    if (!isPlaying || !activeShot) return;
+    const targetMs = Math.max(300, activeEffectiveSec * 1000);
+    let rafId = 0;
+    let lastTs = performance.now();
+    let localElapsed = elapsedShotMs >= targetMs - 16 ? 0 : elapsedShotMs;
+
+    const tick = (now: number) => {
+      const dt = Math.min(120, Math.max(0, now - lastTs));
+      lastTs = now;
+      localElapsed += dt * speed;
+
+      if (localElapsed >= targetMs) {
+        if (safeIdx < project.shots.length - 1) {
+          setElapsedShotMs(0);
+          setCurrentIndex(safeIdx + 1);
+          return;
+        } else if (loop) {
+          setElapsedShotMs(0);
+          seekAudioTo(0, 0);
+          setCurrentIndex(0);
+          return;
+        } else {
+          setElapsedShotMs(targetMs);
+          setIsPlaying(false);
+          return;
+        }
+      }
+
+      setElapsedShotMs(localElapsed);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isPlaying, safeIdx, activeShot, activeEffectiveSec, project.shots.length, loop, speed]);
+
+  const handleSelectShot = (nextIndex: number) => {
+    setCurrentIndex(nextIndex);
+    setElapsedShotMs(0);
+    seekAudioTo(nextIndex, 0);
+  };
+
+  const handleAudioUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setAudioError(null);
+    try {
+      const prevId = project.audioTrackId;
+      const newId = `aud_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      await saveAudioTrackFile(newId, file);
+      if (prevId) {
+        deleteAudioTrack(prevId).catch(() => {});
+      }
+      onUpdateProject((prev) => ({
+        ...prev,
+        audioTrackId: newId,
+        audioTrackName: file.name,
+        audioVolume: prev.audioVolume ?? 0.85,
+        audioMuted: false,
+      }));
+    } catch {
+      setAudioError('Không thể lưu tệp âm thanh vào trình duyệt.');
+    }
+  };
+
+  const handleRemoveAudioTrack = async () => {
+    setIsPlaying(false);
+    const prevId = project.audioTrackId;
+    if (prevId) {
+      await deleteAudioTrack(prevId);
+    }
+    onUpdateProject((prev) => ({
+      ...prev,
+      audioTrackId: undefined,
+      audioTrackName: undefined,
+    }));
+  };
 
   const handleExportVideo = async () => {
     if (isRendering) return;
@@ -84,12 +328,20 @@ export const VideoView: React.FC<VideoViewProps> = ({
       const res = await exportProjectToVideo(project, {
         speed,
         showSubtitles,
+        enableLipSync,
+        autoExtendDuration,
+        audioTrackBlob: audioBlob,
+        audioVolume,
+        audioMuted,
         signal: controller.signal,
         onProgress: (p) => setRenderProgress(p),
       });
+      const hasMixedAudio = Boolean(audioBlob && !audioMuted && audioVolume > 0);
       setRenderNotice({
         type: 'ok',
-        text: `Đã xuất tệp ${res.filename} (${res.ext.toUpperCase()}).`,
+        text: hasMixedAudio
+          ? `Đã xuất tệp ${res.filename} (${res.ext.toUpperCase()}) kèm lip-sync và nhạc nền.`
+          : `Đã xuất tệp ${res.filename} (${res.ext.toUpperCase()}) kèm chuyển động môi lip-sync.`,
       });
     } catch (err) {
       if (!controller.signal.aborted) {
@@ -149,29 +401,20 @@ export const VideoView: React.FC<VideoViewProps> = ({
     }, 120);
   };
 
-  const lookStroke = LOOK_STYLES.find((s) => s.id === project.style)?.stroke || '#1B1814';
-  const totalDuration = useMemo(
-    () => project.shots.reduce((sum, s) => sum + (s.properties.duration || 2), 0),
-    [project.shots]
-  );
-
-  const safeIdx = Math.min(currentIndex, Math.max(0, project.shots.length - 1));
-  const activeShot = project.shots[safeIdx];
-
-  useEffect(() => {
-    if (!isPlaying || !activeShot) return;
-    const ms = ((activeShot.properties.duration || 2) * 1000) / speed;
-    const timer = window.setTimeout(() => {
-      if (safeIdx < project.shots.length - 1) {
-        setCurrentIndex(safeIdx + 1);
-      } else if (loop) {
-        setCurrentIndex(0);
-      } else {
-        setIsPlaying(false);
+  const handleApplyAllRecommendedDurations = () => {
+    project.shots.forEach((s, idx) => {
+      const plan = lipSyncPlans[idx];
+      if (plan && plan.needsExtend) {
+        onUpdateShot(s.id, (prev) => ({
+          ...prev,
+          properties: {
+            ...prev.properties,
+            duration: plan.recommendedDurationSec,
+          },
+        }));
       }
-    }, ms);
-    return () => window.clearTimeout(timer);
-  }, [isPlaying, safeIdx, activeShot, project.shots.length, loop, speed]);
+    });
+  };
 
   if (!activeShot) {
     return (
@@ -181,11 +424,25 @@ export const VideoView: React.FC<VideoViewProps> = ({
     );
   }
 
-  const subtitle = getShotPrimaryText(activeShot);
+  const fallbackSubtitle = getShotPrimaryText(activeShot);
+  const activeSubtitle = activePlan
+    ? getActiveDialogueSubtitle(
+        activePlan,
+        activeShot,
+        elapsedShotMs,
+        activeEffectiveSec,
+        fallbackSubtitle
+      )
+    : fallbackSubtitle;
+  const activeVisemes =
+    enableLipSync && activePlan
+      ? getVisemesAtTime(activePlan, elapsedShotMs, activeEffectiveSec)
+      : undefined;
 
-  const sceneNumberMap = useMemo(
-    () => new Map(project.scenes.map((sc, idx) => [sc.id, idx + 1])),
-    [project.scenes]
+  const activeDurationMs = Math.max(300, activeEffectiveSec * 1000);
+  const shotProgressPct = Math.min(100, Math.max(0, (elapsedShotMs / activeDurationMs) * 100));
+  const shotCharacters = activeShot.elements.filter(
+    (el): el is CharacterElement => el.type === 'character' && !el.hidden
   );
 
   return (
@@ -205,15 +462,57 @@ export const VideoView: React.FC<VideoViewProps> = ({
                 canvasWidth={project.canvasWidth}
                 canvasHeight={project.canvasHeight}
                 strokeColor={lookStroke}
+                lipSyncVisemes={activeVisemes}
               />
-              {showSubtitles && subtitle && (
+              {showSubtitles && activeSubtitle && (
                 <div className="absolute inset-x-2.5 sm:inset-x-4 bottom-2.5 sm:bottom-4 flex justify-center pointer-events-none">
                   <div className="px-3 sm:px-4 py-1.5 sm:py-2 bg-[#0c0c0e]/90 border border-white/25 text-white font-serif text-xs sm:text-base text-center max-w-[94%] sm:max-w-[90%] leading-snug line-clamp-2 sm:line-clamp-none">
-                    {subtitle}
+                    {activeSubtitle}
                   </div>
                 </div>
               )}
             </div>
+          </div>
+
+          {/* Interactive Shot Scrub & Lip-Sync Timeline Bar */}
+          <div className="px-3 sm:px-5 py-2 bg-[#111115] border-t border-[#282832] flex items-center gap-3">
+            <span className="font-mono text-[10px] font-bold tabular-nums text-white/70 shrink-0 w-10">
+              {(elapsedShotMs / 1000).toFixed(1)}s
+            </span>
+            <div
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+                const nextMs = ratio * activeDurationMs;
+                setElapsedShotMs(nextMs);
+                seekAudioTo(safeIdx, nextMs);
+              }}
+              className="relative flex-1 h-3 bg-[#1c1c24] border border-[#363644] cursor-pointer overflow-hidden"
+              title="Nhấn để tua nhanh trong cảnh và kiểm tra chuyển động môi"
+            >
+              {/* Dialogue cue spans on scrub bar */}
+              {activePlan?.cues.map((cue) => {
+                const leftPct = Math.min(100, (cue.startMs / activeDurationMs) * 100);
+                const widthPct = Math.max(
+                  2,
+                  Math.min(100 - leftPct, ((cue.endMs - cue.startMs) / activeDurationMs) * 100)
+                );
+                return (
+                  <div
+                    key={cue.id}
+                    className="absolute inset-y-0 bg-emerald-400/25 border-x border-emerald-400/50 pointer-events-none"
+                    style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
+                  />
+                );
+              })}
+              <div
+                className="absolute inset-y-0 left-0 bg-white/90 pointer-events-none"
+                style={{ width: `${shotProgressPct}%` }}
+              />
+            </div>
+            <span className="font-mono text-[10px] font-bold tabular-nums text-white/55 shrink-0 w-10 text-right">
+              {activeEffectiveSec.toFixed(1)}s
+            </span>
           </div>
 
           {/* Transport Controls */}
@@ -222,14 +521,19 @@ export const VideoView: React.FC<VideoViewProps> = ({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 sm:gap-2">
                 <button
-                  onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
+                  onClick={() => handleSelectShot(Math.max(0, safeIdx - 1))}
                   className="w-9 h-9 border-[1.5px] border-[#363644] bg-[#1c1c24] hover:bg-[#252530] hover:border-[#666678] inline-flex items-center justify-center text-white/85 cursor-pointer shrink-0 shadow-[2px_2px_0_#000000]"
                   title="Cảnh trước"
                 >
                   <SkipBack className="w-4 h-4" />
                 </button>
                 <button
-                  onClick={() => setIsPlaying((p) => !p)}
+                  onClick={() => {
+                    if (!isPlaying && elapsedShotMs >= activeDurationMs - 20) {
+                      setElapsedShotMs(0);
+                    }
+                    setIsPlaying((p) => !p);
+                  }}
                   className="btn-ink-solid inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 h-9 font-mono text-[11px] font-bold uppercase tracking-[0.05em] whitespace-nowrap cursor-pointer"
                 >
                   {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
@@ -237,7 +541,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
                   <span className="hidden sm:inline">{isPlaying ? 'Tạm dừng' : 'Phát thử chuyển cảnh'}</span>
                 </button>
                 <button
-                  onClick={() => setCurrentIndex((i) => (i + 1) % project.shots.length)}
+                  onClick={() => handleSelectShot((safeIdx + 1) % project.shots.length)}
                   className="w-9 h-9 border-[1.5px] border-[#363644] bg-[#1c1c24] hover:bg-[#252530] hover:border-[#666678] inline-flex items-center justify-center text-white/85 cursor-pointer shrink-0 shadow-[2px_2px_0_#000000]"
                   title="Cảnh tiếp"
                 >
@@ -258,7 +562,31 @@ export const VideoView: React.FC<VideoViewProps> = ({
 
             {/* Utility toggles + export/print actions */}
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-1.5 pt-2.5 lg:pt-0 border-t lg:border-t-0 border-dashed border-[#363644]">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <button
+                  onClick={() => setEnableLipSync((v) => !v)}
+                  className={`h-9 px-2.5 border-[1.5px] inline-flex items-center justify-center gap-1.5 font-mono text-[10px] font-bold uppercase transition-colors cursor-pointer ${
+                    enableLipSync
+                      ? 'bg-white text-[#121214] border-white shadow-[2px_2px_0_#000000]'
+                      : 'bg-[#1c1c24] text-white/75 border-[#363644] hover:bg-[#252530] hover:text-white'
+                  }`}
+                  title="Bật/tắt chuyển động môi Lip-Sync theo lời thoại"
+                >
+                  <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+                  <span>Lip-Sync</span>
+                </button>
+                <button
+                  onClick={() => setAutoExtendDuration((v) => !v)}
+                  className={`h-9 px-2.5 border-[1.5px] inline-flex items-center justify-center gap-1.5 font-mono text-[10px] font-bold uppercase transition-colors cursor-pointer ${
+                    autoExtendDuration
+                      ? 'bg-white text-[#121214] border-white shadow-[2px_2px_0_#000000]'
+                      : 'bg-[#1c1c24] text-white/75 border-[#363644] hover:bg-[#252530] hover:text-white'
+                  }`}
+                  title="Tự động nới thời lượng cảnh để đủ thời gian đọc hết thoại"
+                >
+                  <Clock className="w-3.5 h-3.5 shrink-0" />
+                  <span>Tự nới time</span>
+                </button>
                 <button
                   onClick={() => setShowSubtitles((v) => !v)}
                   className={`h-9 px-2.5 sm:w-9 sm:px-0 border-[1.5px] inline-flex items-center justify-center gap-1.5 font-mono text-[10px] font-bold uppercase transition-colors cursor-pointer ${
@@ -321,6 +649,89 @@ export const VideoView: React.FC<VideoViewProps> = ({
                   In tài liệu
                 </button>
               </div>
+            </div>
+          </div>
+
+          {/* Audio / Soundtrack Track Bar */}
+          {audioUrl && <audio ref={audioRef} src={audioUrl} preload="auto" className="hidden" />}
+          <input
+            ref={audioInputRef}
+            type="file"
+            accept="audio/*,.mp3,.wav,.ogg,.m4a"
+            onChange={handleAudioUpload}
+            className="hidden"
+          />
+          <div className="px-3 sm:px-5 py-2.5 bg-[#111115] border-t border-[#282832] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Music className="w-3.5 h-3.5 text-white/60 shrink-0" />
+              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-white/65 shrink-0">
+                Âm thanh:
+              </span>
+              {project.audioTrackName ? (
+                <span className="font-mono text-[11px] text-white font-semibold truncate">
+                  {project.audioTrackName}
+                </span>
+              ) : (
+                <span className="font-mono text-[11px] text-white/40 truncate">
+                  Chưa gắn nhạc nền / lồng tiếng
+                </span>
+              )}
+              {audioError && (
+                <span className="font-mono text-[10px] text-red-400 shrink-0">{audioError}</span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              {project.audioTrackId && (
+                <>
+                  <button
+                    onClick={() =>
+                      onUpdateProject((prev) => ({
+                        ...prev,
+                        audioMuted: !prev.audioMuted,
+                      }))
+                    }
+                    className={`h-7 px-2 border text-[10px] font-mono font-bold uppercase inline-flex items-center gap-1 cursor-pointer ${
+                      audioMuted
+                        ? 'border-amber-400/50 bg-amber-500/15 text-amber-200'
+                        : 'border-[#363644] bg-[#1c1c24] text-white/80 hover:text-white'
+                    }`}
+                    title={audioMuted ? 'Bật tiếng' : 'Tắt tiếng'}
+                  >
+                    {audioMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                    <span>{audioMuted ? 'Đang tắt' : `${Math.round(audioVolume * 100)}%`}</span>
+                  </button>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={Math.round(audioVolume * 100)}
+                    onChange={(e) =>
+                      onUpdateProject((prev) => ({
+                        ...prev,
+                        audioVolume: Number(e.target.value) / 100,
+                        audioMuted: false,
+                      }))
+                    }
+                    aria-label="Âm lượng nhạc nền"
+                    className="w-20 accent-white cursor-pointer"
+                  />
+                  <button
+                    onClick={handleRemoveAudioTrack}
+                    className="h-7 w-7 border border-[#363644] bg-[#1c1c24] hover:bg-red-950/70 hover:border-red-500/60 text-white/70 hover:text-red-200 inline-flex items-center justify-center cursor-pointer"
+                    title="Gỡ tệp âm thanh"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </>
+              )}
+              <button
+                onClick={() => audioInputRef.current?.click()}
+                className="h-7 px-2.5 border border-[#363644] bg-[#1c1c24] hover:bg-white hover:text-[#121214] text-white font-mono text-[10px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Upload className="w-3 h-3" />
+                <span>{project.audioTrackId ? 'Đổi tệp âm thanh' : 'Gắn nhạc / thu âm'}</span>
+              </button>
             </div>
           </div>
 
@@ -389,12 +800,17 @@ export const VideoView: React.FC<VideoViewProps> = ({
           <div className="flex items-stretch gap-3 overflow-x-auto pb-2 studio-scroll">
             {project.shots.map((shot, idx) => {
               const active = idx === safeIdx;
-              const widthPx = Math.max(122, Math.round((shot.properties.duration || 2) * 44));
+              const plan = lipSyncPlans[idx];
+              const displayDur = effectiveDurations[idx] || 2;
+              const widthPx = Math.max(130, Math.round(displayDur * 40));
+              const extendDelta = plan?.needsExtend
+                ? plan.recommendedDurationSec - (shot.properties.duration || 2)
+                : 0;
               return (
                 <div
                   key={shot.id}
                   onClick={() => {
-                    setCurrentIndex(idx);
+                    handleSelectShot(idx);
                     setIsPlaying(false);
                   }}
                   className={`shrink-0 p-1.5 cursor-pointer transition-all border-2 ${
@@ -404,30 +820,45 @@ export const VideoView: React.FC<VideoViewProps> = ({
                   }`}
                   style={{ width: `${widthPx}px` }}
                 >
-                  <div className="overflow-hidden border border-[#2e2e38] bg-white">
+                  <div className="overflow-hidden border border-[#2e2e38] bg-white relative">
                     <ShotArtboardPreview
                       shot={shot}
                       canvasWidth={project.canvasWidth}
                       canvasHeight={project.canvasHeight}
                       strokeColor={lookStroke}
                     />
+                    {plan && plan.cues.length > 0 && (
+                      <div className="absolute top-1 right-1 px-1 py-0.5 bg-[#121214]/90 border border-white/25 font-mono text-[9px] font-bold text-white uppercase">
+                        {plan.cues.length} thoại
+                      </div>
+                    )}
                   </div>
                   <div
                     className="flex items-center justify-between gap-1 mt-1.5 px-0.5"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <span
-                      className={`font-mono text-[11px] font-bold tabular-nums px-1 ${
-                        active ? 'bg-white text-[#121214]' : 'text-white/80'
-                      }`}
-                    >
-                      #{pad2(idx + 1)}
-                    </span>
+                    <div className="flex items-center gap-1">
+                      <span
+                        className={`font-mono text-[11px] font-bold tabular-nums px-1 ${
+                          active ? 'bg-white text-[#121214]' : 'text-white/80'
+                        }`}
+                      >
+                        #{pad2(idx + 1)}
+                      </span>
+                      {extendDelta > 0.05 && (
+                        <span
+                          className="font-mono text-[9px] font-bold px-1 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+                          title={`Thoại cần ~${plan.recommendedDurationSec.toFixed(1)}s`}
+                        >
+                          +{extendDelta.toFixed(1)}s
+                        </span>
+                      )}
+                    </div>
                     <div className="flex items-center gap-1">
                       <input
                         type="number"
                         min={0.5}
-                        max={20}
+                        max={60}
                         step={0.5}
                         value={shot.properties.duration}
                         onChange={(e) =>
@@ -441,13 +872,184 @@ export const VideoView: React.FC<VideoViewProps> = ({
                         }
                         className="w-11 px-1 py-0.5 text-[11px] font-mono tabular-nums text-right bg-[#121214] text-white border border-[#363644] outline-none focus:border-white"
                       />
-                      <span className="font-mono text-[10px] text-white/50">giây</span>
+                      <span className="font-mono text-[10px] text-white/50">
+                        {autoExtendDuration && extendDelta > 0.05
+                          ? `→${displayDur.toFixed(1)}s`
+                          : 'giây'}
+                      </span>
                     </div>
                   </div>
                 </div>
               );
             })}
           </div>
+        </div>
+
+        {/* Script-Driven Lip-Sync & Auto-Timing Panel */}
+        <div className="bg-[#1a1a1f] border-2 border-[#363644] shadow-[4px_4px_0_#000000] p-3.5 sm:p-5 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-dashed border-[#363644] pb-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-xs font-bold uppercase tracking-[0.1em] text-white">
+                  Lip-Sync & Thời lượng thoại — Cảnh #{pad2(safeIdx + 1)}
+                </span>
+                {activePlan && activePlan.cues.length > 0 && (
+                  <span className="px-1.5 py-0.5 bg-white text-[#121214] font-mono text-[10px] font-bold">
+                    {activePlan.cues.length} CÂU THOẠI
+                  </span>
+                )}
+              </div>
+              <p className="font-mono text-[11px] text-white/60 mt-1 tabular-nums">
+                Thời lượng gốc: {(activeShot.properties.duration || 2).toFixed(1)}s · Khớp thoại đề xuất:{' '}
+                <span className="text-white font-bold">
+                  {(activePlan?.recommendedDurationSec || activeShot.properties.duration || 2).toFixed(1)}s
+                </span>
+                {autoExtendDuration && activePlan?.needsExtend && (
+                  <span className="text-emerald-300"> (Đang tự nới khi phát & xuất video)</span>
+                )}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              {activePlan?.needsExtend && (
+                <button
+                  onClick={() =>
+                    onUpdateShot(activeShot.id, (prev) => ({
+                      ...prev,
+                      properties: {
+                        ...prev.properties,
+                        duration: activePlan.recommendedDurationSec,
+                      },
+                    }))
+                  }
+                  className="px-2.5 h-8 border-[1.5px] border-[#363644] bg-[#1c1c24] hover:bg-white hover:text-[#121214] font-mono text-[10px] font-bold uppercase text-white inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Clock className="w-3.5 h-3.5" />
+                  Lưu {activePlan.recommendedDurationSec.toFixed(1)}s cho cảnh này
+                </button>
+              )}
+              {shotsNeedingExtendCount > 0 && (
+                <button
+                  onClick={handleApplyAllRecommendedDurations}
+                  className="btn-ink-solid px-3 h-8 font-mono text-[10px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Áp dụng nới thời lượng ({shotsNeedingExtendCount} cảnh)
+                </button>
+              )}
+            </div>
+          </div>
+
+          {!activePlan || activePlan.cues.length === 0 ? (
+            <div className="p-3 bg-[#141418] border border-dashed border-[#363644] font-mono text-xs text-white/60">
+              Cảnh #{pad2(safeIdx + 1)} chưa có câu thoại nào từ Kịch bản hoặc bong bóng thoại. Hãy thêm dòng{' '}
+              <span className="text-white font-bold">Thoại</span> ở tab <span className="text-white font-bold">Kịch bản</span> để tự động khớp khẩu hình môi nhân vật.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {activePlan.cues.map((cue) => {
+                const isCueActive =
+                  elapsedShotMs >= cue.startMs - 40 && elapsedShotMs <= cue.endMs + 40;
+                const activeVisemeNow =
+                  isCueActive && cue.targetElementId
+                    ? activeVisemes?.[cue.targetElementId]
+                    : undefined;
+                return (
+                  <div
+                    key={cue.id}
+                    onClick={() => {
+                      setIsPlaying(false);
+                      setElapsedShotMs(Math.min(activeDurationMs - 50, cue.startMs + 80));
+                    }}
+                    className={`p-2.5 border-[1.5px] transition-colors cursor-pointer flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 ${
+                      isCueActive
+                        ? 'border-white bg-[#252530] shadow-[2px_2px_0_#000000]'
+                        : 'border-[#363644] bg-[#141418] hover:border-white/55'
+                    }`}
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap font-mono text-[10px] font-bold uppercase">
+                        <span className="px-1.5 py-0.5 bg-[#121214] border border-[#363644] text-white/85 tabular-nums">
+                          {(cue.startMs / 1000).toFixed(1)}s – {(cue.endMs / 1000).toFixed(1)}s
+                        </span>
+                        <span className="text-white">{cue.speaker}</span>
+                        {activeVisemeNow && (
+                          <span className="px-1.5 py-0.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                            Khẩu hình: {activeVisemeNow}
+                          </span>
+                        )}
+                        {!cue.targetElementId && (
+                          <span className="px-1.5 py-0.5 bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                            Chưa có nhân vật Stick trên khung hình
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-sm text-white/90 font-serif leading-snug">
+                        “{cue.text}”
+                      </p>
+                    </div>
+
+                    {cue.source === 'script' && cue.lineId && (
+                      <div
+                        className="flex items-center gap-1.5 shrink-0 flex-wrap"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <select
+                          aria-label="Tốc độ đọc câu thoại"
+                          title="Tốc độ đọc & nhịp mấp máy môi"
+                          value={cue.speechRate ?? 1}
+                          onChange={(e) => {
+                            const nextRate = Number(e.target.value) || 1;
+                            onUpdateShot(activeShot.id, (prev) => ({
+                              ...prev,
+                              scriptLines: prev.scriptLines.map((ln) =>
+                                ln.id === cue.lineId
+                                  ? { ...ln, speechRate: nextRate }
+                                  : ln
+                              ),
+                            }));
+                          }}
+                          className="h-8 px-1.5 font-mono text-[11px] bg-[#121214] border border-[#363644] text-white/85 outline-none focus:border-white tabular-nums"
+                        >
+                          <option value={0.75}>0.75x chậm</option>
+                          <option value={1}>1.0x vừa</option>
+                          <option value={1.25}>1.25x nhanh</option>
+                          <option value={1.5}>1.5x gấp</option>
+                        </select>
+                        {shotCharacters.length > 0 && (
+                          <>
+                            <UserRound className="w-3.5 h-3.5 text-white/55 shrink-0" />
+                            <select
+                              aria-label="Chọn nhân vật đọc lời thoại"
+                              value={cue.targetElementId || ''}
+                              onChange={(e) => {
+                                const nextCharId = e.target.value || undefined;
+                                onUpdateShot(activeShot.id, (prev) => ({
+                                  ...prev,
+                                  scriptLines: prev.scriptLines.map((ln) =>
+                                    ln.id === cue.lineId
+                                      ? { ...ln, characterElementId: nextCharId }
+                                      : ln
+                                  ),
+                                }));
+                              }}
+                              className="h-8 px-2 font-mono text-[11px] bg-[#121214] border border-[#363644] text-white outline-none focus:border-white"
+                            >
+                              {shotCharacters.map((ch, cIdx) => (
+                                <option key={ch.id} value={ch.id}>
+                                  {ch.name || `Nhân vật #${cIdx + 1}`}
+                                </option>
+                              ))}
+                            </select>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 
