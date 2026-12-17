@@ -1,4 +1,4 @@
-import { Project, Shot } from '../types/storyboard';
+import { NarrationTone, PiperVietnameseVoiceId, Project, Shot } from '../types/storyboard';
 import { getShotPrimaryText, slugify } from './export';
 import { buildShotSvgString } from './vectorExport';
 import {
@@ -6,9 +6,17 @@ import {
   collectPlanVisemeStates,
   getActiveDialogueSubtitle,
   getVisemesAtTime,
+  LipSyncCue,
+  NARRATION_TO_DIALOGUE_PAUSE_MS,
   serializeVisemeMapKey,
   ShotLipSyncPlan,
 } from './lipSync';
+import {
+  getProjectVoiceSettings,
+  makeTtsClipKey,
+  resolveCueVoiceConfig,
+  synthesizeVietnameseLine,
+} from './piperTtsEngine';
 
 export interface VideoRenderProgress {
   currentShot: number;
@@ -26,6 +34,15 @@ export interface VideoRenderOptions {
   audioTrackBlob?: Blob | null;
   audioVolume?: number;
   audioMuted?: boolean;
+  enableTtsVoice?: boolean;
+  ttsVoiceId?: PiperVietnameseVoiceId;
+  ttsFemaleVoiceId?: PiperVietnameseVoiceId;
+  ttsMaleVoiceId?: PiperVietnameseVoiceId;
+  ttsNarrationVoiceId?: PiperVietnameseVoiceId;
+  ttsNarrationTone?: NarrationTone;
+  ttsReadNarration?: boolean;
+  ttsReadDialogue?: boolean;
+  ttsVolume?: number;
   signal?: AbortSignal;
   onProgress?: (progress: VideoRenderProgress) => void;
 }
@@ -129,6 +146,7 @@ interface PreparedShotFrames {
   plan: ShotLipSyncPlan;
   effectiveSec: number;
   durationMs: number;
+  startTimelineMs: number;
   fallbackSubtitle: string;
   bg: string;
   idleImg: HTMLImageElement;
@@ -143,6 +161,7 @@ export async function exportProjectToVideo(
   project: Project,
   options: VideoRenderOptions = {}
 ): Promise<{ ext: string; filename: string }> {
+  const defaultVoices = getProjectVoiceSettings(project);
   const {
     speed = 1,
     showSubtitles = true,
@@ -152,6 +171,15 @@ export async function exportProjectToVideo(
     audioTrackBlob = null,
     audioVolume = 0.85,
     audioMuted = false,
+    enableTtsVoice = Boolean(project.ttsEnabled),
+    ttsVoiceId = defaultVoices.femaleVoiceId,
+    ttsFemaleVoiceId = defaultVoices.femaleVoiceId,
+    ttsMaleVoiceId = defaultVoices.maleVoiceId,
+    ttsNarrationVoiceId = defaultVoices.narrationVoiceId,
+    ttsNarrationTone = defaultVoices.narrationTone,
+    ttsReadNarration = project.ttsReadNarration ?? true,
+    ttsReadDialogue = project.ttsReadDialogue ?? true,
+    ttsVolume = project.ttsVolume ?? 0.95,
     signal,
     onProgress,
   } = options;
@@ -160,31 +188,100 @@ export async function exportProjectToVideo(
     throw new Error('Chưa có cảnh quay nào để xuất video.');
   }
 
-  // Decode optional project audio track into Web Audio buffer before picking MIME type
-  let audioCtx: AudioContext | null = null;
-  let audioBuffer: AudioBuffer | null = null;
-  const wantsAudio = Boolean(audioTrackBlob && !audioMuted && audioVolume > 0);
-  if (wantsAudio && audioTrackBlob) {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (AudioCtx) {
-      try {
-        audioCtx = new AudioCtx();
-        const rawBuf = await audioTrackBlob.arrayBuffer();
-        audioBuffer = await audioCtx.decodeAudioData(rawBuf.slice(0));
-      } catch {
-        // Fallback to video-only cleanly if audio codec cannot be decoded
-        if (audioCtx) {
-          audioCtx.close().catch(() => {});
-          audioCtx = null;
-        }
-        audioBuffer = null;
+  const effectiveProject: Project = {
+    ...project,
+    ttsVoiceId,
+    ttsFemaleVoiceId,
+    ttsMaleVoiceId,
+    ttsNarrationVoiceId,
+    ttsNarrationTone,
+  };
+
+  const totalShots = shots.length;
+
+  // Step 0: Synthesize or read cached local Piper WASM voice clips for narration + dialogue
+  const lineDurationOverrides: Record<string, number> = {};
+  const ttsRawBuffers = new Map<string, ArrayBuffer>();
+
+  const cueJobs: { cue: LipSyncCue; voiceId: PiperVietnameseVoiceId }[] = [];
+  if (enableTtsVoice && ttsVolume > 0) {
+    for (const s of shots) {
+      const prePlan = buildShotLipSyncPlan(s, effectiveProject, {
+        includeNarration: ttsReadNarration,
+        includeDialogue: ttsReadDialogue,
+      });
+      for (const cue of prePlan.cues) {
+        const resolved = resolveCueVoiceConfig(cue, s, effectiveProject);
+        cueJobs.push({ cue, voiceId: resolved.voiceId });
+      }
+    }
+
+    for (let idx = 0; idx < cueJobs.length; idx++) {
+      if (signal?.aborted) throw new Error('Đã hủy xuất video.');
+      const { cue, voiceId } = cueJobs[idx];
+      onProgress?.({
+        currentShot: 1,
+        totalShots,
+        percent: Math.round(((idx + 1) / Math.max(1, cueJobs.length)) * 18),
+        status: `Đang tổng hợp giọng đọc WASM (${idx + 1}/${cueJobs.length})...`,
+      });
+      const clip = await synthesizeVietnameseLine(cue.text, voiceId);
+      if (clip) {
+        lineDurationOverrides[cue.id] = clip.durationMs;
+        ttsRawBuffers.set(makeTtsClipKey(voiceId, cue.text), clip.wavBuffer);
       }
     }
   }
 
-  const hasMuxedAudio = Boolean(audioCtx && audioBuffer);
+  // Decode optional background music and synthesized TTS clips via Web Audio API
+  let audioCtx: AudioContext | null = null;
+  let audioBuffer: AudioBuffer | null = null;
+  const decodedTtsBuffers = new Map<string, AudioBuffer>();
+  const wantsBgAudio = Boolean(audioTrackBlob && !audioMuted && audioVolume > 0);
+  const wantsTtsAudio = Boolean(enableTtsVoice && ttsVolume > 0 && ttsRawBuffers.size > 0);
+
+  if (wantsBgAudio || wantsTtsAudio) {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (AudioCtx) {
+      audioCtx = new AudioCtx();
+      if (wantsBgAudio && audioTrackBlob) {
+        try {
+          const rawBuf = await audioTrackBlob.arrayBuffer();
+          audioBuffer = await audioCtx.decodeAudioData(rawBuf.slice(0));
+        } catch {
+          audioBuffer = null;
+        }
+      }
+      if (wantsTtsAudio) {
+        for (const [k, wavBuf] of ttsRawBuffers.entries()) {
+          if (signal?.aborted) {
+            audioCtx.close().catch(() => {});
+            throw new Error('Đã hủy xuất video.');
+          }
+          try {
+            const decoded = await audioCtx.decodeAudioData(wavBuf.slice(0));
+            decodedTtsBuffers.set(k, decoded);
+          } catch {
+            // skip malformed audio buffer
+          }
+        }
+        for (const { cue, voiceId } of cueJobs) {
+          const decoded = decodedTtsBuffers.get(makeTtsClipKey(voiceId, cue.text));
+          if (decoded) {
+            lineDurationOverrides[cue.id] = Math.max(200, Math.round(decoded.duration * 1000));
+          }
+        }
+      }
+      if (!audioBuffer && decodedTtsBuffers.size === 0) {
+        audioCtx.close().catch(() => {});
+        audioCtx = null;
+      }
+    }
+  }
+
+  const hasMuxedAudio = Boolean(audioCtx && (audioBuffer || decodedTtsBuffers.size > 0));
   const chosen = pickBestMimeType(hasMuxedAudio);
   if (!chosen) {
     if (audioCtx) audioCtx.close().catch(() => {});
@@ -200,13 +297,22 @@ export async function exportProjectToVideo(
   const outH = Math.max(2, Math.round((srcH * scale) / 2) * 2);
 
   // Step 1: Pre-render all shot viseme states into decoded HTMLImageElements
-  const totalShots = shots.length;
   const frames: PreparedShotFrames[] = [];
+  let runningTimelineMs = 0;
+  const basePercent = enableTtsVoice ? 18 : 0;
+  const prepSpan = enableTtsVoice ? 22 : 30;
 
   for (let i = 0; i < totalShots; i++) {
-    if (signal?.aborted) throw new Error('Đã hủy xuất video.');
+    if (signal?.aborted) {
+      if (audioCtx) audioCtx.close().catch(() => {});
+      throw new Error('Đã hủy xuất video.');
+    }
     const shot = shots[i];
-    const plan = buildShotLipSyncPlan(shot, project);
+    const plan = buildShotLipSyncPlan(shot, project, {
+      includeNarration: enableTtsVoice && ttsReadNarration,
+      includeDialogue: ttsReadDialogue,
+      lineDurationOverrides,
+    });
     const effectiveSec = autoExtendDuration
       ? Math.max(shot.properties.duration || 2, plan.recommendedDurationSec)
       : shot.properties.duration || 2;
@@ -215,18 +321,22 @@ export async function exportProjectToVideo(
     onProgress?.({
       currentShot: i + 1,
       totalShots,
-      percent: Math.round((i / totalShots) * 30),
+      percent: basePercent + Math.round((i / totalShots) * prepSpan),
       status:
-        enableLipSync && plan.cues.length > 0
+        enableLipSync && plan.cues.some((c) => c.role === 'dialogue')
           ? `Đang dựng khẩu hình lip-sync cảnh ${i + 1}/${totalShots}...`
           : `Đang chuẩn bị khung hình ${i + 1}/${totalShots}...`,
     });
 
     const imagesByState = new Map<string, HTMLImageElement>();
-    if (enableLipSync && plan.cues.length > 0) {
+    const hasDialogueVisemes = enableLipSync && plan.cues.some((c) => c.role === 'dialogue' && c.keyframes.length > 0);
+    if (hasDialogueVisemes) {
       const visemeStates = collectPlanVisemeStates(plan, effectiveSec);
       for (const [stateKey, visemes] of visemeStates.entries()) {
-        if (signal?.aborted) throw new Error('Đã hủy xuất video.');
+        if (signal?.aborted) {
+          if (audioCtx) audioCtx.close().catch(() => {});
+          throw new Error('Đã hủy xuất video.');
+        }
         const svg = await buildShotSvgString(project, shot, i, visemes);
         const img = await loadSvgAsImage(svg);
         imagesByState.set(stateKey, img);
@@ -245,38 +355,115 @@ export async function exportProjectToVideo(
       plan,
       effectiveSec,
       durationMs,
+      startTimelineMs: runningTimelineMs,
       fallbackSubtitle: getShotPrimaryText(shot),
       bg: shot.background || '#FFFFFF',
       idleImg,
       imagesByState,
     });
+    runningTimelineMs += durationMs;
   }
 
-  if (signal?.aborted) throw new Error('Đã hủy xuất video.');
+  if (signal?.aborted) {
+    if (audioCtx) audioCtx.close().catch(() => {});
+    throw new Error('Đã hủy xuất video.');
+  }
 
-  // Step 2: Set up offscreen canvas + MediaRecorder stream
+  // Step 2: Set up offscreen canvas + Web Audio mixing + MediaRecorder stream
   const canvas = document.createElement('canvas');
   canvas.width = outW;
   canvas.height = outH;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Không thể khởi tạo canvas kết xuất video.');
+  if (!ctx) {
+    if (audioCtx) audioCtx.close().catch(() => {});
+    throw new Error('Không thể khởi tạo canvas kết xuất video.');
+  }
 
   const videoStream = canvas.captureStream(fps);
-  let audioSource: AudioBufferSourceNode | null = null;
+  let bgAudioSource: AudioBufferSourceNode | null = null;
+  const scheduledTtsSources: AudioBufferSourceNode[] = [];
   let stream: MediaStream = videoStream;
+  let audioStartOffsetSec = 0;
 
-  if (audioCtx && audioBuffer) {
+  if (audioCtx && (audioBuffer || decodedTtsBuffers.size > 0)) {
     if (audioCtx.state === 'suspended') {
       await audioCtx.resume().catch(() => {});
     }
     const dest = audioCtx.createMediaStreamDestination();
-    const gainNode = audioCtx.createGain();
-    gainNode.gain.value = Math.max(0, Math.min(1, audioVolume));
-    audioSource = audioCtx.createBufferSource();
-    audioSource.buffer = audioBuffer;
-    audioSource.playbackRate.value = speed;
-    audioSource.connect(gainNode);
-    gainNode.connect(dest);
+
+    if (audioBuffer) {
+      const bgGain = audioCtx.createGain();
+      bgGain.gain.value = Math.max(0, Math.min(1, audioVolume));
+      bgAudioSource = audioCtx.createBufferSource();
+      bgAudioSource.buffer = audioBuffer;
+      bgAudioSource.playbackRate.value = speed;
+      bgAudioSource.connect(bgGain);
+      bgGain.connect(dest);
+    }
+
+    if (decodedTtsBuffers.size > 0) {
+      const ttsGain = audioCtx.createGain();
+      ttsGain.gain.value = Math.max(0, Math.min(1.5, ttsVolume));
+      ttsGain.connect(dest);
+
+      audioStartOffsetSec = audioCtx.currentTime + 0.04;
+      for (const f of frames) {
+        const shotStartSec = audioStartOffsetSec + f.startTimelineMs / 1000;
+        const shotEndSec = audioStartOffsetSec + (f.startTimelineMs + f.durationMs) / 1000;
+        let lastAudioEndSec = shotStartSec;
+        let prevRole: 'narration' | 'dialogue' | null = null;
+
+        for (const cue of f.plan.cues) {
+          const resolved = resolveCueVoiceConfig(cue, f.shot, effectiveProject);
+          const clipKey = makeTtsClipKey(resolved.voiceId, cue.text);
+          const buf = decodedTtsBuffers.get(clipKey);
+          if (!buf) continue;
+
+          const rate = Math.max(0.6, Math.min(1.8, cue.speechRate ?? 1));
+          const playbackRate = Math.max(0.35, Math.min(4.0, rate * speed));
+          const nominalStartSec =
+            audioStartOffsetSec + (f.startTimelineMs + cue.startMs / speed) / 1000;
+          const minGapSec =
+            prevRole === null
+              ? 0
+              : (prevRole === 'narration' && cue.role === 'dialogue'
+                  ? NARRATION_TO_DIALOGUE_PAUSE_MS
+                  : 180) /
+                1000 /
+                speed;
+          const scheduledStartSec =
+            prevRole === null
+              ? nominalStartSec
+              : Math.max(nominalStartSec, lastAudioEndSec + minGapSec);
+
+          if (!autoExtendDuration && scheduledStartSec >= shotEndSec - 0.05) {
+            continue;
+          }
+
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          src.playbackRate.value = playbackRate;
+          src.detune.value = resolved.detuneCents;
+          src.connect(ttsGain);
+          scheduledTtsSources.push(src);
+
+          const clipDurationSec = buf.duration / playbackRate;
+          const tagged = src as AudioBufferSourceNode & {
+            __startAt?: number;
+            __stopAt?: number;
+          };
+          tagged.__startAt = scheduledStartSec;
+          if (!autoExtendDuration && scheduledStartSec + clipDurationSec > shotEndSec) {
+            tagged.__stopAt = shotEndSec;
+          }
+          lastAudioEndSec = scheduledStartSec + clipDurationSec;
+          prevRole = cue.role;
+        }
+      }
+    } else {
+      audioStartOffsetSec = audioCtx.currentTime + 0.02;
+    }
+
     stream = new MediaStream([
       ...videoStream.getVideoTracks(),
       ...dest.stream.getAudioTracks(),
@@ -284,14 +471,22 @@ export async function exportProjectToVideo(
   }
 
   const cleanupMedia = () => {
-    if (audioSource) {
+    if (bgAudioSource) {
       try {
-        audioSource.stop();
+        bgAudioSource.stop();
       } catch {
         // ignore if already stopped
       }
-      audioSource = null;
+      bgAudioSource = null;
     }
+    for (const s of scheduledTtsSources) {
+      try {
+        s.stop();
+      } catch {
+        // ignore
+      }
+    }
+    scheduledTtsSources.length = 0;
     stream.getTracks().forEach((t) => t.stop());
     videoStream.getTracks().forEach((t) => t.stop());
     if (audioCtx) {
@@ -321,7 +516,7 @@ export async function exportProjectToVideo(
 
   const drawFrameAt = (f: PreparedShotFrames, timelineElapsedMs: number) => {
     const visemes =
-      enableLipSync && f.plan.cues.length > 0
+      enableLipSync && f.plan.cues.some((c) => c.role === 'dialogue')
         ? getVisemesAtTime(f.plan, timelineElapsedMs, f.effectiveSec)
         : {};
     const stateKey = serializeVisemeMapKey(visemes);
@@ -348,43 +543,59 @@ export async function exportProjectToVideo(
   // Prime first frame before starting recorder so frame 0 is never black
   drawFrameAt(frames[0], 0);
   recorder.start(100);
-  if (audioSource) {
-    try {
-      audioSource.start(0);
-    } catch {
-      // ignore start error
+
+  if (audioCtx) {
+    const syncStart = audioCtx.currentTime + 0.03;
+    const shift = syncStart - audioStartOffsetSec;
+    if (bgAudioSource) {
+      try {
+        bgAudioSource.start(syncStart);
+      } catch {
+        // ignore start error
+      }
+    }
+    for (const s of scheduledTtsSources) {
+      const tagged = s as AudioBufferSourceNode & { __startAt?: number; __stopAt?: number };
+      const startAt = Math.max(syncStart, (tagged.__startAt ?? syncStart) + shift);
+      try {
+        s.start(startAt);
+        if (typeof tagged.__stopAt === 'number') {
+          s.stop(Math.max(startAt + 0.02, tagged.__stopAt + shift));
+        }
+      } catch {
+        // ignore start error
+      }
     }
   }
 
-  const totalDurationMs = frames.reduce((sum, f) => sum + f.durationMs, 0);
-  let elapsedBefore = 0;
+  const totalDurationMs = Math.max(1, runningTimelineMs);
+  const renderStartWallMs = performance.now();
 
   try {
     for (let i = 0; i < frames.length; i++) {
       const f = frames[i];
-      const shotStart = performance.now();
+      const shotEndWallMs = renderStartWallMs + f.startTimelineMs + f.durationMs;
 
-      while (performance.now() - shotStart < f.durationMs) {
+      while (performance.now() < shotEndWallMs) {
         if (signal?.aborted) {
           recorder.stop();
           cleanupMedia();
           throw new Error('Đã hủy xuất video.');
         }
-        const rawElapsed = performance.now() - shotStart;
-        drawFrameAt(f, rawElapsed * speed);
-        const curElapsed = elapsedBefore + rawElapsed;
-        const ratio = Math.min(1, curElapsed / Math.max(1, totalDurationMs));
+        const rawShotElapsed = Math.max(0, performance.now() - (renderStartWallMs + f.startTimelineMs));
+        drawFrameAt(f, rawShotElapsed * speed);
+        const curElapsed = performance.now() - renderStartWallMs;
+        const ratio = Math.min(1, curElapsed / totalDurationMs);
         onProgress?.({
           currentShot: i + 1,
           totalShots,
-          percent: Math.min(99, 30 + Math.round(ratio * 69)),
+          percent: Math.min(99, 40 + Math.round(ratio * 59)),
           status: `Đang kết xuất cảnh ${i + 1}/${totalShots}...`,
         });
         await new Promise((r) =>
           window.setTimeout(r, Math.round(1000 / Math.min(fps, 24)))
         );
       }
-      elapsedBefore += f.durationMs;
     }
 
     // Hold final frame briefly so video tail closes cleanly

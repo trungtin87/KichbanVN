@@ -1,6 +1,9 @@
 import {
   BubbleElement,
   CharacterElement,
+  CueVoiceProfile,
+  LineType,
+  PiperVietnameseVoiceId,
   Project,
   Shot,
   ShotScriptLine,
@@ -17,6 +20,8 @@ export interface LipSyncCue {
   id: string;
   lineId?: string;
   source: 'script' | 'bubble';
+  role: 'dialogue' | 'narration';
+  lineType?: LineType;
   speaker: string;
   text: string;
   targetElementId?: string;
@@ -24,7 +29,20 @@ export interface LipSyncCue {
   startMs: number;
   endMs: number;
   speechRate?: number;
+  voiceProfile?: CueVoiceProfile;
+  voiceId?: PiperVietnameseVoiceId;
   keyframes: VisemeKeyframe[];
+}
+
+export const NARRATION_TO_DIALOGUE_PAUSE_MS = 650;
+export const NARRATION_TO_NARRATION_PAUSE_MS = 280;
+export const DIALOGUE_TO_DIALOGUE_PAUSE_MS = 280;
+
+export interface ShotSpeechPlanOptions {
+  includeNarration?: boolean;
+  includeDialogue?: boolean;
+  /** Optional real WAV duration overrides in ms keyed by cue.id (before speechRate scaling) */
+  lineDurationOverrides?: Record<string, number>;
 }
 
 export interface ShotLipSyncPlan {
@@ -224,21 +242,56 @@ export function estimateVietnameseSpeechMs(text: string, speechRate = 1): number
   return buildLineVisemes(text, 0, speechRate).endMs;
 }
 
+function rescaleVisemesToDuration(
+  keyframes: VisemeKeyframe[],
+  startMs: number,
+  estimatedEndMs: number,
+  targetDurationMs: number
+): VisemeKeyframe[] {
+  const estSpan = Math.max(120, estimatedEndMs - startMs);
+  const scale = Math.max(0.25, targetDurationMs / estSpan);
+  return keyframes.map((kf) => ({
+    viseme: kf.viseme,
+    atMs: Math.round(startMs + (kf.atMs - startMs) * scale),
+  }));
+}
+
 /**
- * Analyzes a shot's script dialogue lines (and optional speech bubbles fallback),
- * assigns speakers to characters on canvas, generates lip-sync keyframes,
+ * Analyzes a shot's script lines (dialogue + optional narration/action/caption) and
+ * speech bubbles fallback, assigns speakers to characters on canvas, generates lip-sync keyframes,
  * and calculates recommended shot duration so speech never gets cut off.
  */
-export function buildShotLipSyncPlan(shot: Shot, project: Project): ShotLipSyncPlan {
+export function buildShotLipSyncPlan(
+  shot: Shot,
+  project: Project,
+  options: ShotSpeechPlanOptions = {}
+): ShotLipSyncPlan {
   const chars = shot.elements.filter((el): el is CharacterElement => el.type === 'character' && !el.hidden);
   const currentDurationSec = shot.properties.duration || 2;
+  const includeDialogue = options.includeDialogue ?? (project.ttsReadDialogue ?? true);
+  const includeNarration =
+    options.includeNarration ??
+    Boolean(project.ttsEnabled && (project.ttsReadNarration ?? true));
+  const overrides = options.lineDurationOverrides;
 
-  const dialogueLines: ShotScriptLine[] = shot.scriptLines.filter(
-    (l) => l.type === 'dialogue' && l.text.trim().length > 0
-  );
+  const isSpokenScriptLine = (ln: ShotScriptLine): boolean => {
+    if (!ln.text.trim()) return false;
+    if (ln.type === 'dialogue') return includeDialogue;
+    if (ln.type === 'action' || ln.type === 'caption' || ln.type === 'lyric') {
+      return includeNarration;
+    }
+    return false;
+  };
+
+  const rawScriptLines: ShotScriptLine[] = shot.scriptLines.filter(isSpokenScriptLine);
+  // Narration (action / caption / lyric) finishes before character dialogue begins
+  const narrationLines = rawScriptLines.filter((ln) => ln.type !== 'dialogue');
+  const dialogueLines = rawScriptLines.filter((ln) => ln.type === 'dialogue');
+  const scriptLines: ShotScriptLine[] = [...narrationLines, ...dialogueLines];
+  const hasDialogueLine = dialogueLines.length > 0;
 
   const speechBubbles: BubbleElement[] =
-    dialogueLines.length === 0
+    includeDialogue && !hasDialogueLine
       ? shot.elements.filter(
           (el): el is BubbleElement =>
             el.type === 'bubble' && !el.hidden && el.bubble !== 'thought' && el.text.trim().length > 0
@@ -247,11 +300,16 @@ export function buildShotLipSyncPlan(shot: Shot, project: Project): ShotLipSyncP
 
   const cues: LipSyncCue[] = [];
   const speakerOrderMap = new Map<string, number>();
-  let cursorMs = 180; // clean visual lead-in before lips start moving
+  let cursorMs = 180; // clean visual lead-in before speech starts
 
-  if (dialogueLines.length > 0) {
-    for (let i = 0; i < dialogueLines.length; i++) {
-      const line = dialogueLines[i];
+  for (let i = 0; i < scriptLines.length; i++) {
+    const line = scriptLines[i];
+    const rate = Math.max(0.6, Math.min(1.8, line.speechRate ?? 1));
+    const overrideRawMs = overrides?.[line.id];
+    const overrideScaledMs =
+      overrideRawMs && overrideRawMs > 0 ? Math.max(220, Math.round(overrideRawMs / rate)) : 0;
+
+    if (line.type === 'dialogue') {
       const spkKey = normText(line.speaker || `speaker_${i}`);
       if (!speakerOrderMap.has(spkKey)) {
         speakerOrderMap.set(spkKey, speakerOrderMap.size);
@@ -270,12 +328,19 @@ export function buildShotLipSyncPlan(shot: Shot, project: Project): ShotLipSyncP
           speakerOrderMap.get(spkKey) || 0
         );
 
-      const rate = line.speechRate ?? 1;
-      const { endMs, keyframes } = buildLineVisemes(line.text, cursorMs, rate);
+      const { endMs: estEndMs, keyframes: estKeyframes } = buildLineVisemes(line.text, cursorMs, rate);
+      const endMs = overrideScaledMs > 0 ? cursorMs + overrideScaledMs : estEndMs;
+      const keyframes =
+        overrideScaledMs > 0
+          ? rescaleVisemesToDuration(estKeyframes, cursorMs, estEndMs, overrideScaledMs)
+          : estKeyframes;
+
       cues.push({
         id: line.id,
         lineId: line.id,
         source: 'script',
+        role: 'dialogue',
+        lineType: line.type,
         speaker: line.speaker?.trim() || matched?.name || 'Nhân vật',
         text: line.text.trim(),
         targetElementId: matched?.id,
@@ -283,27 +348,66 @@ export function buildShotLipSyncPlan(shot: Shot, project: Project): ShotLipSyncP
         startMs: cursorMs,
         endMs,
         speechRate: rate,
+        voiceProfile: line.voiceProfile,
+        voiceId: line.voiceId,
         keyframes,
       });
-      cursorMs = endMs + 240; // brief breath pause between lines
+      cursorMs = endMs + DIALOGUE_TO_DIALOGUE_PAUSE_MS;
+    } else {
+      // Narration line ('action' | 'caption' | 'lyric') — plays audio & subtitle without moving character mouths
+      const estMs = estimateVietnameseSpeechMs(line.text, rate);
+      const durMs = overrideScaledMs > 0 ? overrideScaledMs : Math.max(400, estMs);
+      const endMs = cursorMs + durMs;
+      cues.push({
+        id: line.id,
+        lineId: line.id,
+        source: 'script',
+        role: 'narration',
+        lineType: line.type,
+        speaker: line.type === 'lyric' ? 'Lời ca' : 'Lời dẫn',
+        text: line.text.trim(),
+        startMs: cursorMs,
+        endMs,
+        speechRate: rate,
+        voiceProfile: line.voiceProfile,
+        voiceId: line.voiceId,
+        keyframes: [],
+      });
+      const nextLine = scriptLines[i + 1];
+      const hasUpcomingDialogue =
+        (nextLine && nextLine.type === 'dialogue') ||
+        (!nextLine && speechBubbles.length > 0 && chars.length > 0);
+      cursorMs =
+        endMs + (hasUpcomingDialogue ? NARRATION_TO_DIALOGUE_PAUSE_MS : NARRATION_TO_NARRATION_PAUSE_MS);
     }
-  } else if (speechBubbles.length > 0 && chars.length > 0) {
+  }
+
+  if (speechBubbles.length > 0 && chars.length > 0) {
     for (let i = 0; i < speechBubbles.length; i++) {
       const bub = speechBubbles[i];
       const matched = matchSpeakerToCharacterId('', bub.text, shot, project, i);
-      const { endMs, keyframes } = buildLineVisemes(bub.text, cursorMs);
+      const overrideRawMs = overrides?.[bub.id];
+      const { endMs: estEndMs, keyframes: estKeyframes } = buildLineVisemes(bub.text, cursorMs);
+      const endMs = overrideRawMs && overrideRawMs > 0 ? cursorMs + overrideRawMs : estEndMs;
+      const keyframes =
+        overrideRawMs && overrideRawMs > 0
+          ? rescaleVisemesToDuration(estKeyframes, cursorMs, estEndMs, overrideRawMs)
+          : estKeyframes;
+
       cues.push({
         id: bub.id,
         source: 'bubble',
+        role: 'dialogue',
         speaker: matched?.name || 'Nhân vật',
         text: bub.text.trim(),
         targetElementId: matched?.id,
         targetElementName: matched?.name,
         startMs: cursorMs,
         endMs,
+        speechRate: 1,
         keyframes,
       });
-      cursorMs = endMs + 220;
+      cursorMs = endMs + DIALOGUE_TO_DIALOGUE_PAUSE_MS;
     }
   }
 
@@ -384,12 +488,18 @@ export function getActiveDialogueSubtitle(
   if (plan.cues.length === 0) return fallbackText;
   const t = mapElapsedToPlanTime(plan, elapsedMs, effectiveDurationSec);
 
-  const active =
-    plan.cues.find((c) => t >= c.startMs - 80 && t <= c.endMs + 180) ||
-    (t < plan.cues[0].startMs ? plan.cues[0] : plan.cues[plan.cues.length - 1]);
+  const active = plan.cues.find((c) => t >= c.startMs - 80 && t <= c.endMs + 180);
+  if (!active) {
+    if (t < plan.cues[0].startMs) {
+      const first = plan.cues[0];
+      return first.role === 'dialogue' && first.source === 'script' && first.speaker
+        ? `${first.speaker}: ${first.text}`
+        : first.text;
+    }
+    return '';
+  }
 
-  if (!active) return fallbackText;
-  return active.source === 'script' && active.speaker
+  return active.role === 'dialogue' && active.source === 'script' && active.speaker
     ? `${active.speaker}: ${active.text}`
     : active.text;
 }

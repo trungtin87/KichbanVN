@@ -1,14 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Check,
   Clock,
   Download,
   Film,
   Loader2,
   MessageSquare,
+  Mic,
   Music,
   Pause,
   Play,
   Printer,
+  RefreshCw,
   Repeat,
   SkipBack,
   SkipForward,
@@ -21,7 +24,14 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { CharacterElement, Project, Shot } from '../../types/storyboard';
+import {
+  CharacterElement,
+  CueVoiceProfile,
+  NarrationTone,
+  PiperVietnameseVoiceId,
+  Project,
+  Shot,
+} from '../../types/storyboard';
 import { LOOK_STYLES } from '../../data/presets';
 import { ShotArtboardPreview } from '../canvas/ShotArtboardPreview';
 import { getShotPrimaryText } from '../../utils/export';
@@ -31,6 +41,9 @@ import {
   buildShotLipSyncPlan,
   getActiveDialogueSubtitle,
   getVisemesAtTime,
+  LipSyncCue,
+  NARRATION_TO_DIALOGUE_PAUSE_MS,
+  ShotLipSyncPlan,
 } from '../../utils/lipSync';
 import {
   deleteAudioTrack,
@@ -38,6 +51,19 @@ import {
   saveAudioTrackFile,
   trackToBlob,
 } from '../../utils/audioAssetStore';
+import {
+  downloadPiperVoice,
+  getCachedTtsClip,
+  getProjectVoiceSettings,
+  getStoredPiperVoices,
+  makeTtsClipKey,
+  normalizeSpeechText,
+  removePiperVoice,
+  resolveCueVoiceConfig,
+  synthesizeVietnameseLine,
+  TtsProgressInfo,
+  VIETNAMESE_PIPER_VOICES,
+} from '../../utils/piperTtsEngine';
 
 interface VideoViewProps {
   project: Project;
@@ -75,15 +101,99 @@ export const VideoView: React.FC<VideoViewProps> = ({
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [audioError, setAudioError] = useState<string | null>(null);
+  const [storedVoices, setStoredVoices] = useState<PiperVietnameseVoiceId[]>([]);
+  const [ttsBusy, setTtsBusy] = useState(false);
+  const [ttsProgress, setTtsProgress] = useState<TtsProgressInfo | null>(null);
+  const [ttsNotice, setTtsNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [lineDurationOverrides, setLineDurationOverrides] = useState<Record<string, number>>({});
+  const [auditioningCueId, setAuditioningCueId] = useState<string | null>(null);
+  const [isPreparingVoice, setIsPreparingVoice] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioInputRef = useRef<HTMLInputElement | null>(null);
+  const ttsAudioCtxRef = useRef<AudioContext | null>(null);
+  const decodedBuffersRef = useRef<Map<string, AudioBuffer>>(new Map());
+  const activeVoiceSourcesRef = useRef<AudioBufferSourceNode[]>([]);
+  const activeVoiceRef = useRef<{
+    cueId: string;
+    role: 'narration' | 'dialogue';
+    src: AudioBufferSourceNode;
+  } | null>(null);
+  const lastVoiceEndedPerfRef = useRef<number>(0);
+  const lastVoiceEndedRoleRef = useRef<'narration' | 'dialogue' | null>(null);
+  const playbackSessionRef = useRef<number>(0);
+  const failedPrepShotKeyRef = useRef<string | null>(null);
+  const playedCueKeyRef = useRef<Set<string>>(new Set());
 
   const lastPrintSignalRef = useRef<number>(openPrintSignal || 0);
 
+  const ttsEnabled = Boolean(project.ttsEnabled);
+  const voiceSettings = getProjectVoiceSettings(project);
+  const ttsFemaleVoiceId = voiceSettings.femaleVoiceId;
+  const ttsMaleVoiceId = voiceSettings.maleVoiceId;
+  const ttsNarrationVoiceId = voiceSettings.narrationVoiceId;
+  const ttsNarrationTone = voiceSettings.narrationTone;
+  const ttsReadNarration = project.ttsReadNarration ?? true;
+  const ttsReadDialogue = project.ttsReadDialogue ?? true;
+  const ttsVolume = project.ttsVolume ?? 0.95;
+
+  const selectedModelIds = useMemo(() => {
+    const ids = new Set<PiperVietnameseVoiceId>();
+    if (ttsReadNarration) ids.add(ttsNarrationVoiceId);
+    if (ttsReadDialogue) {
+      ids.add(ttsFemaleVoiceId);
+      ids.add(ttsMaleVoiceId);
+    }
+    for (const s of project.shots) {
+      for (const ln of s.scriptLines) {
+        if (ln.voiceId) ids.add(ln.voiceId);
+      }
+    }
+    if (ids.size === 0) ids.add(ttsFemaleVoiceId);
+    return Array.from(ids);
+  }, [
+    project.shots,
+    ttsReadNarration,
+    ttsReadDialogue,
+    ttsNarrationVoiceId,
+    ttsFemaleVoiceId,
+    ttsMaleVoiceId,
+  ]);
+
+  const missingModelIds = useMemo(
+    () => selectedModelIds.filter((id) => !storedVoices.includes(id)),
+    [selectedModelIds, storedVoices]
+  );
+
+  const stopAllVoicePlayback = (invalidateSession = true) => {
+    if (invalidateSession) {
+      playbackSessionRef.current += 1;
+    }
+    activeVoiceRef.current = null;
+    lastVoiceEndedPerfRef.current = 0;
+    lastVoiceEndedRoleRef.current = null;
+    for (const src of activeVoiceSourcesRef.current) {
+      src.onended = null;
+      try {
+        src.stop();
+      } catch {
+        // ignore if already stopped
+      }
+    }
+    activeVoiceSourcesRef.current = [];
+    playedCueKeyRef.current.clear();
+    setIsPreparingVoice(false);
+  };
+
   useEffect(() => {
+    getStoredPiperVoices().then(setStoredVoices).catch(() => {});
     return () => {
       abortRef.current?.abort();
+      stopAllVoicePlayback();
+      if (ttsAudioCtxRef.current) {
+        ttsAudioCtxRef.current.close().catch(() => {});
+        ttsAudioCtxRef.current = null;
+      }
     };
   }, []);
 
@@ -136,9 +246,59 @@ export const VideoView: React.FC<VideoViewProps> = ({
 
   const lookStroke = LOOK_STYLES.find((s) => s.id === project.style)?.stroke || '#1B1814';
 
+  // Hydrate cached WAV durations from IndexedDB so timeline & lip-sync match real Piper audio lengths
+  useEffect(() => {
+    let active = true;
+    const loadCachedDurations = async () => {
+      const nextOverrides: Record<string, number> = {};
+      for (const s of project.shots) {
+        const basePlan = buildShotLipSyncPlan(s, project, {
+          includeNarration: ttsEnabled && ttsReadNarration,
+          includeDialogue: ttsReadDialogue,
+        });
+        for (const cue of basePlan.cues) {
+          const resolved = resolveCueVoiceConfig(cue, s, project);
+          const cached = await getCachedTtsClip(resolved.voiceId, cue.text);
+          if (cached) {
+            nextOverrides[cue.id] = cached.durationMs;
+          }
+        }
+      }
+      if (active) {
+        setLineDurationOverrides(nextOverrides);
+      }
+    };
+    loadCachedDurations().catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [
+    project,
+    ttsEnabled,
+    ttsFemaleVoiceId,
+    ttsMaleVoiceId,
+    ttsNarrationVoiceId,
+    ttsNarrationTone,
+    ttsReadNarration,
+    ttsReadDialogue,
+  ]);
+
   const lipSyncPlans = useMemo(
-    () => project.shots.map((s) => buildShotLipSyncPlan(s, project)),
-    [project]
+    () =>
+      project.shots.map((s) =>
+        buildShotLipSyncPlan(s, project, {
+          includeNarration: ttsEnabled && ttsReadNarration,
+          includeDialogue: ttsReadDialogue,
+          lineDurationOverrides,
+        })
+      ),
+    [
+      project,
+      ttsEnabled,
+      ttsReadNarration,
+      ttsReadDialogue,
+      lineDurationOverrides,
+    ]
   );
 
   const effectiveDurations = useMemo(
@@ -212,7 +372,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !audioUrl) return;
-    if (!isPlaying) {
+    if (!isPlaying || isPreparingVoice) {
       audio.pause();
       return;
     }
@@ -227,11 +387,245 @@ export const VideoView: React.FC<VideoViewProps> = ({
     audio.play().catch(() => {
       // ignore autoplay blocks until user interaction
     });
-  }, [isPlaying, safeIdx, audioUrl]);
+  }, [isPlaying, isPreparingVoice, safeIdx, audioUrl]);
+
+  const ensureVoiceAudioCtx = async (): Promise<AudioContext | null> => {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!ttsAudioCtxRef.current) {
+      ttsAudioCtxRef.current = new AudioCtx();
+    }
+    if (ttsAudioCtxRef.current.state === 'suspended') {
+      await ttsAudioCtxRef.current.resume().catch(() => {});
+    }
+    return ttsAudioCtxRef.current;
+  };
+
+  const isSpeakableCueText = (text: string) =>
+    /[0-9A-Za-zÀ-ỹ]/i.test(normalizeSpeechText(text));
+
+  const startDecodedCueAudio = (
+    ctx: AudioContext,
+    audioBuf: AudioBuffer,
+    cue: LipSyncCue,
+    shot: Shot,
+    offsetSec = 0
+  ) => {
+    if (offsetSec >= audioBuf.duration) return;
+    const gain = ctx.createGain();
+    gain.gain.value = Math.max(0, Math.min(1.5, ttsVolume));
+    gain.connect(ctx.destination);
+
+    const src = ctx.createBufferSource();
+    src.buffer = audioBuf;
+    const rate = Math.max(0.6, Math.min(1.8, cue.speechRate ?? 1));
+    src.playbackRate.value = Math.max(0.35, Math.min(4.0, rate * speed));
+    src.detune.value = resolveCueVoiceConfig(cue, shot, project).detuneCents;
+    src.connect(gain);
+
+    activeVoiceRef.current = { cueId: cue.id, role: cue.role, src };
+    src.onended = () => {
+      activeVoiceSourcesRef.current = activeVoiceSourcesRef.current.filter((item) => item !== src);
+      if (activeVoiceRef.current?.src === src) {
+        activeVoiceRef.current = null;
+        lastVoiceEndedPerfRef.current = performance.now();
+        lastVoiceEndedRoleRef.current = cue.role;
+      }
+    };
+    activeVoiceSourcesRef.current.push(src);
+    src.start(0, Math.max(0, offsetSec));
+  };
+
+  const arePlanCuesDecoded = (shot: Shot, plan: ShotLipSyncPlan): boolean => {
+    for (const cue of plan.cues) {
+      if (!isSpeakableCueText(cue.text)) continue;
+      const resolved = resolveCueVoiceConfig(cue, shot, project);
+      const clipKey = makeTtsClipKey(resolved.voiceId, cue.text);
+      if (!decodedBuffersRef.current.has(clipKey)) {
+        return false;
+      }
+    }
+    return true;
+  };
+
+  // Pre-synthesize & decode all voice cues for the active shot before advancing its clock
+  // so narration and dialogue never race or overlap during live synthesis.
+  useEffect(() => {
+    if (!isPlaying || !ttsEnabled || !activeShot || !activePlan || ttsVolume <= 0) {
+      setIsPreparingVoice(false);
+      return;
+    }
+    if (activePlan.cues.length === 0 || arePlanCuesDecoded(activeShot, activePlan)) {
+      setIsPreparingVoice(false);
+      return;
+    }
+
+    const prepKey = `${safeIdx}:${ttsFemaleVoiceId}:${ttsMaleVoiceId}:${ttsNarrationVoiceId}:${activePlan.cues
+      .map((c) => `${c.id}:${c.voiceProfile || ''}:${c.voiceId || ''}:${c.text}`)
+      .join('|')}`;
+    if (failedPrepShotKeyRef.current === prepKey) {
+      setIsPreparingVoice(false);
+      return;
+    }
+
+    const sessionId = playbackSessionRef.current;
+    let cancelled = false;
+    setIsPreparingVoice(true);
+
+    (async () => {
+      try {
+        const ctx = await ensureVoiceAudioCtx();
+        if (!ctx || cancelled || playbackSessionRef.current !== sessionId) return;
+
+        const nextBatch: Record<string, number> = {};
+        for (const cue of activePlan.cues) {
+          if (cancelled || playbackSessionRef.current !== sessionId) return;
+          if (!isSpeakableCueText(cue.text)) continue;
+
+          const resolved = resolveCueVoiceConfig(cue, activeShot, project);
+          const clipKey = makeTtsClipKey(resolved.voiceId, cue.text);
+          let buf = decodedBuffersRef.current.get(clipKey);
+
+          if (!buf) {
+            const clip = await synthesizeVietnameseLine(cue.text, resolved.voiceId, (p) => {
+              if (!cancelled && playbackSessionRef.current === sessionId) {
+                setTtsProgress(p);
+              }
+            });
+            if (cancelled || playbackSessionRef.current !== sessionId) return;
+            if (clip) {
+              buf = await ctx.decodeAudioData(clip.wavBuffer.slice(0));
+              if (cancelled || playbackSessionRef.current !== sessionId) return;
+              decodedBuffersRef.current.set(clipKey, buf);
+            }
+          }
+
+          if (buf) {
+            nextBatch[cue.id] = Math.max(200, Math.round(buf.duration * 1000));
+          }
+        }
+
+        if (cancelled || playbackSessionRef.current !== sessionId) return;
+        if (Object.keys(nextBatch).length > 0) {
+          setLineDurationOverrides((prev) => {
+            let changed = false;
+            const merged = { ...prev };
+            for (const [k, val] of Object.entries(nextBatch)) {
+              if (merged[k] !== val) {
+                merged[k] = val;
+                changed = true;
+              }
+            }
+            return changed ? merged : prev;
+          });
+        }
+        getStoredPiperVoices().then(setStoredVoices).catch(() => {});
+      } catch (err) {
+        if (!cancelled && playbackSessionRef.current === sessionId) {
+          failedPrepShotKeyRef.current = prepKey;
+          setTtsNotice({
+            type: 'err',
+            text: err instanceof Error ? err.message : 'Không thể phát giọng đọc WASM.',
+          });
+        }
+      } finally {
+        if (!cancelled && playbackSessionRef.current === sessionId) {
+          setTtsProgress(null);
+          setIsPreparingVoice(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    isPlaying,
+    ttsEnabled,
+    safeIdx,
+    activeShot,
+    activePlan,
+    project,
+    ttsFemaleVoiceId,
+    ttsMaleVoiceId,
+    ttsNarrationVoiceId,
+    ttsVolume,
+  ]);
+
+  // Trigger synchronized, strictly sequential Piper WASM narration -> pause -> dialogue playback
+  useEffect(() => {
+    if (!isPlaying || !ttsEnabled || !activeShot || !activePlan || ttsVolume <= 0) {
+      if (!isPlaying) stopAllVoicePlayback();
+      return;
+    }
+    if (isPreparingVoice) return;
+    // Never overlap a new voice cue while the previous one is still speaking
+    if (activeVoiceRef.current !== null) return;
+
+    const ctx = ttsAudioCtxRef.current;
+    if (!ctx) return;
+
+    const candidate = activePlan.cues.find((cue) => {
+      if (!isSpeakableCueText(cue.text)) return false;
+      const cueKey = `${safeIdx}:${cue.id}`;
+      if (playedCueKeyRef.current.has(cueKey)) return false;
+      return elapsedShotMs >= cue.startMs - 25 && elapsedShotMs <= cue.endMs;
+    });
+    if (!candidate) return;
+
+    // Enforce a clear pause after narration finishes before character dialogue begins
+    if (lastVoiceEndedPerfRef.current > 0) {
+      const minGapMs =
+        (lastVoiceEndedRoleRef.current === 'narration' && candidate.role === 'dialogue'
+          ? Math.max(0, NARRATION_TO_DIALOGUE_PAUSE_MS - 30)
+          : 160) / speed;
+      if (performance.now() - lastVoiceEndedPerfRef.current < minGapMs) {
+        return;
+      }
+    }
+
+    const resolved = resolveCueVoiceConfig(candidate, activeShot, project);
+    const clipKey = makeTtsClipKey(resolved.voiceId, candidate.text);
+    const audioBuf = decodedBuffersRef.current.get(clipKey);
+    if (!audioBuf) return;
+
+    const cueKey = `${safeIdx}:${candidate.id}`;
+    playedCueKeyRef.current.add(cueKey);
+
+    const rate = Math.max(0.6, Math.min(1.8, candidate.speechRate ?? 1));
+    // Start from 0 on sequential transitions so the first word isn't clipped;
+    // only seek inside the buffer when resuming/scrubbing mid-cue.
+    const offsetSec =
+      lastVoiceEndedPerfRef.current > 0 || elapsedShotMs <= candidate.startMs + 120
+        ? 0
+        : Math.max(0, ((elapsedShotMs - candidate.startMs) / 1000) * rate);
+
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    startDecodedCueAudio(ctx, audioBuf, candidate, activeShot, offsetSec);
+  }, [
+    isPlaying,
+    isPreparingVoice,
+    ttsEnabled,
+    elapsedShotMs,
+    safeIdx,
+    activeShot,
+    activePlan,
+    project,
+    ttsFemaleVoiceId,
+    ttsMaleVoiceId,
+    ttsNarrationVoiceId,
+    ttsNarrationTone,
+    ttsVolume,
+    speed,
+  ]);
 
   // Continuous playback loop synced with lip-sync viseme clock
   useEffect(() => {
-    if (!isPlaying || !activeShot) return;
+    if (!isPlaying || !activeShot || isPreparingVoice) return;
     const targetMs = Math.max(300, activeEffectiveSec * 1000);
     let rafId = 0;
     let lastTs = performance.now();
@@ -243,6 +637,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
       localElapsed += dt * speed;
 
       if (localElapsed >= targetMs) {
+        stopAllVoicePlayback();
         if (safeIdx < project.shots.length - 1) {
           setElapsedShotMs(0);
           setCurrentIndex(safeIdx + 1);
@@ -265,9 +660,19 @@ export const VideoView: React.FC<VideoViewProps> = ({
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [isPlaying, safeIdx, activeShot, activeEffectiveSec, project.shots.length, loop, speed]);
+  }, [
+    isPlaying,
+    isPreparingVoice,
+    safeIdx,
+    activeShot,
+    activeEffectiveSec,
+    project.shots.length,
+    loop,
+    speed,
+  ]);
 
   const handleSelectShot = (nextIndex: number) => {
+    stopAllVoicePlayback();
     setCurrentIndex(nextIndex);
     setElapsedShotMs(0);
     seekAudioTo(nextIndex, 0);
@@ -310,9 +715,162 @@ export const VideoView: React.FC<VideoViewProps> = ({
     }));
   };
 
+  const handleDownloadModels = async (voiceIds: PiperVietnameseVoiceId[]) => {
+    if (ttsBusy || voiceIds.length === 0) return;
+    setTtsBusy(true);
+    setTtsNotice(null);
+    try {
+      for (let i = 0; i < voiceIds.length; i++) {
+        const vId = voiceIds[i];
+        await downloadPiperVoice(vId, (p) =>
+          setTtsProgress({
+            ...p,
+            detail:
+              voiceIds.length > 1
+                ? `[${i + 1}/${voiceIds.length}] ${p.detail}`
+                : p.detail,
+          })
+        );
+      }
+      const updated = await getStoredPiperVoices();
+      setStoredVoices(updated);
+      setTtsNotice({
+        type: 'ok',
+        text: `Đã tải xong ${voiceIds.length} mô hình giọng đọc vào trình duyệt để chạy ngoại tuyến!`,
+      });
+    } catch (err) {
+      setTtsNotice({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Không thể tải mô hình giọng đọc WASM.',
+      });
+    } finally {
+      setTtsBusy(false);
+      setTtsProgress(null);
+    }
+  };
+
+  const handleRemoveStoredModels = async () => {
+    if (ttsBusy || storedVoices.length === 0) return;
+    for (const vId of storedVoices) {
+      await removePiperVoice(vId);
+    }
+    const updated = await getStoredPiperVoices();
+    setStoredVoices(updated);
+    setTtsNotice({ type: 'ok', text: 'Đã xóa toàn bộ file mô hình giọng đọc khỏi bộ nhớ trình duyệt.' });
+  };
+
+  const handleSynthesizeAllProjectCues = async () => {
+    if (ttsBusy) return;
+    setIsPlaying(false);
+    stopAllVoicePlayback();
+    setTtsBusy(true);
+    setTtsNotice(null);
+    try {
+      const ctx = await ensureVoiceAudioCtx();
+      const jobs: { cue: LipSyncCue; voiceId: PiperVietnameseVoiceId }[] = [];
+      for (const s of project.shots) {
+        const plan = buildShotLipSyncPlan(s, project, {
+          includeNarration: ttsReadNarration,
+          includeDialogue: ttsReadDialogue,
+        });
+        for (const cue of plan.cues) {
+          const resolved = resolveCueVoiceConfig(cue, s, project);
+          jobs.push({ cue, voiceId: resolved.voiceId });
+        }
+      }
+
+      if (jobs.length === 0) {
+        setTtsNotice({
+          type: 'err',
+          text: 'Chưa có câu lời dẫn hoặc lời thoại nào trong kịch bản để tổng hợp.',
+        });
+        return;
+      }
+
+      const nextOverrides: Record<string, number> = { ...lineDurationOverrides };
+      for (let i = 0; i < jobs.length; i++) {
+        const { cue, voiceId } = jobs[i];
+        setTtsProgress({
+          phase: 'synthesizing',
+          percent: Math.round(((i + 1) / jobs.length) * 100),
+          detail: `Đang tạo giọng WASM (${i + 1}/${jobs.length}): "${cue.text.slice(0, 32)}..."`,
+        });
+        const clip = await synthesizeVietnameseLine(cue.text, voiceId, (p) => {
+          if (p.phase === 'downloading') setTtsProgress(p);
+        });
+        if (clip) {
+          nextOverrides[cue.id] = clip.durationMs;
+          if (ctx) {
+            const k = makeTtsClipKey(voiceId, clip.text);
+            if (!decodedBuffersRef.current.has(k)) {
+              const decoded = await ctx.decodeAudioData(clip.wavBuffer.slice(0));
+              decodedBuffersRef.current.set(k, decoded);
+            }
+          }
+        }
+      }
+      setLineDurationOverrides(nextOverrides);
+      const updated = await getStoredPiperVoices();
+      setStoredVoices(updated);
+      onUpdateProject((prev) => ({ ...prev, ttsEnabled: true }));
+      setTtsNotice({
+        type: 'ok',
+        text: `Đã tạo sẵn ${jobs.length} đoạn giọng đọc tiếng Việt cục bộ (WASM) và căn lại thời lượng thoại!`,
+      });
+    } catch (err) {
+      setTtsNotice({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Lỗi khi tổng hợp giọng đọc Piper WASM.',
+      });
+    } finally {
+      setTtsBusy(false);
+      setTtsProgress(null);
+    }
+  };
+
+  const handleAuditionCue = async (cue: LipSyncCue) => {
+    if (!activeShot) return;
+    setIsPlaying(false);
+    stopAllVoicePlayback();
+    const sessionId = playbackSessionRef.current;
+    setAuditioningCueId(cue.id);
+    setTtsNotice(null);
+    try {
+      const ctx = await ensureVoiceAudioCtx();
+      if (!ctx || playbackSessionRef.current !== sessionId) return;
+      const resolved = resolveCueVoiceConfig(cue, activeShot, project);
+      const clipKey = makeTtsClipKey(resolved.voiceId, cue.text);
+      let audioBuf = decodedBuffersRef.current.get(clipKey);
+      if (!audioBuf) {
+        const clip = await synthesizeVietnameseLine(cue.text, resolved.voiceId, (p) => setTtsProgress(p));
+        if (!clip || playbackSessionRef.current !== sessionId) return;
+        setTtsProgress(null);
+        audioBuf = await ctx.decodeAudioData(clip.wavBuffer.slice(0));
+        if (playbackSessionRef.current !== sessionId) return;
+        decodedBuffersRef.current.set(clipKey, audioBuf);
+        getStoredPiperVoices().then(setStoredVoices).catch(() => {});
+      }
+      const exactMs = Math.max(200, Math.round(audioBuf.duration * 1000));
+      setLineDurationOverrides((prev) =>
+        prev[cue.id] === exactMs ? prev : { ...prev, [cue.id]: exactMs }
+      );
+      startDecodedCueAudio(ctx, audioBuf, cue, activeShot, 0);
+      setElapsedShotMs(Math.min(activeDurationMs - 50, cue.startMs + 60));
+    } catch (err) {
+      setTtsNotice({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Không thể phát thử giọng đọc câu này.',
+      });
+    } finally {
+      setAuditioningCueId(null);
+      setTtsProgress(null);
+    }
+  };
+
   const handleExportVideo = async () => {
     if (isRendering) return;
     setIsPlaying(false);
+    stopAllVoicePlayback();
     setRenderNotice(null);
     const controller = new AbortController();
     abortRef.current = controller;
@@ -333,15 +891,26 @@ export const VideoView: React.FC<VideoViewProps> = ({
         audioTrackBlob: audioBlob,
         audioVolume,
         audioMuted,
+        enableTtsVoice: ttsEnabled,
+        ttsVoiceId: ttsFemaleVoiceId,
+        ttsFemaleVoiceId,
+        ttsMaleVoiceId,
+        ttsNarrationVoiceId,
+        ttsNarrationTone,
+        ttsReadNarration,
+        ttsReadDialogue,
+        ttsVolume,
         signal: controller.signal,
         onProgress: (p) => setRenderProgress(p),
       });
-      const hasMixedAudio = Boolean(audioBlob && !audioMuted && audioVolume > 0);
+      const hasBg = Boolean(audioBlob && !audioMuted && audioVolume > 0);
+      const features: string[] = [];
+      if (enableLipSync) features.push('lip-sync');
+      if (ttsEnabled) features.push('giọng đọc Piper WASM');
+      if (hasBg) features.push('nhạc nền');
       setRenderNotice({
         type: 'ok',
-        text: hasMixedAudio
-          ? `Đã xuất tệp ${res.filename} (${res.ext.toUpperCase()}) kèm lip-sync và nhạc nền.`
-          : `Đã xuất tệp ${res.filename} (${res.ext.toUpperCase()}) kèm chuyển động môi lip-sync.`,
+        text: `Đã xuất tệp ${res.filename} (${res.ext.toUpperCase()})${features.length ? ` kèm ${features.join(', ')}` : ''}.`,
       });
     } catch (err) {
       if (!controller.signal.aborted) {
@@ -481,6 +1050,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
             </span>
             <div
               onClick={(e) => {
+                stopAllVoicePlayback();
                 const rect = e.currentTarget.getBoundingClientRect();
                 const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
                 const nextMs = ratio * activeDurationMs;
@@ -490,7 +1060,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
               className="relative flex-1 h-3 bg-[#1c1c24] border border-[#363644] cursor-pointer overflow-hidden"
               title="Nhấn để tua nhanh trong cảnh và kiểm tra chuyển động môi"
             >
-              {/* Dialogue cue spans on scrub bar */}
+              {/* Narration (sky) & dialogue (emerald) cue spans on scrub bar */}
               {activePlan?.cues.map((cue) => {
                 const leftPct = Math.min(100, (cue.startMs / activeDurationMs) * 100);
                 const widthPct = Math.max(
@@ -500,7 +1070,11 @@ export const VideoView: React.FC<VideoViewProps> = ({
                 return (
                   <div
                     key={cue.id}
-                    className="absolute inset-y-0 bg-emerald-400/25 border-x border-emerald-400/50 pointer-events-none"
+                    className={`absolute inset-y-0 border-x pointer-events-none ${
+                      cue.role === 'narration'
+                        ? 'bg-sky-400/25 border-sky-400/60'
+                        : 'bg-emerald-400/25 border-emerald-400/60'
+                    }`}
                     style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
                   />
                 );
@@ -529,8 +1103,13 @@ export const VideoView: React.FC<VideoViewProps> = ({
                 </button>
                 <button
                   onClick={() => {
-                    if (!isPlaying && elapsedShotMs >= activeDurationMs - 20) {
-                      setElapsedShotMs(0);
+                    if (!isPlaying) {
+                      ensureVoiceAudioCtx().catch(() => {});
+                      if (elapsedShotMs >= activeDurationMs - 20) {
+                        setElapsedShotMs(0);
+                      }
+                    } else {
+                      stopAllVoicePlayback();
                     }
                     setIsPlaying((p) => !p);
                   }}
@@ -563,6 +1142,23 @@ export const VideoView: React.FC<VideoViewProps> = ({
             {/* Utility toggles + export/print actions */}
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-1.5 pt-2.5 lg:pt-0 border-t lg:border-t-0 border-dashed border-[#363644]">
               <div className="flex items-center gap-1.5 flex-wrap">
+                <button
+                  onClick={() =>
+                    onUpdateProject((prev) => ({
+                      ...prev,
+                      ttsEnabled: !prev.ttsEnabled,
+                    }))
+                  }
+                  className={`h-9 px-2.5 border-[1.5px] inline-flex items-center justify-center gap-1.5 font-mono text-[10px] font-bold uppercase transition-colors cursor-pointer ${
+                    ttsEnabled
+                      ? 'bg-white text-[#121214] border-white shadow-[2px_2px_0_#000000]'
+                      : 'bg-[#1c1c24] text-white/75 border-[#363644] hover:bg-[#252530] hover:text-white'
+                  }`}
+                  title="Bật/tắt đọc lời dẫn và lời thoại bằng giọng nói Piper WASM cục bộ"
+                >
+                  <Mic className="w-3.5 h-3.5 shrink-0" />
+                  <span>Giọng WASM</span>
+                </button>
                 <button
                   onClick={() => setEnableLipSync((v) => !v)}
                   className={`h-9 px-2.5 border-[1.5px] inline-flex items-center justify-center gap-1.5 font-mono text-[10px] font-bold uppercase transition-colors cursor-pointer ${
@@ -735,6 +1331,246 @@ export const VideoView: React.FC<VideoViewProps> = ({
             </div>
           </div>
 
+          {/* Local Piper WASM Vietnamese Voice Strip */}
+          <div className="px-3 sm:px-5 py-3 bg-[#101015] border-t border-[#282832] space-y-2.5">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <Mic className="w-3.5 h-3.5 text-white/70 shrink-0" />
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-white/75">
+                  Piper WASM Tiếng Việt:
+                </span>
+                <button
+                  onClick={() =>
+                    onUpdateProject((prev) => ({
+                      ...prev,
+                      ttsReadDialogue: !(prev.ttsReadDialogue ?? true),
+                    }))
+                  }
+                  className={`h-7 px-2 border font-mono text-[10px] font-bold uppercase inline-flex items-center gap-1 cursor-pointer ${
+                    ttsReadDialogue
+                      ? 'bg-white text-[#121214] border-white'
+                      : 'bg-[#1c1c24] text-white/65 border-[#363644] hover:text-white'
+                  }`}
+                >
+                  {ttsReadDialogue && <Check className="w-3 h-3" />}
+                  <span>Lời thoại</span>
+                </button>
+                <button
+                  onClick={() =>
+                    onUpdateProject((prev) => ({
+                      ...prev,
+                      ttsReadNarration: !(prev.ttsReadNarration ?? true),
+                    }))
+                  }
+                  className={`h-7 px-2 border font-mono text-[10px] font-bold uppercase inline-flex items-center gap-1 cursor-pointer ${
+                    ttsReadNarration
+                      ? 'bg-white text-[#121214] border-white'
+                      : 'bg-[#1c1c24] text-white/65 border-[#363644] hover:text-white'
+                  }`}
+                >
+                  {ttsReadNarration && <Check className="w-3 h-3" />}
+                  <span>Lời dẫn (Hành động / Phụ đề)</span>
+                </button>
+                {missingModelIds.length === 0 ? (
+                  <span className="px-1.5 py-0.5 bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-mono text-[9px] font-bold uppercase">
+                    Đã lưu Offline ({selectedModelIds.length} model)
+                  </span>
+                ) : (
+                  <span className="px-1.5 py-0.5 bg-amber-500/15 border border-amber-500/40 text-amber-200 font-mono text-[9px] font-bold uppercase">
+                    Thiếu {missingModelIds.length} model (~{missingModelIds.length * 63}MB)
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <div className="flex items-center gap-1 px-1.5 h-7 border border-[#363644] bg-[#1c1c24]">
+                  <Volume2 className="w-3 h-3 text-white/60" />
+                  <input
+                    type="range"
+                    min={0}
+                    max={140}
+                    value={Math.round(ttsVolume * 100)}
+                    onChange={(e) =>
+                      onUpdateProject((prev) => ({
+                        ...prev,
+                        ttsVolume: Number(e.target.value) / 100,
+                      }))
+                    }
+                    aria-label="Âm lượng giọng đọc"
+                    className="w-16 accent-white cursor-pointer"
+                  />
+                  <span className="font-mono text-[9px] text-white/75 tabular-nums w-7 text-right">
+                    {Math.round(ttsVolume * 100)}%
+                  </span>
+                </div>
+
+                {missingModelIds.length > 0 && (
+                  <button
+                    onClick={() => handleDownloadModels(missingModelIds)}
+                    disabled={ttsBusy}
+                    className="h-7 px-2.5 border border-[#363644] bg-[#1c1c24] hover:bg-white hover:text-[#121214] text-white font-mono text-[10px] font-bold uppercase inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer"
+                    title="Tải sẵn các mô hình giọng đọc còn thiếu để chạy ngoại tuyến"
+                  >
+                    <Download className="w-3 h-3" />
+                    <span>Tải {missingModelIds.length} model</span>
+                  </button>
+                )}
+
+                {storedVoices.length > 0 && (
+                  <button
+                    onClick={handleRemoveStoredModels}
+                    disabled={ttsBusy}
+                    className="h-7 w-7 border border-[#363644] bg-[#1c1c24] hover:bg-red-950/70 hover:border-red-500/60 text-white/65 hover:text-red-200 inline-flex items-center justify-center disabled:opacity-50 cursor-pointer"
+                    title={`Xóa ${storedVoices.length} file model đã tải khỏi trình duyệt`}
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                )}
+
+                <button
+                  onClick={handleSynthesizeAllProjectCues}
+                  disabled={ttsBusy}
+                  className="h-7 px-2.5 border border-white/80 bg-white text-[#121214] hover:bg-white/90 font-mono text-[10px] font-bold uppercase inline-flex items-center gap-1.5 disabled:opacity-55 cursor-pointer"
+                  title="Tạo sẵn âm thanh WAV cho toàn bộ lời dẫn và lời thoại trong dự án"
+                >
+                  {ttsBusy ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <RefreshCw className="w-3 h-3" />
+                  )}
+                  <span>{ttsBusy ? 'Đang tạo...' : 'Tạo giọng đọc'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Separate Voice Selection Row: Narration vs Female Dialogue vs Male Dialogue */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-dashed border-[#282832]">
+              <div className="flex items-center gap-1.5 bg-[#15151c] border border-[#2f2f3c] px-2 py-1">
+                <span className="font-mono text-[10px] font-bold uppercase text-sky-300 shrink-0">
+                  Lời dẫn:
+                </span>
+                <select
+                  aria-label="Chọn giọng lời dẫn"
+                  title="Mô hình Piper ONNX riêng cho Lời dẫn"
+                  value={ttsNarrationVoiceId}
+                  onChange={(e) =>
+                    onUpdateProject((prev) => ({
+                      ...prev,
+                      ttsNarrationVoiceId: e.target.value as PiperVietnameseVoiceId,
+                    }))
+                  }
+                  className="flex-1 min-w-0 h-6 px-1.5 font-mono text-[10px] bg-[#1c1c24] border border-[#363644] text-white outline-none focus:border-white"
+                >
+                  {VIETNAMESE_PIPER_VOICES.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.shortLabel} {storedVoices.includes(v.id) ? '✓' : ''}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Âm sắc giọng dẫn"
+                  title="Âm sắc giọng dẫn tách biệt với lời thoại"
+                  value={ttsNarrationTone}
+                  onChange={(e) =>
+                    onUpdateProject((prev) => ({
+                      ...prev,
+                      ttsNarrationTone: e.target.value as NarrationTone,
+                    }))
+                  }
+                  className="h-6 px-1 font-mono text-[10px] bg-[#1c1c24] border border-[#363644] text-white/85 outline-none focus:border-white"
+                >
+                  <option value="warm">Ấm</option>
+                  <option value="steady">Chuẩn</option>
+                  <option value="deep">Trầm</option>
+                </select>
+              </div>
+
+              <div className="flex items-center gap-1.5 bg-[#15151c] border border-[#2f2f3c] px-2 py-1">
+                <span className="font-mono text-[10px] font-bold uppercase text-emerald-300 shrink-0">
+                  Thoại Nữ:
+                </span>
+                <select
+                  aria-label="Chọn giọng đọc nhân vật nữ"
+                  title="Mô hình Piper ONNX cho nhân vật Nữ"
+                  value={ttsFemaleVoiceId}
+                  onChange={(e) => {
+                    const v = e.target.value as PiperVietnameseVoiceId;
+                    onUpdateProject((prev) => ({
+                      ...prev,
+                      ttsFemaleVoiceId: v,
+                      ttsVoiceId: v,
+                    }));
+                  }}
+                  className="flex-1 min-w-0 h-6 px-1.5 font-mono text-[10px] bg-[#1c1c24] border border-[#363644] text-white outline-none focus:border-white"
+                >
+                  {VIETNAMESE_PIPER_VOICES.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.shortLabel} {storedVoices.includes(v.id) ? '✓' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex items-center gap-1.5 bg-[#15151c] border border-[#2f2f3c] px-2 py-1">
+                <span className="font-mono text-[10px] font-bold uppercase text-amber-300 shrink-0">
+                  Thoại Nam:
+                </span>
+                <select
+                  aria-label="Chọn giọng đọc nhân vật nam"
+                  title="Mô hình Piper ONNX cho nhân vật Nam"
+                  value={ttsMaleVoiceId}
+                  onChange={(e) =>
+                    onUpdateProject((prev) => ({
+                      ...prev,
+                      ttsMaleVoiceId: e.target.value as PiperVietnameseVoiceId,
+                    }))
+                  }
+                  className="flex-1 min-w-0 h-6 px-1.5 font-mono text-[10px] bg-[#1c1c24] border border-[#363644] text-white outline-none focus:border-white"
+                >
+                  {VIETNAMESE_PIPER_VOICES.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.shortLabel} {storedVoices.includes(v.id) ? '✓' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {(ttsProgress || ttsNotice) && (
+              <div className="p-2 bg-[#16161d] border border-[#363644] space-y-1.5">
+                {ttsProgress && (
+                  <>
+                    <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-white/85">
+                      <span className="truncate">{ttsProgress.detail}</span>
+                      <span className="tabular-nums font-bold shrink-0">{ttsProgress.percent}%</span>
+                    </div>
+                    <div className="w-full h-1.5 bg-[#0c0c10] border border-[#363644] overflow-hidden">
+                      <div
+                        className="h-full bg-emerald-400 transition-all duration-150"
+                        style={{ width: `${ttsProgress.percent}%` }}
+                      />
+                    </div>
+                  </>
+                )}
+                {!ttsProgress && ttsNotice && (
+                  <div
+                    className={`flex items-center justify-between gap-2 font-mono text-[11px] font-bold ${
+                      ttsNotice.type === 'ok' ? 'text-emerald-300' : 'text-red-300'
+                    }`}
+                  >
+                    <span>{ttsNotice.text}</span>
+                    <button
+                      onClick={() => setTtsNotice(null)}
+                      className="p-0.5 hover:bg-white/10 cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
           {/* Inline Video Render Progress / Notice */}
           {(renderProgress || renderNotice) && (
             <div className="px-3.5 sm:px-5 py-3 bg-[#181820] border-t-2 border-[#363644] space-y-2">
@@ -829,7 +1665,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
                     />
                     {plan && plan.cues.length > 0 && (
                       <div className="absolute top-1 right-1 px-1 py-0.5 bg-[#121214]/90 border border-white/25 font-mono text-[9px] font-bold text-white uppercase">
-                        {plan.cues.length} thoại
+                        {plan.cues.length} câu
                       </div>
                     )}
                   </div>
@@ -891,11 +1727,11 @@ export const VideoView: React.FC<VideoViewProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-mono text-xs font-bold uppercase tracking-[0.1em] text-white">
-                  Lip-Sync & Thời lượng thoại — Cảnh #{pad2(safeIdx + 1)}
+                  Lời dẫn, Thoại & Lip-Sync — Cảnh #{pad2(safeIdx + 1)}
                 </span>
                 {activePlan && activePlan.cues.length > 0 && (
                   <span className="px-1.5 py-0.5 bg-white text-[#121214] font-mono text-[10px] font-bold">
-                    {activePlan.cues.length} CÂU THOẠI
+                    {activePlan.cues.length} CÂU
                   </span>
                 )}
               </div>
@@ -942,8 +1778,9 @@ export const VideoView: React.FC<VideoViewProps> = ({
 
           {!activePlan || activePlan.cues.length === 0 ? (
             <div className="p-3 bg-[#141418] border border-dashed border-[#363644] font-mono text-xs text-white/60">
-              Cảnh #{pad2(safeIdx + 1)} chưa có câu thoại nào từ Kịch bản hoặc bong bóng thoại. Hãy thêm dòng{' '}
-              <span className="text-white font-bold">Thoại</span> ở tab <span className="text-white font-bold">Kịch bản</span> để tự động khớp khẩu hình môi nhân vật.
+              Cảnh #{pad2(safeIdx + 1)} chưa có lời dẫn hay câu thoại nào. Hãy thêm dòng{' '}
+              <span className="text-white font-bold">Hành động / Phụ đề / Thoại</span> ở tab{' '}
+              <span className="text-white font-bold">Kịch bản</span> để đọc tự động bằng giọng Piper WASM và khớp lip-sync.
             </div>
           ) : (
             <div className="space-y-2">
@@ -951,14 +1788,18 @@ export const VideoView: React.FC<VideoViewProps> = ({
                 const isCueActive =
                   elapsedShotMs >= cue.startMs - 40 && elapsedShotMs <= cue.endMs + 40;
                 const activeVisemeNow =
-                  isCueActive && cue.targetElementId
+                  cue.role === 'dialogue' && isCueActive && cue.targetElementId
                     ? activeVisemes?.[cue.targetElementId]
                     : undefined;
+                const cachedMs = lineDurationOverrides[cue.id];
+                const isAuditioning = auditioningCueId === cue.id;
+                const resolvedVoice = resolveCueVoiceConfig(cue, activeShot, project);
                 return (
                   <div
                     key={cue.id}
                     onClick={() => {
                       setIsPlaying(false);
+                      stopAllVoicePlayback();
                       setElapsedShotMs(Math.min(activeDurationMs - 50, cue.startMs + 80));
                     }}
                     className={`p-2.5 border-[1.5px] transition-colors cursor-pointer flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 ${
@@ -972,13 +1813,38 @@ export const VideoView: React.FC<VideoViewProps> = ({
                         <span className="px-1.5 py-0.5 bg-[#121214] border border-[#363644] text-white/85 tabular-nums">
                           {(cue.startMs / 1000).toFixed(1)}s – {(cue.endMs / 1000).toFixed(1)}s
                         </span>
+                        <span
+                          className={`px-1.5 py-0.5 border text-[9px] ${
+                            cue.role === 'narration'
+                              ? 'bg-sky-500/15 border-sky-400/40 text-sky-300'
+                              : 'bg-white/10 border-white/25 text-white'
+                          }`}
+                        >
+                          {cue.role === 'narration' ? 'Lời dẫn' : 'Thoại'}
+                        </span>
                         <span className="text-white">{cue.speaker}</span>
+                        <span
+                          className={`px-1.5 py-0.5 border text-[9px] ${
+                            resolvedVoice.profile === 'male'
+                              ? 'bg-amber-500/15 border-amber-400/40 text-amber-200'
+                              : resolvedVoice.profile === 'narration'
+                                ? 'bg-sky-500/10 border-sky-400/30 text-sky-200'
+                                : 'bg-emerald-500/10 border-emerald-400/30 text-emerald-200'
+                          }`}
+                        >
+                          {resolvedVoice.profileLabel} · {resolvedVoice.voiceShortLabel}
+                        </span>
+                        {cachedMs && (
+                          <span className="px-1.5 py-0.5 bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 tabular-nums">
+                            WAV {(cachedMs / 1000).toFixed(1)}s
+                          </span>
+                        )}
                         {activeVisemeNow && (
                           <span className="px-1.5 py-0.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
                             Khẩu hình: {activeVisemeNow}
                           </span>
                         )}
-                        {!cue.targetElementId && (
+                        {cue.role === 'dialogue' && !cue.targetElementId && (
                           <span className="px-1.5 py-0.5 bg-amber-500/20 text-amber-300 border border-amber-500/40">
                             Chưa có nhân vật Stick trên khung hình
                           </span>
@@ -989,62 +1855,129 @@ export const VideoView: React.FC<VideoViewProps> = ({
                       </p>
                     </div>
 
-                    {cue.source === 'script' && cue.lineId && (
-                      <div
-                        className="flex items-center gap-1.5 shrink-0 flex-wrap"
-                        onClick={(e) => e.stopPropagation()}
+                    <div
+                      className="flex items-center gap-1.5 shrink-0 flex-wrap"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <button
+                        onClick={() => handleAuditionCue(cue)}
+                        disabled={ttsBusy || isAuditioning}
+                        className="h-8 px-2.5 border border-[#363644] bg-[#1c1c24] hover:bg-white hover:text-[#121214] text-white font-mono text-[10px] font-bold uppercase inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer"
+                        title="Nghe thử câu này bằng giọng Piper WASM"
                       >
-                        <select
-                          aria-label="Tốc độ đọc câu thoại"
-                          title="Tốc độ đọc & nhịp mấp máy môi"
-                          value={cue.speechRate ?? 1}
-                          onChange={(e) => {
-                            const nextRate = Number(e.target.value) || 1;
-                            onUpdateShot(activeShot.id, (prev) => ({
-                              ...prev,
-                              scriptLines: prev.scriptLines.map((ln) =>
-                                ln.id === cue.lineId
-                                  ? { ...ln, speechRate: nextRate }
-                                  : ln
-                              ),
-                            }));
-                          }}
-                          className="h-8 px-1.5 font-mono text-[11px] bg-[#121214] border border-[#363644] text-white/85 outline-none focus:border-white tabular-nums"
-                        >
-                          <option value={0.75}>0.75x chậm</option>
-                          <option value={1}>1.0x vừa</option>
-                          <option value={1.25}>1.25x nhanh</option>
-                          <option value={1.5}>1.5x gấp</option>
-                        </select>
-                        {shotCharacters.length > 0 && (
-                          <>
-                            <UserRound className="w-3.5 h-3.5 text-white/55 shrink-0" />
-                            <select
-                              aria-label="Chọn nhân vật đọc lời thoại"
-                              value={cue.targetElementId || ''}
-                              onChange={(e) => {
-                                const nextCharId = e.target.value || undefined;
-                                onUpdateShot(activeShot.id, (prev) => ({
-                                  ...prev,
-                                  scriptLines: prev.scriptLines.map((ln) =>
-                                    ln.id === cue.lineId
-                                      ? { ...ln, characterElementId: nextCharId }
-                                      : ln
-                                  ),
-                                }));
-                              }}
-                              className="h-8 px-2 font-mono text-[11px] bg-[#121214] border border-[#363644] text-white outline-none focus:border-white"
-                            >
-                              {shotCharacters.map((ch, cIdx) => (
-                                <option key={ch.id} value={ch.id}>
-                                  {ch.name || `Nhân vật #${cIdx + 1}`}
-                                </option>
-                              ))}
-                            </select>
-                          </>
+                        {isAuditioning ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <Play className="w-3 h-3" />
                         )}
-                      </div>
-                    )}
+                        <span>Nghe thử</span>
+                      </button>
+
+                      {cue.source === 'script' && cue.lineId && (
+                        <>
+                          <select
+                            aria-label="Chọn kiểu giọng đọc câu này"
+                            title="Chọn giọng Nam / Nữ / Trẻ em / Lời dẫn riêng cho câu này"
+                            value={cue.voiceProfile || 'auto'}
+                            onChange={(e) => {
+                              const nextProfile = e.target.value as CueVoiceProfile;
+                              onUpdateShot(activeShot.id, (prev) => ({
+                                ...prev,
+                                scriptLines: prev.scriptLines.map((ln) =>
+                                  ln.id === cue.lineId
+                                    ? {
+                                        ...ln,
+                                        voiceProfile:
+                                          nextProfile === 'auto' ? undefined : nextProfile,
+                                      }
+                                    : ln
+                                ),
+                              }));
+                            }}
+                            className="h-8 px-1.5 font-mono text-[11px] bg-[#121214] border border-[#363644] text-white/85 outline-none focus:border-white"
+                          >
+                            <option value="auto">Vai: Tự động</option>
+                            <option value="female">Giọng Nữ</option>
+                            <option value="male">Giọng Nam</option>
+                            <option value="kid">Giọng Trẻ em</option>
+                            <option value="narration">Giọng Lời dẫn</option>
+                          </select>
+                          <select
+                            aria-label="Chọn mô hình Piper riêng cho câu này"
+                            title="Chọn mô hình giọng nói riêng cho câu này"
+                            value={cue.voiceId || ''}
+                            onChange={(e) => {
+                              const nextVoiceId = (e.target.value || undefined) as
+                                | PiperVietnameseVoiceId
+                                | undefined;
+                              onUpdateShot(activeShot.id, (prev) => ({
+                                ...prev,
+                                scriptLines: prev.scriptLines.map((ln) =>
+                                  ln.id === cue.lineId ? { ...ln, voiceId: nextVoiceId } : ln
+                                ),
+                              }));
+                            }}
+                            className="h-8 px-1.5 font-mono text-[11px] bg-[#121214] border border-[#363644] text-white/85 outline-none focus:border-white"
+                          >
+                            <option value="">Model: Chung</option>
+                            {VIETNAMESE_PIPER_VOICES.map((v) => (
+                              <option key={v.id} value={v.id}>
+                                {v.shortLabel}
+                              </option>
+                            ))}
+                          </select>
+                          <select
+                            aria-label="Tốc độ đọc câu thoại"
+                            title="Tốc độ đọc & nhịp mấp máy môi"
+                            value={cue.speechRate ?? 1}
+                            onChange={(e) => {
+                              const nextRate = Number(e.target.value) || 1;
+                              onUpdateShot(activeShot.id, (prev) => ({
+                                ...prev,
+                                scriptLines: prev.scriptLines.map((ln) =>
+                                  ln.id === cue.lineId
+                                    ? { ...ln, speechRate: nextRate }
+                                    : ln
+                                ),
+                              }));
+                            }}
+                            className="h-8 px-1.5 font-mono text-[11px] bg-[#121214] border border-[#363644] text-white/85 outline-none focus:border-white tabular-nums"
+                          >
+                            <option value={0.75}>0.75x chậm</option>
+                            <option value={1}>1.0x vừa</option>
+                            <option value={1.25}>1.25x nhanh</option>
+                            <option value={1.5}>1.5x gấp</option>
+                          </select>
+                          {cue.role === 'dialogue' && shotCharacters.length > 0 && (
+                            <>
+                              <UserRound className="w-3.5 h-3.5 text-white/55 shrink-0" />
+                              <select
+                                aria-label="Chọn nhân vật đọc lời thoại"
+                                value={cue.targetElementId || ''}
+                                onChange={(e) => {
+                                  const nextCharId = e.target.value || undefined;
+                                  onUpdateShot(activeShot.id, (prev) => ({
+                                    ...prev,
+                                    scriptLines: prev.scriptLines.map((ln) =>
+                                      ln.id === cue.lineId
+                                        ? { ...ln, characterElementId: nextCharId }
+                                        : ln
+                                    ),
+                                  }));
+                                }}
+                                className="h-8 px-2 font-mono text-[11px] bg-[#121214] border border-[#363644] text-white outline-none focus:border-white"
+                              >
+                                {shotCharacters.map((ch, cIdx) => (
+                                  <option key={ch.id} value={ch.id}>
+                                    {ch.name || `Nhân vật #${cIdx + 1}`}
+                                  </option>
+                                ))}
+                              </select>
+                            </>
+                          )}
+                        </>
+                      )}
+                    </div>
                   </div>
                 );
               })}

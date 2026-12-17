@@ -505,6 +505,9 @@ export type CanvasElement =
   | PathElement
   | ImageElement;
 
+export type CueVoiceProfile = 'auto' | 'narration' | 'female' | 'male' | 'kid';
+export type NarrationTone = 'warm' | 'steady' | 'deep';
+
 export interface ShotScriptLine {
   id: string;
   type: LineType;
@@ -512,6 +515,8 @@ export interface ShotScriptLine {
   text: string;
   characterElementId?: string;
   speechRate?: number;
+  voiceProfile?: CueVoiceProfile;
+  voiceId?: PiperVietnameseVoiceId;
 }
 
 export interface ShotProperties {
@@ -602,6 +607,11 @@ export interface ScreenplayMeta {
   showSceneNumbers?: boolean;
 }
 
+export type PiperVietnameseVoiceId =
+  | 'vi_VN-vais1000-medium'
+  | 'vi_VN-25hours_single-low'
+  | 'vi_VN-vivos-x_low';
+
 export interface Project {
   id: string;
   title: string;
@@ -622,6 +632,15 @@ export interface Project {
   audioTrackName?: string;
   audioVolume?: number;
   audioMuted?: boolean;
+  ttsEnabled?: boolean;
+  ttsVoiceId?: PiperVietnameseVoiceId;
+  ttsFemaleVoiceId?: PiperVietnameseVoiceId;
+  ttsMaleVoiceId?: PiperVietnameseVoiceId;
+  ttsNarrationVoiceId?: PiperVietnameseVoiceId;
+  ttsNarrationTone?: NarrationTone;
+  ttsReadNarration?: boolean;
+  ttsReadDialogue?: boolean;
+  ttsVolume?: number;
   createdAt: number;
   updatedAt: number;
 }

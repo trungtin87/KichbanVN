@@ -120,8 +120,8 @@ import {
   StickPoseCategory,
 } from '../../data/stickPoses';
 import { createId, LOOK_STYLES } from '../../data/presets';
-import { exportArtboardElementToPng, exportSelectedSvg, slugify } from '../../utils/export';
-import { exportProjectToVectorSvg, exportShotToVectorSvg } from '../../utils/vectorExport';
+import { exportSelectedSvg, slugify } from '../../utils/export';
+import { exportProjectToVectorSvg, exportShotToPng, exportShotToVectorSvg } from '../../utils/vectorExport';
 import { exportStoryboardProPackage } from '../../utils/storyboardProExport';
 import { AUTO_LIBRARY_ASSETS } from '../../data/autoAssets';
 import {
@@ -2188,20 +2188,12 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
   };
 
   const handleExportFrame = async () => {
-    if (!artboardRef.current) return;
-    const prevSelected = selectedId;
-    setSelectedId(null);
-    await new Promise((r) => setTimeout(r, 60));
-    try {
-      await exportArtboardElementToPng(
-        artboardRef.current,
-        project.canvasWidth,
-        project.canvasHeight,
-        `${slugify(project.title)}-shot-${shotIndex + 1}`
-      );
-    } finally {
-      setSelectedId(prevSelected);
-    }
+    await exportShotToPng(
+      project,
+      shot,
+      shotIndex,
+      `${slugify(project.title)}-shot-${shotIndex + 1}`
+    );
   };
 
   const handleExportShotSvg = async () => {

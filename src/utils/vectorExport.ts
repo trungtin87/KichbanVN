@@ -362,6 +362,66 @@ export async function exportShotToVectorSvg(
 }
 
 /**
+ * Renders a shot via clean pure SVG -> Canvas -> PNG download (avoids SVG foreignObject taint errors).
+ */
+export async function exportShotToPng(
+  project: Project,
+  shot: Shot,
+  shotIndex: number,
+  filename?: string
+): Promise<void> {
+  const width = Math.max(1, project.canvasWidth);
+  const height = Math.max(1, project.canvasHeight);
+  const svg = await buildShotSvgString(project, shot, shotIndex);
+  const svgBlob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(svgBlob);
+
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = (err) => reject(err);
+      el.src = url;
+    });
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Không thể khởi tạo canvas');
+    ctx.fillStyle = shot.background || '#FFFFFF';
+    ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(img, 0, 0, width, height);
+
+    const outName = `${slugify(filename || `${project.title}-shot-${shotIndex + 1}`)}.png`;
+    const pngBlob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), 'image/png')
+    );
+
+    if (pngBlob) {
+      const pngUrl = URL.createObjectURL(pngBlob);
+      const a = document.createElement('a');
+      a.href = pngUrl;
+      a.download = outName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(pngUrl), 1500);
+    } else {
+      const pngUrl = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = pngUrl;
+      a.download = outName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/**
  * Exports the entire storyboard project (all shots + editable Vietnamese script/dialogue captions)
  * into a multi-layer SVG sheet natively editable in both Adobe Illustrator and Inkscape.
  */

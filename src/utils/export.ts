@@ -16,23 +16,41 @@ export async function exportArtboardElementToPng(
   clone.style.height = `${height}px`;
   clone.style.margin = '0';
 
-  // Inline local/relative <img> sources so SVG foreignObject can render them into Canvas
+  const toInlineDataUrl = async (src: string): Promise<string> => {
+    if (!src || src.startsWith('data:')) return src;
+    try {
+      const res = await fetch(src);
+      const blob = await res.blob();
+      return await new Promise<string>((resolve) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result || src));
+        r.onerror = () => resolve(src);
+        r.readAsDataURL(blob);
+      });
+    } catch {
+      return src;
+    }
+  };
+
+  // Inline both HTML <img> and SVG <image> sources so SVG foreignObject does not taint Canvas
   const imgs = Array.from(clone.querySelectorAll('img'));
   await Promise.all(
     imgs.map(async (img) => {
       const src = img.getAttribute('src');
       if (!src || src.startsWith('data:')) return;
-      try {
-        const res = await fetch(src);
-        const blob = await res.blob();
-        const dataUrl = await new Promise<string>((resolve) => {
-          const r = new FileReader();
-          r.onload = () => resolve(String(r.result));
-          r.readAsDataURL(blob);
-        });
-        img.setAttribute('src', dataUrl);
-      } catch {
-        // leave src as-is if fetch fails
+      img.setAttribute('src', await toInlineDataUrl(src));
+    })
+  );
+
+  const svgImages = Array.from(clone.querySelectorAll('image'));
+  await Promise.all(
+    svgImages.map(async (imgEl) => {
+      const href = imgEl.getAttribute('href') || imgEl.getAttribute('xlink:href');
+      if (!href || href.startsWith('data:')) return;
+      const dataUrl = await toInlineDataUrl(href);
+      imgEl.setAttribute('href', dataUrl);
+      if (imgEl.hasAttribute('xlink:href')) {
+        imgEl.setAttribute('xlink:href', dataUrl);
       }
     })
   );
@@ -48,25 +66,19 @@ export async function exportArtboardElementToPng(
     </svg>
   `.trim();
 
-  const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
-  const url = URL.createObjectURL(svgBlob);
+  const svgDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
+  const img = await loadImage(svgDataUrl);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Không thể khởi tạo canvas');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, width, height);
+  ctx.drawImage(img, 0, 0, width, height);
 
-  try {
-    const img = await loadImage(url);
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Không thể khởi tạo canvas');
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0, 0, width, height);
-    ctx.drawImage(img, 0, 0, width, height);
-
-    const pngUrl = canvas.toDataURL('image/png');
-    triggerDownload(pngUrl, `${filename}.png`);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  const pngUrl = canvas.toDataURL('image/png');
+  triggerDownload(pngUrl, `${filename}.png`);
 }
 
 export function exportProjectJson(project: Project): void {
