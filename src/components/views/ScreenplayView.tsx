@@ -41,6 +41,7 @@ import {
   getNextElementTypeOnEnter,
   parseScreenplayAuto,
 } from '../../utils/finalDraft';
+import { parseScriptText } from '../../utils/scriptParser';
 
 interface ScreenplayViewProps {
   project: Project;
@@ -176,7 +177,10 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
     activeBlocks.forEach((b) => {
       if (b.type === 'scene-heading') {
         const stripped = b.text
-          .replace(/^(TRONG\/NGOÀI NHÀ\.|TRONG NHÀ\.|NGOÀI TRỜI\.|NỘI\/NGOẠI\.|NỘI CẢNH\.|NGOẠI CẢNH\.|NỘI\.|NGOẠI\.|INT\.?\/EXT\.?|INT\.|EXT\.)\s*/i, '')
+          .replace(
+            /^(TRONG\s*\/\s*NGOÀI\s+NHÀ\.|TRONG\s+NHÀ\.|NGOÀI\s+TRỜI\.|NỘI\s*\/\s*NGOẠI\.|NGOẠI\s*\/\s*NỘI\.|NỘI\s+CẢNH\.|NGOẠI\s+CẢNH\.|NỘI\.|NGOẠI\.|INT\.?\s*\/\s*EXT\.?|EXT\.?\s*\/\s*INT\.?|INT\.|EXT\.)\s*/i,
+            ''
+          )
           .split(' - ')[0]
           .trim()
           .toUpperCase();
@@ -442,12 +446,79 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = parseScreenplayAuto(String(reader.result || ''));
+        const raw = String(reader.result || '');
+        if (/\.json$/i.test(file.name) || raw.trim().startsWith('{')) {
+          const parsedScript = parseScriptText(raw);
+          const nextBlocks =
+            parsedScript.blocks && parsedScript.blocks.length > 0
+              ? parsedScript.blocks
+              : buildScreenplayFromProject({
+                  ...project,
+                  scenes: parsedScript.scenes,
+                  shots: parsedScript.shots,
+                });
+
+          onUpdateProject((proj) => {
+            const seenBible = new Set(
+              proj.bibleEntries.map((b) => `${b.kind}:${b.name.trim().toLowerCase()}`)
+            );
+            const mergedBible = [...proj.bibleEntries];
+            for (const item of parsedScript.bibleEntries || []) {
+              const k = `${item.kind}:${item.name.trim().toLowerCase()}`;
+              if (!seenBible.has(k)) {
+                seenBible.add(k);
+                mergedBible.push(item);
+              }
+            }
+            return {
+              ...proj,
+              title: parsedScript.detectedTitle || proj.title,
+              info: parsedScript.detectedInfo || proj.info,
+              synopsis: parsedScript.detectedSynopsis || proj.synopsis,
+              screenplay: nextBlocks,
+              bibleEntries: mergedBible,
+              scriptDetails: {
+                ...proj.scriptDetails,
+                scriptTitle: parsedScript.detectedTitle || proj.scriptDetails.scriptTitle,
+                authors: parsedScript.metadata?.authors || proj.scriptDetails.authors,
+                version: parsedScript.metadata?.version || proj.scriptDetails.version,
+                draftDate: parsedScript.metadata?.draftDate || proj.scriptDetails.draftDate,
+                contact: parsedScript.metadata?.contact || proj.scriptDetails.contact,
+              },
+              screenplayMeta: {
+                ...proj.screenplayMeta,
+                ...(parsedScript.metadata?.subtitle ? { subtitle: parsedScript.metadata.subtitle } : {}),
+                ...(parsedScript.metadata?.credit ? { credit: parsedScript.metadata.credit } : {}),
+                ...(parsedScript.metadata?.source ? { source: parsedScript.metadata.source } : {}),
+                ...(parsedScript.metadata?.copyright ? { copyright: parsedScript.metadata.copyright } : {}),
+              },
+            };
+          }, true);
+          setSubView('script');
+          setActiveBlockId(nextBlocks[0]?.id || '');
+          const kindLabel =
+            parsedScript.detectedFormat === 'external-novel-json'
+              ? 'tiểu thuyết'
+              : 'kịch bản';
+          showNotice(
+            `Đã nhập ${kindLabel} (${nextBlocks.length} đoạn, ${parsedScript.scenes.length} cảnh) từ "${file.name}"`
+          );
+          return;
+        }
+
+        const parsed = parseScreenplayAuto(raw);
         onUpdateProject(
           (proj) => ({
             ...proj,
             title: parsed.title || proj.title,
-            screenplay: parsed.blocks,
+            screenplay: parsed.blocks.map((b, i) => {
+              if (b.type === 'scene-heading') {
+                const scKey = b.sceneNumber || String(i + 1);
+                const syn = parsed.sceneSynopses?.[scKey];
+                return syn ? { ...b, synopsis: syn } : b;
+              }
+              return b;
+            }),
             scriptDetails: {
               ...proj.scriptDetails,
               scriptTitle: parsed.title || proj.scriptDetails.scriptTitle,
@@ -531,7 +602,7 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
       <input
         ref={importFdxInputRef}
         type="file"
-        accept=".fdx,.xml,.fountain,.txt"
+        accept=".json,.fdx,.xml,.fountain,.txt"
         className="hidden"
         onChange={handleImportFdxFile}
       />
@@ -606,10 +677,10 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
             <button
               onClick={() => importFdxInputRef.current?.click()}
               className="hidden sm:inline-flex h-8 px-2.5 border-[1.5px] border-[#363644] bg-[#1c1c24] hover:bg-[#252530] text-white/85 hover:text-white font-mono text-[11px] font-bold uppercase items-center gap-1.5 cursor-pointer shadow-[2px_2px_0_#000000]"
-              title="Nhập tệp kịch bản có sẵn từ máy tính (định dạng .fdx)"
+              title="Nhập tệp kịch bản / tiểu thuyết (.json, .fdx, .fountain, .txt)"
             >
               <FileUp className="w-3.5 h-3.5" />
-              <span className="hidden lg:inline">Nhập kịch bản</span>
+              <span className="hidden lg:inline">Nhập tệp</span>
             </button>
 
             <button
@@ -654,7 +725,7 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
                       className="sm:hidden w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#252530] text-left text-white/85 cursor-pointer"
                     >
                       <FileUp className="w-4 h-4 text-white/60 shrink-0" />
-                      Nhập kịch bản (.fdx / .fountain)
+                      Nhập tệp (.json / .fdx / .fountain)
                     </button>
                     {subView === 'script' && (
                       <button
@@ -896,15 +967,18 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
         )}
 
         {/* MAIN MANUSCRIPT DESK (dark grid behind pure white US Letter paper sheet) */}
-        <div className="flex-1 overflow-y-auto studio-scroll ledger-grid py-3 sm:py-8 px-2 sm:px-8 pb-24 flex flex-col items-center">
-          {/* Paper Sheet — intentionally pure white with crisp ink text for accurate screenplay editing */}
-          <div className="w-full max-w-[816px] bg-white border-2 border-white shadow-[6px_6px_0_#000000] min-h-[60vh] sm:min-h-[1056px] relative flex flex-col text-[#1B1814]">
+        <div className="flex-1 min-h-0 overflow-y-auto studio-scroll ledger-grid py-3 sm:py-8 px-2 sm:px-8 pb-24 flex flex-col items-center">
+          {/* Paper Sheet — forced solid white (#ffffff) with crisp ink text (#111827) immune to dark theme */}
+          <div
+            className="screenplay-paper-sheet w-full max-w-[816px] shrink-0 bg-[#ffffff] border border-[#e5e7eb] shadow-[0_12px_32px_rgba(0,0,0,0.45)] min-h-[60vh] sm:min-h-[1056px] relative flex flex-col text-[#111827]"
+            data-theme="light"
+          >
             {subView === 'title' ? (
               /* AUTHENTIC FINAL DRAFT TITLE PAGE */
-              <div className="flex-1 px-5 sm:px-[14%] py-10 sm:py-20 flex flex-col justify-between font-screenplay text-[#1B1814]">
+              <div className="flex-1 px-5 sm:px-[14%] py-10 sm:py-20 flex flex-col justify-between font-screenplay bg-[#ffffff] text-[#111827]">
                 <div className="flex-1 flex flex-col items-center justify-center text-center space-y-5 mt-6 sm:mt-16">
                   <div className="w-full">
-                    <label className="block font-mono text-[10px] uppercase tracking-[0.14em] text-[#1B1814]/45 mb-2">
+                    <label className="block font-mono text-[10px] uppercase tracking-[0.14em] text-[#111827]/50 mb-2">
                       Tên kịch bản
                     </label>
                     <input
@@ -979,9 +1053,9 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
                   </div>
                 </div>
 
-                <div className="grid sm:grid-cols-2 gap-6 sm:gap-8 pt-10 sm:pt-20 border-t border-dashed border-[#1B1814]/15">
+                <div className="grid sm:grid-cols-2 gap-6 sm:gap-8 pt-10 sm:pt-20 border-t border-dashed border-[#111827]/20">
                   <div className="space-y-2">
-                    <label className="block font-mono text-[9px] uppercase tracking-[0.12em] text-[#1B1814]/45">
+                    <label className="block font-mono text-[9px] uppercase tracking-[0.12em] text-[#111827]/50">
                       Phiên bản & Ngày bản thảo
                     </label>
                     <input
@@ -1017,7 +1091,7 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
                   </div>
 
                   <div className="space-y-2 sm:text-right">
-                    <label className="block font-mono text-[9px] uppercase tracking-[0.12em] text-[#1B1814]/45">
+                    <label className="block font-mono text-[9px] uppercase tracking-[0.12em] text-[#111827]/50">
                       Liên hệ & Bản quyền
                     </label>
                     <input
@@ -1055,9 +1129,9 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
               </div>
             ) : (
               /* AUTHENTIC FINAL DRAFT SCRIPT EDITOR */
-              <div className="flex-1 px-4 sm:px-[13%] pt-6 sm:pt-12 pb-20 font-screenplay text-[16px] sm:text-[15px] leading-[1.4] sm:leading-[1.35]">
+              <div className="flex-1 px-4 sm:px-[13%] pt-6 sm:pt-12 pb-20 font-screenplay bg-[#ffffff] text-[#111827] text-[16px] sm:text-[15px] leading-[1.4] sm:leading-[1.35]">
                 {/* Running header page 1 */}
-                <div className="flex items-center justify-between text-[11px] text-[#1B1814]/45 mb-6 sm:mb-8 pb-2 border-b border-transparent">
+                <div className="flex items-center justify-between text-[11px] text-[#111827]/50 mb-6 sm:mb-8 pb-2 border-b border-transparent">
                   <span className="truncate max-w-[70%] uppercase tracking-[0.06em]">
                     {titleValue || 'CHƯA CÓ TIÊU ĐỀ'}
                   </span>
@@ -1086,7 +1160,7 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
                     return (
                       <React.Fragment key={block.id}>
                         {pageBreakNum && (
-                          <div className="my-8 sm:my-10 -mx-4 sm:-mx-[15%] border-t border-b border-[#1B1814]/15 bg-[#F7F5F0] px-4 sm:px-[15%] py-2 flex items-center justify-between text-[11px] text-[#1B1814]/55 select-none">
+                          <div className="my-8 sm:my-10 border-t border-b border-[#e5e7eb] bg-[#f3f4f6] px-4 py-2 flex items-center justify-between text-[11px] text-[#4b5563] select-none">
                             <span className="font-mono text-[9px] uppercase tracking-[0.14em]">
                               Ngắt trang tự động
                             </span>
@@ -1134,10 +1208,10 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
                           {/* Scene numbers left & right (Final Draft locked shooting script style) */}
                           {showSceneNumbers && scNumber && (
                             <>
-                              <span className="hidden sm:block absolute -left-14 top-0.5 w-10 text-right font-screenplay text-[13px] font-bold text-[#1B1814]/60 tabular-nums select-none">
+                              <span className="hidden sm:block absolute -left-14 top-0.5 w-10 text-right font-screenplay text-[13px] font-bold text-[#111827]/60 tabular-nums select-none">
                                 {scNumber}
                               </span>
-                              <span className="hidden sm:block absolute -right-14 top-0.5 w-10 text-left font-screenplay text-[13px] font-bold text-[#1B1814]/60 tabular-nums select-none">
+                              <span className="hidden sm:block absolute -right-14 top-0.5 w-10 text-left font-screenplay text-[13px] font-bold text-[#111827]/60 tabular-nums select-none">
                                 {scNumber}
                               </span>
                             </>
@@ -1159,15 +1233,20 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
                               onKeyDown={(e) => handleKeyDown(e, block, index)}
                               placeholder={isActive || activeBlocks.length <= 2 ? meta.placeholder : ''}
                               spellCheck={false}
-                              className={`w-full resize-none overflow-hidden bg-transparent outline-none focus:bg-[#F7F5F0]/70 rounded-[1px] py-0.5 placeholder:text-[#1B1814]/25 placeholder:normal-case placeholder:italic transition-colors ${meta.textClass}`}
+                              className={`w-full resize-none overflow-hidden bg-transparent outline-none focus:bg-[#f3f4f6] rounded-[2px] py-0.5 text-[#111827] placeholder:text-[#111827]/35 placeholder:normal-case placeholder:italic transition-colors ${meta.textClass}`}
                             />
+                            {block.type === 'scene-heading' && block.synopsis && (
+                              <div className="text-[12px] italic text-[#4b5563] mt-0.5 pl-2 border-l-2 border-[#d1d5db]">
+                                {block.synopsis}
+                              </div>
+                            )}
                           </div>
 
                           {/* Delete block control on hover (desktop) */}
                           {activeBlocks.length > 1 && (
                             <button
                               onClick={() => handleDeleteBlock(block.id)}
-                              className="hidden sm:inline-flex opacity-0 group-hover:opacity-100 focus:opacity-100 absolute -right-8 top-0.5 w-6 h-6 items-center justify-center text-[#1B1814]/35 hover:text-[#B23A22] cursor-pointer transition-opacity"
+                              className="hidden sm:inline-flex opacity-0 group-hover:opacity-100 focus:opacity-100 absolute -right-8 top-0.5 w-6 h-6 items-center justify-center text-[#111827]/40 hover:text-[#B23A22] cursor-pointer transition-opacity"
                               title="Xóa đoạn này"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1202,8 +1281,8 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
                 </div>
 
                 {/* Quick append bar at end of manuscript */}
-                <div className="mt-14 pt-6 border-t border-dashed border-[#1B1814]/15 flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase">
-                  <span className="text-[#1B1814]/45 mr-1">Chèn nhanh:</span>
+                <div className="mt-14 pt-6 border-t border-dashed border-[#d1d5db] flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase">
+                  <span className="text-[#4b5563] mr-1">Chèn nhanh:</span>
                   {(['scene-heading', 'action', 'character', 'dialogue', 'transition'] as ScreenplayElementType[]).map(
                     (t) => (
                       <button
@@ -1214,7 +1293,7 @@ export const ScreenplayView: React.FC<ScreenplayViewProps> = ({
                             t
                           )
                         }
-                        className="px-2.5 py-1 border border-[#1B1814]/30 hover:border-[#1B1814] hover:bg-[#F2EFE9] text-[#1B1814] cursor-pointer inline-flex items-center gap-1"
+                        className="px-2.5 py-1 border border-[#d1d5db] bg-[#f9fafb] hover:border-[#111827] hover:bg-[#f3f4f6] text-[#111827] cursor-pointer inline-flex items-center gap-1"
                       >
                         <Plus className="w-3 h-3" />
                         {SCREENPLAY_ELEMENT_META[t].shortVi}

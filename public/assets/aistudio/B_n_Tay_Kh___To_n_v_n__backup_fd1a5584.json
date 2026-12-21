@@ -1,0 +1,1068 @@
+{
+  "id": "study_the_monkeys_paw",
+  "mode": "novel",
+  "wordGoal": 4500,
+  "settings": {
+    "wordGoal": 4500,
+    "chapterWordGoal": 1400,
+    "pageGoal": 200,
+    "wordsPerPage": 275,
+    "showSceneNumbers": true,
+    "printFont": "courier",
+    "novelIndent": true,
+    "novelNoIndentFirstParagraph": true,
+    "chapterPageBreak": true,
+    "dialogueStyle": "dash"
+  },
+  "createdAt": 1797556682474,
+  "updatedAt": 1797556682474,
+  "titlePage": {
+    "title": "Bàn Tay Khỉ (Toàn văn)",
+    "subtitle": "Tiểu thuyết ngắn kinh điển · Dịch toàn văn 100% (The Monkey's Paw)",
+    "credit": "Tác giả gốc",
+    "author": "W. W. Jacobs",
+    "source": "Bản gốc: The Monkey's Paw (1902)",
+    "draftDate": "Bản dịch học tập · Phạm vi công cộng (Public Domain)",
+    "contact": "Nguyên tác \"The Monkey’s Paw\" (1902) thuộc Phạm vi công cộng (Project Gutenberg #12122) · Dịch toàn văn sang tiếng Việt.",
+    "copyright": "Phạm vi công cộng (Public Domain)"
+  },
+  "characters": [
+    {
+      "id": "char_8f70d33e",
+      "name": "ÔNG WHITE",
+      "role": "Người cha, chủ gia đình tại Laburnam Villa",
+      "bio": "Bốc đồng khi chơi cờ vua lẫn khi quyết định giữ lại chiếc bùa, nhưng cuối cùng lại là người tỉnh táo kinh hoàng trước hệ quả của điều ước."
+    },
+    {
+      "id": "char_b86fc2b0",
+      "name": "BÀ WHITE",
+      "role": "Người mẹ tóc bạc hiền hậu",
+      "bio": "Ban đầu điềm tĩnh và thực tế, sau cái chết của con trai trở nên tuyệt vọng và quyết liệt ép chồng thực hiện điều ước thứ hai."
+    },
+    {
+      "id": "char_818ef045",
+      "name": "HERBERT WHITE",
+      "role": "Con trai duy nhất của ông bà White",
+      "bio": "Vui tính, sắc sảo, hay trêu chọc sự cả tin của cha và gợi ý điều ước 200 bảng Anh."
+    },
+    {
+      "id": "char_20276832",
+      "name": "THIẾU TÁ MORRIS",
+      "role": "Bạn cũ phục vụ 21 năm tại Ấn Độ",
+      "bio": "Người mang chiếc bùa Bàn Tay Khỉ về Anh, từng ném nó vào lửa để ngăn bi kịch lặp lại."
+    },
+    {
+      "id": "char_1b2573c2",
+      "name": "NGƯỜI ĐẠI DIỆN",
+      "role": "Nhân viên công ty Maw và Meggins",
+      "bio": "Vị khách mặc đồ bảnh bao đứng ngập ngừng ngoài cổng để báo tin dữ và trao 200 bảng tiền bồi thường."
+    }
+  ],
+  "lore": [
+    {
+      "id": "lore_362859ad",
+      "name": "Biệt thự Laburnam Villa",
+      "category": "location",
+      "summary": "Ngôi nhà nhỏ ấm cúng nằm cuối con đường lầy lội, gần như biệt lập giữa vùng ngoại ô.",
+      "details": "Chỉ có hai ngôi nhà trên cả con đường có người thuê, khiến đêm gió mưa và tiếng gõ cửa ở Phần III trở nên rợn ngợp."
+    },
+    {
+      "id": "lore_fac4aaa2",
+      "name": "Bàn Tay Khỉ Khô",
+      "category": "item",
+      "summary": "Chiếc bùa ướp xác nhỏ xíu bị một đạo sĩ Ấn Độ cổ xưa yểm lời nguyền ba điều ước cho ba người đàn ông khác nhau.",
+      "details": "Lời nguyền nhằm chứng minh số phận cai trị đời người và kẻ nào dám can thiệp vào định mệnh sẽ phải chuốc lấy đau thương."
+    },
+    {
+      "id": "lore_901c66e1",
+      "name": "Công ty Maw và Meggins",
+      "category": "organization",
+      "summary": "Nơi Herbert làm việc bên những cỗ máy công nghiệp nặng.",
+      "details": "Không nhận trách nhiệm pháp lý sau tai nạn của Herbert, nhưng gửi tặng gia đình đúng khoản tiền 200 bảng Anh."
+    }
+  ],
+  "snapshots": [],
+  "blocks": [
+    {
+      "id": "blk_d44aa4fd",
+      "type": "chapter_heading",
+      "text": "Phần I: Lời nguyền từ Ấn Độ và Điều ước thứ nhất",
+      "synopsis": "Thiếu tá Morris kể về chiếc bùa Bàn Tay Khỉ trong đêm mưa; ông White cứu nó khỏi bếp lửa và ước 200 bảng Anh.",
+      "color": "amber",
+      "act": "act1",
+      "dual": false
+    },
+    {
+      "id": "blk_54ae75b8",
+      "type": "prose",
+      "text": "Ngoài trời, đêm tối lạnh lẽo và ướt sũng, nhưng trong phòng khách nhỏ của biệt thự Laburnam Villa, rèm cửa đã kéo kín và ngọn lửa trong lò sưởi cháy bập bùng rực rỡ. Hai cha con đang chơi cờ vua; người cha — vốn có những ý tưởng chơi cờ gắn liền với các nước đi mạo hiểm táo bạo — đẩy quân vua của mình vào những thế hiểm nghèo gay gắt đến mức không cần thiết, khiến ngay cả bà lão tóc bạc đang ngồi đan len điềm tĩnh bên bếp lửa cũng phải để ý.",
+      "dual": false
+    },
+    {
+      "id": "blk_50459308",
+      "type": "dialogue_quote",
+      "text": "— Nghe tiếng gió kìa — ông White nói; vừa kịp nhận ra một sai lầm chết người khi đã quá muộn, ông thân ái tìm cách ngăn không cho con trai phát hiện ra nước cờ hớ.",
+      "dual": false
+    },
+    {
+      "id": "blk_76e9acbc",
+      "type": "dialogue_quote",
+      "text": "— Con đang nghe đây — cậu con trai đáp, mắt lạnh lùng rà khắp bàn cờ khi đưa tay ra. — Chiếu tướng.",
+      "dual": false
+    },
+    {
+      "id": "blk_12cb1873",
+      "type": "dialogue_quote",
+      "text": "— Cha chẳng nghĩ tối nay ông ấy sẽ tới đâu — người cha nói, bàn tay vẫn lơ lửng phía trên bàn cờ.",
+      "dual": false
+    },
+    {
+      "id": "blk_c6ad5c63",
+      "type": "dialogue_quote",
+      "text": "— Chiếu hết — cậu con trai đáp gọn.",
+      "dual": false
+    },
+    {
+      "id": "blk_67c44c0d",
+      "type": "dialogue_quote",
+      "text": "— Sống tuốt ngoài rìa thế này tệ nhất là cái khoản đó! — ông White bất chợt quát to đầy giận dữ vô cớ. — Trong tất cả những nơi khỉ ho cò gáy, lầy lội kinh tởm để sống trên đời, chỗ này là tệ hại nhất. Lối đi thì thành đầm lầy, mặt đường thì như thác lũ. Chẳng hiểu người ta nghĩ cái quái gì nữa. Chắc tại cả con đường mới có hai nhà có người ở nên họ mặc kệ cho xong.",
+      "dual": false
+    },
+    {
+      "id": "blk_f9104123",
+      "type": "dialogue_quote",
+      "text": "— Thôi đừng bực nữa, mình à — vợ ông dịu dàng dỗ dành. — Biết đâu ván sau ông lại thắng thì sao.",
+      "dual": false
+    },
+    {
+      "id": "blk_12029d59",
+      "type": "prose",
+      "text": "Ông White ngước phắt lên, vừa kịp bắt gặp cái liếc mắt đầy ẩn ý trao đổi giữa hai mẹ con. Lời định nói tắt nghẹn trên môi, ông giấu nụ cười ngượng nghịu sau chòm râu xám thưa thớt.",
+      "dual": false
+    },
+    {
+      "id": "blk_d53e1920",
+      "type": "dialogue_quote",
+      "text": "— Ông ấy tới rồi kìa — Herbert White nói khi cánh cổng ngoài sân đập sầm thật mạnh và những bước chân nặng nề tiến lại gần cửa chính.",
+      "dual": false
+    },
+    {
+      "id": "blk_475d827a",
+      "type": "prose",
+      "text": "Ông lão vội vã đứng dậy ra đón khách đầy hiếu khách, và khi mở cửa, người ta nghe thấy ông đang chia buồn với vị khách mới về thời tiết thảm hại. Vị khách cũng tự than thân trách phận y như thế, khiến bà White khẽ tặc lưỡi “Chậc, chậc!” và hắng giọng nhẹ khi chồng mình bước vào phòng, theo sau là một người đàn ông cao lớn, vạm vỡ, đôi mắt nhỏ sắc sảo và gương mặt đỏ au.",
+      "dual": false
+    },
+    {
+      "id": "blk_10f854d0",
+      "type": "dialogue_quote",
+      "text": "— Thiếu tá Morris — ông White giới thiệu.",
+      "dual": false
+    },
+    {
+      "id": "blk_435d6155",
+      "type": "prose",
+      "text": "Vị thiếu tá bắt tay mọi người, nhận lấy chiếc ghế mời cạnh lò sưởi rồi hài lòng ngồi nhìn chủ nhà lấy chai rượu whiskey, mấy chiếc ly thủy tinh và đặt một chiếc ấm đồng nhỏ lên bếp lửa.",
+      "dual": false
+    },
+    {
+      "id": "blk_886afc47",
+      "type": "prose",
+      "text": "Đến ly rượu thứ ba, đôi mắt ông khách sáng rực lên và ông bắt đầu kể chuyện; cả gia đình nhỏ quây quần chăm chú lắng nghe vị khách phương xa này, khi ông ưỡn đôi vai rộng trên ghế và kể về những cảnh tượng kỳ lạ cùng bao chiến công táo bạo; về những cuộc chiến tranh, dịch bệnh và những bộ tộc xa lạ.",
+      "dual": false
+    },
+    {
+      "id": "blk_21d61789",
+      "type": "dialogue_quote",
+      "text": "— Hai mươi mốt năm trời đấy — ông White nói, gật gù hướng về phía vợ và con trai. — Hồi ông ấy lên đường đi lính, trông mới như một cậu trai gầy nhẳng trong kho hàng. Giờ thì nhìn xem.",
+      "dual": false
+    },
+    {
+      "id": "blk_3cb5df8b",
+      "type": "dialogue_quote",
+      "text": "— Ông ấy trông chẳng có vẻ gì là phải chịu khổ cả — bà White nhận xét lịch sự.",
+      "dual": false
+    },
+    {
+      "id": "blk_14a5483b",
+      "type": "dialogue_quote",
+      "text": "— Tôi cũng muốn được sang Ấn Độ một chuyến — ông lão nói — chỉ để dạo quanh ngó nghiêng một chút ấy mà, ông biết đấy.",
+      "dual": false
+    },
+    {
+      "id": "blk_ca583d7a",
+      "type": "dialogue_quote",
+      "text": "— Ở yên tại chỗ vẫn hơn — vị thiếu tá nói, lắc đầu.",
+      "dual": false
+    },
+    {
+      "id": "blk_db8427d4",
+      "type": "prose",
+      "text": "Ông đặt chiếc ly rỗng xuống và khẽ thở dài, lại lắc đầu thêm lần nữa.",
+      "dual": false
+    },
+    {
+      "id": "blk_0e66fa2f",
+      "type": "dialogue_quote",
+      "text": "— Tôi rất muốn được tận mắt thấy những ngôi đền cổ, các vị đạo sĩ khổ hạnh và mấy tay làm trò ảo thuật bên đó — ông lão nói tiếp. — Hôm trước ông bắt đầu kể dở cho tôi nghe cái chuyện gì về bàn tay con khỉ ấy nhỉ, Morris?",
+      "dual": false
+    },
+    {
+      "id": "blk_f09458ed",
+      "type": "dialogue_quote",
+      "text": "— Chẳng có gì đâu — người lính đáp vội. — Ít nhất là chẳng có gì đáng nghe.",
+      "dual": false
+    },
+    {
+      "id": "blk_14d377b8",
+      "type": "dialogue_quote",
+      "text": "— Bàn tay khỉ á? — bà White tò mò hỏi.",
+      "dual": false
+    },
+    {
+      "id": "blk_1550422d",
+      "type": "dialogue_quote",
+      "text": "— À, nó chỉ là chút thứ mà người ta có thể gọi là phép thuật, có lẽ thế — vị thiếu tá đáp thờ ơ.",
+      "dual": false
+    },
+    {
+      "id": "blk_8d3aebd8",
+      "type": "prose",
+      "text": "Ba người nghe đồng loạt rướn người về phía trước đầy háo hức. Vị khách lơ đãng đưa chiếc ly rỗng lên môi rồi đặt xuống lại. Chủ nhà liền rót đầy rượu cho ông.",
+      "dual": false
+    },
+    {
+      "id": "blk_8646e994",
+      "type": "dialogue_quote",
+      "text": "— Nhìn bề ngoài — thiếu tá vừa nói vừa lục lọi trong túi áo — thì nó chỉ là một bàn tay khỉ nhỏ bình thường, phơi khô quắt lại như xác ướp thôi.",
+      "dual": false
+    },
+    {
+      "id": "blk_78cbb1b2",
+      "type": "prose",
+      "text": "Ông lôi từ trong túi ra một vật và đưa cho họ xem. Bà White rụt người lại với vẻ mặt nhăn nhó ghê sợ, nhưng cậu con trai cầm lấy và chăm chú quan sát đầy tò mò.",
+      "dual": false
+    },
+    {
+      "id": "blk_b919abdd",
+      "type": "dialogue_quote",
+      "text": "— Thế nó có gì đặc biệt vậy? — ông White hỏi khi đón lấy vật ấy từ tay con trai, xem xét kỹ lưỡng rồi đặt lên mặt bàn.",
+      "dual": false
+    },
+    {
+      "id": "blk_bfc1e209",
+      "type": "dialogue_quote",
+      "text": "— Nó từng bị một lão đạo sĩ khổ hạnh yểm bùa — vị thiếu tá kể — một bậc tu hành rất đỗi linh thiêng. Lão muốn chứng minh rằng số phận mới là thứ cai trị cuộc đời con người, và những kẻ nào dám can thiệp vào số phận sẽ phải chuốc lấy đau khổ. Lão yểm bùa vào nó để ba người đàn ông riêng biệt, mỗi người có thể cầu được ba điều ước từ chiếc bùa ấy.",
+      "dual": false
+    },
+    {
+      "id": "blk_37297663",
+      "type": "prose",
+      "text": "Thái độ của ông nghiêm trang đến nỗi cả ba người nghe chợt nhận ra tiếng cười khúc khích nhẹ ban nãy của họ thật lạc lõng.",
+      "dual": false
+    },
+    {
+      "id": "blk_115909cc",
+      "type": "dialogue_quote",
+      "text": "— Thế sao ngài không ước cả ba điều đi ạ? — Herbert White hỏi, giọng lém lỉnh.",
+      "dual": false
+    },
+    {
+      "id": "blk_4ed40593",
+      "type": "prose",
+      "text": "Người lính nhìn cậu theo cái cách mà tuổi trung niên vẫn thường nhìn sự tự phụ của tuổi trẻ.",
+      "dual": false
+    },
+    {
+      "id": "blk_0c63a6ca",
+      "type": "dialogue_quote",
+      "text": "— Tôi ước rồi — ông nói nhỏ, và gương mặt đỏ sần sùi của ông bỗng tái nhợt đi.",
+      "dual": false
+    },
+    {
+      "id": "blk_1dcf3717",
+      "type": "dialogue_quote",
+      "text": "— Thế ba điều ước của ông đều thành sự thật cả sao? — bà White hỏi.",
+      "dual": false
+    },
+    {
+      "id": "blk_0de631bd",
+      "type": "dialogue_quote",
+      "text": "— Phải — thiếu tá đáp, và vành ly thủy tinh gõ lách tách vào hàm răng chắc khỏe của ông.",
+      "dual": false
+    },
+    {
+      "id": "blk_cd636222",
+      "type": "dialogue_quote",
+      "text": "— Thế trước ông đã có ai ước nữa chưa? — bà lão gặng hỏi.",
+      "dual": false
+    },
+    {
+      "id": "blk_e65af3f1",
+      "type": "dialogue_quote",
+      "text": "— Người đàn ông đầu tiên đã dùng hết ba điều ước của mình. Phải — ông trả lời. — Tôi không biết hai điều đầu tiên của hắn là gì, nhưng điều thứ ba là cầu xin cái chết. Đó là lý do tôi có được bàn tay khỉ này.",
+      "dual": false
+    },
+    {
+      "id": "blk_b1002cb1",
+      "type": "prose",
+      "text": "Giọng nói của ông trầm trọng đến mức một sự im lặng nặng nề bao trùm cả nhóm.",
+      "dual": false
+    },
+    {
+      "id": "blk_4e23944c",
+      "type": "dialogue_quote",
+      "text": "— Nếu ông đã dùng hết ba điều ước rồi, thì nó đâu còn tác dụng gì với ông nữa, Morris — cuối cùng ông lão lên tiếng. — Thế ông giữ nó làm gì?",
+      "dual": false
+    },
+    {
+      "id": "blk_8a7287a8",
+      "type": "prose",
+      "text": "Người lính lắc đầu.",
+      "dual": false
+    },
+    {
+      "id": "blk_0a511cb9",
+      "type": "dialogue_quote",
+      "text": "— Ồ, chắc vì ý thích nhất thời thôi — ông chậm rãi nói. — Tôi từng có ý định bán nó đi, nhưng nghĩ lại thì không. Nó đã gây ra quá đủ tai họa rồi. Hơn nữa, thiên hạ cũng chẳng chịu mua đâu. Có kẻ coi nó là chuyện cổ tích; còn những người tin đôi chút thì lại đòi dùng thử trước rồi mới trả tiền sau.",
+      "dual": false
+    },
+    {
+      "id": "blk_ec3bbbdc",
+      "type": "dialogue_quote",
+      "text": "— Nếu ông có thể ước thêm ba điều nữa — ông lão nói, nhìn ông dò xét — ông có ước không?",
+      "dual": false
+    },
+    {
+      "id": "blk_d39b70ef",
+      "type": "dialogue_quote",
+      "text": "— Tôi không biết — người kia đáp. — Tôi không biết nữa.",
+      "dual": false
+    },
+    {
+      "id": "blk_ad73ef46",
+      "type": "prose",
+      "text": "Ông cầm lấy bàn tay khỉ, lủng lẳng kẹp nó giữa ngón trỏ và ngón cái, rồi bất ngờ ném thẳng vào đống lửa trong lò sưởi. Ông White kêu lên một tiếng ngắn, vội cúi xuống chộp vội nó ra khỏi than hồng.",
+      "dual": false
+    },
+    {
+      "id": "blk_972701aa",
+      "type": "dialogue_quote",
+      "text": "— Tốt hơn là cứ để nó cháy rụi đi — người lính nói, giọng trang nghiêm.",
+      "dual": false
+    },
+    {
+      "id": "blk_fb62b579",
+      "type": "dialogue_quote",
+      "text": "— Nếu ông không cần nó nữa, Morris — ông lão nói — thì đưa cho tôi đi.",
+      "dual": false
+    },
+    {
+      "id": "blk_ee7307a5",
+      "type": "dialogue_quote",
+      "text": "— Không đời nào — bạn ông đáp cứng rắn. — Tôi đã ném nó vào lửa rồi. Nếu ông giữ lấy nó, đừng có trách tôi về bất cứ chuyện gì xảy ra. Quẳng nó lại vào lò lửa đi như một người biết điều.",
+      "dual": false
+    },
+    {
+      "id": "blk_18ae9e6f",
+      "type": "prose",
+      "text": "Người kia lắc đầu và săm soi món đồ mới sở hữu thật kỹ lưỡng.",
+      "dual": false
+    },
+    {
+      "id": "blk_9a10565c",
+      "type": "dialogue_quote",
+      "text": "— Dùng nó kiểu gì vậy? — ông hỏi.",
+      "dual": false
+    },
+    {
+      "id": "blk_6937779c",
+      "type": "dialogue_quote",
+      "text": "— Giơ nó lên bằng tay phải và đọc to điều ước — thiếu tá đáp — nhưng tôi cảnh báo trước với ông về những hậu quả của nó đấy.",
+      "dual": false
+    },
+    {
+      "id": "blk_3a16b884",
+      "type": "dialogue_quote",
+      "text": "— Nghe cứ như truyện Nghìn Lẻ Một Đêm ấy nhỉ — bà White nói khi đứng dậy bắt đầu dọn bữa tối. — Ông có nghĩ mình nên ước cho tôi mọc thêm bốn đôi tay luôn không?",
+      "dual": false
+    },
+    {
+      "id": "blk_0b5a96f9",
+      "type": "prose",
+      "text": "Chồng bà rút chiếc bùa từ túi áo ra, khiến cả ba người phá lên cười ầm ĩ đúng lúc thiếu tá Morris với vẻ mặt hoảng hốt vội nắm chặt lấy cánh tay ông.",
+      "dual": false
+    },
+    {
+      "id": "blk_f3d5a561",
+      "type": "dialogue_quote",
+      "text": "— Nếu bắt buộc phải ước — ông gầm gừ cộc lốc — thì hãy ước cái gì cho hợp lý vào.",
+      "dual": false
+    },
+    {
+      "id": "blk_b3f0c502",
+      "type": "prose",
+      "text": "Ông White bỏ chiếc bùa vào túi lại, kéo ghế ra mời bạn ngồi vào bàn ăn. Trong lúc dùng bữa tối, chiếc bùa tạm thời bị lãng quên, và sau đó cả ba ngồi say sưa lắng nghe phần tiếp theo trong những chuyến phiêu lưu của người lính ở Ấn Độ.",
+      "dual": false
+    },
+    {
+      "id": "blk_f282e348",
+      "type": "dialogue_quote",
+      "text": "— Nếu câu chuyện về bàn tay khỉ cũng không thật hơn mấy chuyện nãy giờ ông ấy kể với nhà mình — Herbert nói khi cánh cửa vừa khép lại sau lưng vị khách, vừa kịp giờ cho ông bắt chuyến tàu cuối — thì chúng ta chẳng trông mong kiếm chác được gì từ nó đâu.",
+      "dual": false
+    },
+    {
+      "id": "blk_475ea2b3",
+      "type": "dialogue_quote",
+      "text": "— Ông có biếu ông ấy chút gì để đổi lấy nó không, mình? — bà White hỏi, nhìn chồng dò xét.",
+      "dual": false
+    },
+    {
+      "id": "blk_26f0194b",
+      "type": "dialogue_quote",
+      "text": "— Một món tiền nhỏ thôi — ông đáp, hơi đỏ mặt. — Ông ấy không muốn nhận, nhưng tôi cứ ép ông ấy cầm. Rồi ông ấy lại nài nỉ tôi ném nó đi.",
+      "dual": false
+    },
+    {
+      "id": "blk_84c38fc7",
+      "type": "dialogue_quote",
+      "text": "— Chắc thế rồi — Herbert nói, giả bộ kinh hãi. — Trời ơi, nhà mình sắp giàu to, nổi tiếng và sung sướng rồi đây. Cha ước làm hoàng đế trước đi nhé, để rồi khỏi sợ bị mẹ bắt nạt nữa.",
+      "dual": false
+    },
+    {
+      "id": "blk_55ae2a3c",
+      "type": "prose",
+      "text": "Cậu chạy vòng quanh bàn ăn, phía sau là bà White bị trêu tức đang cầm chiếc khăn phủ ghế rượt theo. Ông White móc bàn tay khỉ ra khỏi túi và nhìn nó đầy ngờ vực.",
+      "dual": false
+    },
+    {
+      "id": "blk_4008020b",
+      "type": "dialogue_quote",
+      "text": "— Thật tình là tôi chẳng biết nên ước gì nữa — ông chậm rãi nói. — Tôi thấy hình như mình đã có đủ mọi thứ mình cần rồi.",
+      "dual": false
+    },
+    {
+      "id": "blk_1e5ab231",
+      "type": "dialogue_quote",
+      "text": "— Nếu trả hết nợ căn nhà này thì cha sẽ hoàn toàn hạnh phúc chứ gì? — Herbert nói, đặt tay lên vai cha. — Vậy ước lấy hai trăm bảng đi; chừng ấy là vừa khít rồi.",
+      "dual": false
+    },
+    {
+      "id": "blk_fde2739e",
+      "type": "prose",
+      "text": "Người cha mỉm cười xấu hổ trước sự cả tin của chính mình, giơ cao chiếc bùa lên trong khi cậu con trai với gương mặt nghiêm trang — chỉ hơi hỏng đi chút ít vì cái nháy mắt với mẹ — ngồi xuống bên cây đàn dương cầm và dạo vài hợp âm đầy uy nghi.",
+      "dual": false
+    },
+    {
+      "id": "blk_3061a19e",
+      "type": "dialogue_quote",
+      "text": "— Tôi ước có hai trăm bảng Anh — ông lão dõng dạc nói từng tiếng rành rọt.",
+      "dual": false
+    },
+    {
+      "id": "blk_47809823",
+      "type": "prose",
+      "text": "Một tiếng đập phím đàn rền vang chào đón lời ước, bị ngắt quãng ngay lập tức bởi tiếng kêu thất thanh rùng mình của ông lão. Hai mẹ con vội vàng chạy lại bên ông.",
+      "dual": false
+    },
+    {
+      "id": "blk_a41048b3",
+      "type": "dialogue_quote",
+      "text": "— Nó động đậy! — ông hét lên, liếc nhìn đầy ghê tởm xuống vật thể đang nằm dưới sàn nhà. — Lúc tôi vừa ước, nó vặn xoắn trong tay tôi như một con rắn.",
+      "dual": false
+    },
+    {
+      "id": "blk_48769989",
+      "type": "dialogue_quote",
+      "text": "— Chà, con chẳng thấy đồng tiền nào cả — cậu con trai nói khi nhặt chiếc bùa đặt lại lên bàn — và con cá là chẳng bao giờ thấy đâu.",
+      "dual": false
+    },
+    {
+      "id": "blk_facb367d",
+      "type": "dialogue_quote",
+      "text": "— Chắc là do cha tưởng tượng ra đấy thôi — bà White nói, nhìn chồng đầy lo âu.",
+      "dual": false
+    },
+    {
+      "id": "blk_6bb0cc76",
+      "type": "prose",
+      "text": "Ông lắc đầu:",
+      "dual": false
+    },
+    {
+      "id": "blk_6726b706",
+      "type": "dialogue_quote",
+      "text": "— Nhưng thôi kệ, cũng chẳng có hại gì, chỉ là làm tôi giật mình một phen thôi.",
+      "dual": false
+    },
+    {
+      "id": "blk_daa46492",
+      "type": "prose",
+      "text": "Họ ngồi xuống bên lò sưởi lần nữa trong lúc hai cha con rít nốt tẩu thuốc. Ngoài kia, gió gào dữ dội hơn bao giờ hết, và ông lão giật nảy mình đầy căng thẳng trước tiếng một cánh cửa sập mạnh trên gác. Một sự im lặng khác thường và nặng nề bao trùm cả ba người, kéo dài mãi cho đến khi hai vợ chồng già đứng dậy lên giường đi ngủ.",
+      "dual": false
+    },
+    {
+      "id": "blk_2f0a6ccc",
+      "type": "dialogue_quote",
+      "text": "— Con đoán thế nào cha mẹ cũng thấy một túi tiền to buộc chặt nằm giữa giường cho mà xem — Herbert trêu khi chúc hai người ngủ ngon — với một thứ gì đó gớm ghiếc ngồi xổm trên nóc tủ quần áo ngó xuống lúc hai người đếm món tiền bất nghĩa kia.",
+      "dual": false
+    },
+    {
+      "id": "blk_2df849bd",
+      "type": "prose",
+      "text": "Cậu ngồi lại một mình trong bóng tối, đăm đăm nhìn ngọn lửa sắp tàn, và thấy những khuôn mặt hiện lên trong than hồng. Khuôn mặt cuối cùng kinh dị và giống mặt khỉ đến mức cậu phải trố mắt sửng sốt. Nó trở nên sống động đến nỗi với một tiếng cười gượng nhẹ, cậu quờ tay trên bàn tìm cốc nước định hắt vào đống lửa. Bàn tay cậu chạm trúng vào chiếc bàn tay khỉ, và với một cái rùng mình khe khẽ, cậu lau tay vào vạt áo rồi đi lên gác ngủ.",
+      "dual": false
+    },
+    {
+      "id": "blk_5a429406",
+      "type": "chapter_heading",
+      "text": "Phần II: Sáng mùa đông và Hai trăm bảng Anh",
+      "synopsis": "Buổi sáng tràn ngập ánh nắng khiến cả nhà quên đi nỗi sợ đêm trước — cho tới khi vị khách áo đen đứng ngập ngừng ngoài cổng.",
+      "color": "crimson",
+      "act": "act2",
+      "dual": false
+    },
+    {
+      "id": "blk_5e926d61",
+      "type": "prose",
+      "text": "Trong ánh nắng mùa đông rực rỡ sáng hôm sau khi nắng tràn qua bàn ăn sáng, ông bật cười trước những nỗi sợ hãi của chính mình tối qua. Khắp căn phòng toát lên một bầu không khí bình dị lành mạnh khác hẳn đêm hôm trước, còn bàn tay khỉ bẩn thỉu, quắt queo kia bị ném đại lên tủ chén với sự hờ hững chẳng mảy may tin vào quyền năng của nó.",
+      "dual": false
+    },
+    {
+      "id": "blk_9f1f7c08",
+      "type": "dialogue_quote",
+      "text": "— Chắc mấy tay lính già ai cũng giống nhau cả — bà White nói. — Nghĩ sao mà chúng ta lại đi nghe thứ chuyện nhảm nhí thế chứ! Thời buổi này làm sao mà điều ước thành sự thật được? Mà giả sử có thành thật đi nữa, thì hai trăm bảng Anh làm sao hại nổi ông được hả mình?",
+      "dual": false
+    },
+    {
+      "id": "blk_a002d73a",
+      "type": "dialogue_quote",
+      "text": "— Có khi rơi thẳng từ trên trời xuống đầu cha đấy — Herbert bông đùa.",
+      "dual": false
+    },
+    {
+      "id": "blk_31fd7934",
+      "type": "dialogue_quote",
+      "text": "— Morris bảo mọi chuyện xảy ra tự nhiên lắm — cha cậu nói — tự nhiên đến mức nếu muốn, người ta hoàn toàn có thể quy hết cho sự trùng hợp ngẫu nhiên.",
+      "dual": false
+    },
+    {
+      "id": "blk_68c511b5",
+      "type": "dialogue_quote",
+      "text": "— Thôi, đừng tiêu xài trước khi con về nhé — Herbert nói khi đứng dậy rời bàn ăn. — Con sợ món tiền sẽ biến cha thành gã hà tiện tham lam rồi nhà mình phải từ mặt nhau mất.",
+      "dual": false
+    },
+    {
+      "id": "blk_712670fd",
+      "type": "prose",
+      "text": "Mẹ cậu bật cười, theo chân cậu ra tận cửa nhìn theo bóng cậu khuất dần xuống con đường; rồi quay trở lại bàn ăn sáng, bà vui vẻ trêu chọc tiếp sự cả tin của chồng mình. Tất cả những chuyện ấy vẫn chẳng ngăn nổi bà chạy vội ra cửa khi nghe tiếng gõ của người đưa thư, cũng chẳng ngăn nổi bà buông vài lời xỉa xói mấy ông cựu thiếu tá nghiện rượu khi mở thư ra chỉ thấy tờ hóa đơn của thợ may.",
+      "dual": false
+    },
+    {
+      "id": "blk_d001498b",
+      "type": "dialogue_quote",
+      "text": "— Chắc tối nay về Herbert lại pha thêm mấy câu đùa nữa cho xem — bà nói khi hai ông bà ngồi ăn trưa.",
+      "dual": false
+    },
+    {
+      "id": "blk_9e333497",
+      "type": "dialogue_quote",
+      "text": "— Chắc vậy rồi — ông White nói vừa tự rót cho mình chút bia. — Nhưng nói gì thì nói, cái thứ đó đã động đậy trong tay tôi; tôi thề có trời đấy.",
+      "dual": false
+    },
+    {
+      "id": "blk_99f42e1d",
+      "type": "dialogue_quote",
+      "text": "— Ông tưởng mình thấy thế thôi — bà lão dịu dàng dỗ.",
+      "dual": false
+    },
+    {
+      "id": "blk_68f2469a",
+      "type": "dialogue_quote",
+      "text": "— Tôi bảo là có thật mà — ông cãi lại. — Chẳng có tưởng tượng nào hết; tôi vừa mới... Kìa, có chuyện gì thế?",
+      "dual": false
+    },
+    {
+      "id": "blk_476a6402",
+      "type": "prose",
+      "text": "Vợ ông không trả lời. Bà đang chăm chú dõi theo cử chỉ kỳ lạ của một người đàn ông ngoài đường, kẻ cứ ngó nghiêng đầy lưỡng lự vào ngôi nhà như đang cố lấy hết can đảm để bước vào. Trong tâm trí vẫn còn vương vấn chuyện hai trăm bảng Anh, bà nhận thấy người lạ mặt ăn vận bảnh bao và đội một chiếc mũ phớt lụa bóng loáng còn mới tinh. Ba lần gã dừng bước trước cổng rồi lại bỏ đi. Đến lần thứ tư, gã đặt tay lên chốt cổng, rồi với vẻ quyết đoán đột ngột, đẩy tung cổng bước dọc theo lối đi vào nhà.",
+      "dual": false
+    },
+    {
+      "id": "blk_215757be",
+      "type": "prose",
+      "text": "Ngay khoảnh khắc đó, bà White đưa hai tay ra sau lưng, vội vã tháo dây chiếc tạp dề và nhét món đồ lao động ấy xuống dưới đệm ghế. Bà mời vị khách lạ — trông có vẻ rất bối rối — vào phòng khách. Gã liếc nhìn bà đầy dè dặt và lắng nghe với vẻ thất thần khi bà lão xin lỗi về sự bừa bộn của căn phòng cũng như chiếc áo khoác cũ kỹ của chồng mình, thứ áo bình thường ông chỉ mặc khi ra vườn. Đoạn bà kiên nhẫn chờ đợi hết sức có thể để ông ta mở lời trình bày công việc, nhưng ban đầu vị khách lại im lặng một cách kỳ lạ.",
+      "dual": false
+    },
+    {
+      "id": "blk_441767ca",
+      "type": "dialogue_quote",
+      "text": "— Tôi... được cử tới báo tin — cuối cùng gã cất tiếng, rồi cúi xuống nhặt một sợi chỉ vương trên ống quần. — Tôi từ công ty “Maw và Meggins” tới.",
+      "dual": false
+    },
+    {
+      "id": "blk_a6344ac5",
+      "type": "prose",
+      "text": "Bà lão giật mình thảng thốt:",
+      "dual": false
+    },
+    {
+      "id": "blk_2eedb116",
+      "type": "dialogue_quote",
+      "text": "— Có chuyện gì sao? — bà hỏi, giọng hụt hơi. — Có chuyện gì xảy ra với Herbert rồi à? Chuyện gì vậy? Chuyện gì vậy ông?",
+      "dual": false
+    },
+    {
+      "id": "blk_9063e9f3",
+      "type": "prose",
+      "text": "Chồng bà vội xen vào:",
+      "dual": false
+    },
+    {
+      "id": "blk_37022fce",
+      "type": "dialogue_quote",
+      "text": "— Nào, nào, bà nó bình tĩnh — ông vội nói. — Ngồi xuống đi, đừng có vội kết luận lung tung. Tôi tin là ngài đây không mang tin xấu đâu, phải không thưa ngài? — ông đưa mắt nhìn vị khách đầy khẩn cầu.",
+      "dual": false
+    },
+    {
+      "id": "blk_53af1e11",
+      "type": "dialogue_quote",
+      "text": "— Tôi rất lấy làm tiếc... — vị khách bắt đầu.",
+      "dual": false
+    },
+    {
+      "id": "blk_34b6b6b0",
+      "type": "dialogue_quote",
+      "text": "— Nó bị thương sao? — người mẹ gào lên hoảng loạn.",
+      "dual": false
+    },
+    {
+      "id": "blk_8d4a92bf",
+      "type": "prose",
+      "text": "Vị khách khẽ cúi đầu xác nhận.",
+      "dual": false
+    },
+    {
+      "id": "blk_e48302e4",
+      "type": "dialogue_quote",
+      "text": "— Bị thương rất nặng — gã nói khẽ — nhưng cậu ấy không phải chịu chút đau đớn nào đâu.",
+      "dual": false
+    },
+    {
+      "id": "blk_3259c3b0",
+      "type": "dialogue_quote",
+      "text": "— Ôi, tạ ơn Chúa! — bà lão nói, chắp chặt hai bàn tay lại. — Tạ ơn Chúa vì điều đó! Tạ ơn...",
+      "dual": false
+    },
+    {
+      "id": "blk_2c3df476",
+      "type": "prose",
+      "text": "Bà đột ngột nín bặt khi ý nghĩa tàn nhẫn phía sau lời trấn an ấy chợt ập tới tâm trí, và bà nhìn thấy lời xác nhận kinh hoàng cho nỗi sợ của mình trên gương mặt quay đi lảng tránh của người khách. Bà hít mạnh một hơi, rồi quay sang người chồng chậm hiểu hơn mình, đặt bàn tay già nua run rẩy lên tay ông. Một khoảng lặng kéo dài.",
+      "dual": false
+    },
+    {
+      "id": "blk_ecfa6c91",
+      "type": "dialogue_quote",
+      "text": "— Cậu ấy bị cuốn vào guồng máy — cuối cùng vị khách nói bằng giọng trầm thấp.",
+      "dual": false
+    },
+    {
+      "id": "blk_808d4f2e",
+      "type": "dialogue_quote",
+      "text": "— Bị cuốn vào guồng máy — ông White lặp lại như người mộng du — phải rồi.",
+      "dual": false
+    },
+    {
+      "id": "blk_1c7cedf4",
+      "type": "prose",
+      "text": "Ông ngồi đờ đẫn nhìn trân trân ra ngoài cửa sổ, rồi cầm lấy bàn tay vợ đặt giữa hai lòng bàn tay mình, siết nhẹ giống hệt như ông từng làm trong những ngày đầu hò hẹn gần bốn mươi năm trước.",
+      "dual": false
+    },
+    {
+      "id": "blk_d525a4fd",
+      "type": "dialogue_quote",
+      "text": "— Nó là đứa con duy nhất còn lại của vợ chồng tôi — ông nói, nhẹ nhàng quay sang vị khách. — Thật quá nghiệt ngã.",
+      "dual": false
+    },
+    {
+      "id": "blk_e0a13a6f",
+      "type": "prose",
+      "text": "Người kia hắng giọng ho nhẹ, đứng dậy chậm rãi bước ra phía cửa sổ.",
+      "dual": false
+    },
+    {
+      "id": "blk_2f74db7c",
+      "type": "dialogue_quote",
+      "text": "— Ban giám đốc nhờ tôi chuyển lời chia buồn sâu sắc nhất tới hai bác trước mất mát to lớn này — gã nói mà không quay đầu lại. — Mong hai bác thấu hiểu cho tôi chỉ là người làm thuê và chỉ làm theo lệnh cấp trên.",
+      "dual": false
+    },
+    {
+      "id": "blk_c6c06cb6",
+      "type": "prose",
+      "text": "Không có tiếng trả lời; gương mặt bà lão trắng bệch như tờ giấy, đôi mắt trừng trừng vô hồn và hơi thở gần như tắt lịm; trên gương mặt người chồng hiện lên vẻ bình thản đáng sợ giống như người bạn thiếu tá của ông hẳn từng mang theo trong trận chiến đầu đời.",
+      "dual": false
+    },
+    {
+      "id": "blk_ae5f8ec3",
+      "type": "dialogue_quote",
+      "text": "— Tôi được dặn phải nói rằng công ty “Maw và Meggins” hoàn toàn phủ nhận mọi trách nhiệm — người kia nói tiếp. — Họ không thừa nhận bất kỳ nghĩa vụ pháp lý nào cả, nhưng xét theo công lao phục vụ của con trai hai bác, họ muốn gửi tặng hai bác một khoản tiền gọi là bồi thường.",
+      "dual": false
+    },
+    {
+      "id": "blk_ece2907f",
+      "type": "prose",
+      "text": "Ông White buông tay vợ ra, đứng bật dậy và trừng mắt nhìn vị khách với vẻ kinh hãi tột độ. Đôi môi khô khốc của ông mấp máy bật ra hai tiếng:",
+      "dual": false
+    },
+    {
+      "id": "blk_a81562d9",
+      "type": "dialogue_quote",
+      "text": "— Bao nhiêu?",
+      "dual": false
+    },
+    {
+      "id": "blk_b23df0d2",
+      "type": "dialogue_quote",
+      "text": "— Hai trăm bảng Anh — câu trả lời vang lên.",
+      "dual": false
+    },
+    {
+      "id": "blk_f248dd47",
+      "type": "prose",
+      "text": "Không còn nghe thấy tiếng thét xé lòng của vợ mình nữa, ông lão khẽ mỉm cười yếu ớt, đưa hai tay ra quờ quạng như một người mù, rồi đổ sụp xuống sàn như một đống xác vô tri.",
+      "dual": false
+    },
+    {
+      "id": "blk_5b2685a2",
+      "type": "chapter_heading",
+      "text": "Phần III: Đêm thứ mười và Điều ước cuối cùng",
+      "synopsis": "Nỗi đau mất con hóa thành cơn cuồng vọng đòi hồi sinh Herbert; tiếng gõ cửa lúc nửa đêm vang lên ở Laburnam Villa.",
+      "color": "crimson",
+      "act": "act3",
+      "dual": false
+    },
+    {
+      "id": "blk_aa157f51",
+      "type": "prose",
+      "text": "Tại khu nghĩa trang mới rộng lớn cách nhà chừng hai dặm, đôi vợ chồng già chôn cất người thân yêu rồi trở về ngôi nhà chìm ngập trong bóng tối và sự im lặng. Mọi chuyện diễn ra chóng vánh đến nỗi ban đầu họ khó lòng tin nổi đó là sự thật, và cứ sống mãi trong trạng thái chờ đợi mơ hồ như thể sắp có chuyện gì khác xảy ra — một điều gì đó sẽ đến nhấc bổng gánh nặng quá sức chịu đựng cho hai trái tim già nua.",
+      "dual": false
+    },
+    {
+      "id": "blk_cdf1e475",
+      "type": "prose",
+      "text": "Nhưng ngày tháng cứ trôi qua, và sự chờ đợi nhường chỗ cho nỗi cam chịu — thứ cam chịu tuyệt vọng của tuổi già, đôi khi bị người đời gọi nhầm là sự thờ ơ lãnh đạm. Có những ngày họ hầu như chẳng trao đổi với nhau một lời nào, bởi giờ đây họ chẳng còn gì để nói, và những ngày dài đằng đẵng trôi đi mệt mỏi rã rời.",
+      "dual": false
+    },
+    {
+      "id": "blk_416eb547",
+      "type": "prose",
+      "text": "Khoảng một tuần sau đám tang, ông lão đột ngột tỉnh giấc giữa đêm, duỗi tay ra và thấy mình nằm trơ trọi trên giường. Căn phòng tối đen như mực, và từ phía cửa sổ vọng lại tiếng khóc nức nở bị kìm nén. Ông nhổm dậy lắng nghe.",
+      "dual": false
+    },
+    {
+      "id": "blk_b9961a72",
+      "type": "dialogue_quote",
+      "text": "— Vào giường đi bà — ông dịu dàng gọi. — Ngoài ấy lạnh lắm.",
+      "dual": false
+    },
+    {
+      "id": "blk_d7b48c2d",
+      "type": "dialogue_quote",
+      "text": "— Ngoài mộ con trai tôi còn lạnh hơn nhiều — bà lão đáp, rồi lại bật khóc nức nở hơn.",
+      "dual": false
+    },
+    {
+      "id": "blk_3510f8a2",
+      "type": "prose",
+      "text": "Tiếng nấc của bà dần tan vào khoảng không bên tai ông. Chiếc giường ấm áp, còn mi mắt ông nặng trĩu cơn buồn ngủ. Ông thiếp đi chập chờn, rồi ngủ say cho tới khi một tiếng hét điên dại bất ngờ của vợ làm ông giật bắn mình tỉnh giấc.",
+      "dual": false
+    },
+    {
+      "id": "blk_2043d7a1",
+      "type": "dialogue_quote",
+      "text": "— Bàn tay! — bà gào lên cuồng loạn. — Bàn tay con khỉ!",
+      "dual": false
+    },
+    {
+      "id": "blk_3a70f17c",
+      "type": "prose",
+      "text": "Ông bật dậy đầy kinh hoàng:",
+      "dual": false
+    },
+    {
+      "id": "blk_4dd95135",
+      "type": "dialogue_quote",
+      "text": "— Đâu? Nó ở đâu? Có chuyện gì thế?",
+      "dual": false
+    },
+    {
+      "id": "blk_966dcf62",
+      "type": "prose",
+      "text": "Bà lão loạng choạng băng qua căn phòng tối tiến về phía ông.",
+      "dual": false
+    },
+    {
+      "id": "blk_7917d451",
+      "type": "dialogue_quote",
+      "text": "— Tôi cần nó — bà nói khẽ đến rợn người. — Ông chưa tiêu hủy nó đúng không?",
+      "dual": false
+    },
+    {
+      "id": "blk_60def738",
+      "type": "dialogue_quote",
+      "text": "— Nó ở dưới phòng khách, trên giá gỗ — ông đáp, kinh ngạc. — Để làm gì?",
+      "dual": false
+    },
+    {
+      "id": "blk_0b21f52e",
+      "type": "prose",
+      "text": "Bà vừa khóc vừa cười điên dại, cúi xuống hôn lên má ông.",
+      "dual": false
+    },
+    {
+      "id": "blk_994e244a",
+      "type": "dialogue_quote",
+      "text": "— Tôi vừa mới sực nhớ ra — bà nói với giọng kích động tột độ. — Sao trước giờ tôi không nghĩ ra chứ? Sao ông cũng không nghĩ ra vậy?",
+      "dual": false
+    },
+    {
+      "id": "blk_7edce6a6",
+      "type": "dialogue_quote",
+      "text": "— Nghĩ ra cái gì cơ?",
+      "dual": false
+    },
+    {
+      "id": "blk_24d71b44",
+      "type": "dialogue_quote",
+      "text": "— Hai điều ước còn lại! — bà đáp dồn dập. — Chúng ta mới dùng có một điều thôi mà!",
+      "dual": false
+    },
+    {
+      "id": "blk_edfd6487",
+      "type": "dialogue_quote",
+      "text": "— Thế vẫn chưa đủ hay sao?! — ông gắt lên dữ dội.",
+      "dual": false
+    },
+    {
+      "id": "blk_ef464cf2",
+      "type": "dialogue_quote",
+      "text": "— Không — bà kêu lên đầy đắc thắng. — Chúng ta vẫn còn một điều nữa. Xuống nhà lấy nó lên ngay đi, và ước cho con trai chúng ta sống lại!",
+      "dual": false
+    },
+    {
+      "id": "blk_e19c003d",
+      "type": "prose",
+      "text": "Ông lão ngồi bật dậy trên giường và hất tung tấm chăn khỏi đôi chân đang run lẩy bẩy.",
+      "dual": false
+    },
+    {
+      "id": "blk_74a4d097",
+      "type": "dialogue_quote",
+      "text": "— Lạy Chúa tôi, bà điên rồi! — ông hét lên kinh hãi.",
+      "dual": false
+    },
+    {
+      "id": "blk_ccea5931",
+      "type": "dialogue_quote",
+      "text": "— Lấy nó đi — bà thở dốc van nài — lấy nhanh lên và ước đi... Ôi con trai tôi, con trai tôi!",
+      "dual": false
+    },
+    {
+      "id": "blk_de009666",
+      "type": "prose",
+      "text": "Chồng bà quẹt diêm châm sáng cây nến.",
+      "dual": false
+    },
+    {
+      "id": "blk_fb26a85c",
+      "type": "dialogue_quote",
+      "text": "— Quay lại giường đi bà — ông nói, giọng run rẩy không vững. — Bà không biết mình đang nói gì đâu.",
+      "dual": false
+    },
+    {
+      "id": "blk_e1a76828",
+      "type": "dialogue_quote",
+      "text": "— Điều ước đầu tiên đã linh ứng rồi — bà lão nói như lên cơn sốt — tại sao điều thứ hai lại không chứ?",
+      "dual": false
+    },
+    {
+      "id": "blk_c822b1bd",
+      "type": "dialogue_quote",
+      "text": "— Chỉ là trùng hợp thôi — ông lão lắp bắp.",
+      "dual": false
+    },
+    {
+      "id": "blk_47f9efb5",
+      "type": "dialogue_quote",
+      "text": "— Đi xuống lấy nó và ước ngay đi! — vợ ông thét lên, toàn thân run bần bật vì kích động.",
+      "dual": false
+    },
+    {
+      "id": "blk_ed646ae6",
+      "type": "prose",
+      "text": "Ông lão quay lại nhìn thẳng vào bà, giọng run bần bật:",
+      "dual": false
+    },
+    {
+      "id": "blk_0d601573",
+      "type": "dialogue_quote",
+      "text": "— Nó đã chết mười ngày rồi, vả lại nó... lẽ ra tôi không định nói với bà đâu, nhưng... người ta chỉ còn nhận ra nó qua bộ quần áo thôi. Nếu ngay lúc đó nó đã kinh khủng đến mức bà không thể nhìn nổi, thì bây giờ nó ra sao nữa?!",
+      "dual": false
+    },
+    {
+      "id": "blk_807918d4",
+      "type": "dialogue_quote",
+      "text": "— Mang nó về đây cho tôi! — bà lão gào lên và lôi tuột ông về phía cửa phòng. — Ông tưởng tôi sợ chính đứa con mình rứt ruột đẻ ra nuôi lớn sao?!",
+      "dual": false
+    },
+    {
+      "id": "blk_030632dd",
+      "type": "prose",
+      "text": "Ông đi xuống cầu thang trong bóng tối đặc quánh, dò dẫm từng bước vào phòng khách rồi lần tới bệ lò sưởi. Chiếc bùa vẫn nằm yên ở chỗ cũ, và một nỗi sợ hãi kinh hoàng rằng điều ước chưa kịp thốt ra kia có thể mang đứa con trai bị nghiền nát hiện hình ngay trước mặt trước khi ông kịp thoát khỏi phòng bất chợt bóp nghẹt lấy ông; ông nín thở hốt hoảng khi nhận ra mình đã mất phương hướng không tìm thấy cửa ra. Trán vã mồ hôi lạnh ngắt, ông lần dọc quanh chiếc bàn, mò mẫm theo bức tường cho tới khi thoát được ra hành lang nhỏ với vật quái gở đáng nguyền rủa nằm gọn trong tay.",
+      "dual": false
+    },
+    {
+      "id": "blk_d2bd8ab5",
+      "type": "prose",
+      "text": "Ngay cả gương mặt vợ ông trông cũng như biến đổi hẳn khi ông bước vào phòng. Nó trắng bệch, căng thẳng đầy chờ đợi, và trong nỗi kinh hãi của ông, dường như mang một vẻ gì đó không còn tự nhiên nữa. Ông sợ hãi chính bà.",
+      "dual": false
+    },
+    {
+      "id": "blk_b0b1d220",
+      "type": "dialogue_quote",
+      "text": "— Ước đi! — bà ra lệnh bằng một giọng đanh thép đầy quyền uy.",
+      "dual": false
+    },
+    {
+      "id": "blk_4315282d",
+      "type": "dialogue_quote",
+      "text": "— Thật ngu xuẩn và tội lỗi quá — ông ngập ngừng thều thào.",
+      "dual": false
+    },
+    {
+      "id": "blk_64eb5acb",
+      "type": "dialogue_quote",
+      "text": "— Ước đi! — vợ ông lặp lại gắt gao.",
+      "dual": false
+    },
+    {
+      "id": "blk_aaf7fd0c",
+      "type": "prose",
+      "text": "Ông giơ tay lên.",
+      "dual": false
+    },
+    {
+      "id": "blk_691b6c7c",
+      "type": "dialogue_quote",
+      "text": "— Tôi ước con trai tôi được sống lại.",
+      "dual": false
+    },
+    {
+      "id": "blk_4ee91be7",
+      "type": "prose",
+      "text": "Chiếc bùa rơi bộp xuống sàn nhà, và ông đứng nhìn nó đầy khiếp đảm. Rồi ông khuỵu xuống chiếc ghế run cầm cập trong khi bà lão, đôi mắt rực cháy sáng quắc, bước tới bên cửa sổ kéo toang rèm lên.",
+      "dual": false
+    },
+    {
+      "id": "blk_cf18a2ea",
+      "type": "prose",
+      "text": "Ông ngồi chết lặng cho tới khi người cứng đờ vì lạnh, thỉnh thoảng lại liếc nhìn bóng dáng bà lão đang dán mắt nhìn xuyên ra màn đêm ngoài khung kính. Mẩu nến cụt, đã cháy tụt xuống dưới vành chân nến bằng sứ, hắt những bóng đen chập chờn rung rinh lên trần nhà và bốn bức tường, cho tới khi bùng sáng một nhịp lớn hơn mọi khi rồi vụt tắt ngấm. Ông lão, với một cảm giác nhẹ nhõm không sao tả xiết khi thấy chiếc bùa đã vô hiệu, rón rén bò trở lại giường, và một hai phút sau bà lão cũng lặng lẽ, bơ phờ bước tới nằm xuống bên cạnh ông.",
+      "dual": false
+    },
+    {
+      "id": "blk_47af4034",
+      "type": "prose",
+      "text": "Không ai nói một lời nào, chỉ nằm im lặng lắng nghe tiếng tích tắc của chiếc đồng hồ. Một bậc thang gỗ kẽo kẹt khẽ rên, và một con chuột nhắt kêu chít chít chạy sột soạt qua vách tường. Bóng tối đè nặng đến nghẹt thở, và sau một hồi nằm lấy hết can đảm, ông cầm bao diêm lên, quẹt một que rồi bước xuống cầu thang tìm cây nến khác.",
+      "dual": false
+    },
+    {
+      "id": "blk_5f1d7539",
+      "type": "prose",
+      "text": "Vừa đặt chân xuống chân cầu thang, que diêm tắt phụt, ông dừng lại quẹt que khác; và đúng ngay khoảnh khắc ấy, một tiếng gõ — khẽ khàng và lén lút đến mức gần như không thể nghe thấy — vang lên trên cánh cửa chính.",
+      "dual": false
+    },
+    {
+      "id": "blk_c5f9b419",
+      "type": "prose",
+      "text": "Bao diêm rơi tuột khỏi tay ông, vung vãi khắp hành lang. Ông đứng chết trân như hóa đá, nín bặt hơi thở cho tới khi tiếng gõ lặp lại lần thứ hai. Rồi ông quay ngoắt người chạy thục mạng ngược lên phòng ngủ, đóng sập cửa lại sau lưng. Một tiếng gõ thứ ba vang vọng khắp ngôi nhà.",
+      "dual": false
+    },
+    {
+      "id": "blk_5eff6668",
+      "type": "dialogue_quote",
+      "text": "— Tiếng gì thế? — bà lão hét lên, bật dậy trên giường.",
+      "dual": false
+    },
+    {
+      "id": "blk_540de286",
+      "type": "dialogue_quote",
+      "text": "— Con chuột thôi — ông lão nói bằng giọng run bần bật — một con chuột. Nó vừa chạy ngang qua chân tôi trên cầu thang.",
+      "dual": false
+    },
+    {
+      "id": "blk_e97ad9fd",
+      "type": "prose",
+      "text": "Vợ ông ngồi thẳng lưng lắng nghe. Một tiếng đập cửa chát chúa rền vang khắp ngôi nhà.",
+      "dual": false
+    },
+    {
+      "id": "blk_a96b1fcc",
+      "type": "dialogue_quote",
+      "text": "— Herbert đấy! — bà thét lên. — Đúng là Herbert rồi!",
+      "dual": false
+    },
+    {
+      "id": "blk_be0942fd",
+      "type": "prose",
+      "text": "Bà lao về phía cửa phòng, nhưng chồng bà nhanh hơn một bước, chộp chặt lấy cánh tay giữ bà lại.",
+      "dual": false
+    },
+    {
+      "id": "blk_426f9a47",
+      "type": "dialogue_quote",
+      "text": "— Bà định làm gì thế? — ông thì thầm khàn đặc.",
+      "dual": false
+    },
+    {
+      "id": "blk_b4897b3c",
+      "type": "dialogue_quote",
+      "text": "— Con trai tôi mà; là thằng Herbert đấy! — bà gào lên, vùng vẫy theo bản năng. — Tôi quên khuấy mất nghĩa trang cách tận hai dặm đường. Sao ông lại giữ tôi lại? Buông ra. Tôi phải ra mở cửa cho con!",
+      "dual": false
+    },
+    {
+      "id": "blk_72527d56",
+      "type": "dialogue_quote",
+      "text": "— Lạy Chúa đừng cho thứ đó vào nhà! — ông lão gào khóc, run rẩy toàn thân.",
+      "dual": false
+    },
+    {
+      "id": "blk_bde70e70",
+      "type": "dialogue_quote",
+      "text": "— Ông sợ chính con trai ruột của mình sao?! — bà thét lên giằng co quyết liệt. — Buông tôi ra! Mẹ ra ngay đây, Herbert ơi, mẹ ra ngay đây!",
+      "dual": false
+    },
+    {
+      "id": "blk_7d777b25",
+      "type": "prose",
+      "text": "Lại thêm một tiếng đập cửa nữa, rồi một tiếng nữa dồn dập. Bằng một cú giằng mạnh bất ngờ, bà lão thoát khỏi tay chồng lao vụt ra khỏi phòng. Ông chồng chạy đuổi theo ra tới chiếu nghỉ cầu thang, gào gọi van xin sau lưng khi bà lao xuống bậc thang. Ông nghe thấy tiếng dây xích cửa lạch cạch tuột ra và thanh chốt dưới cùng được rút chậm chạp nặng nề khỏi ổ khóa. Rồi giọng bà lão vang lên, căng thẳng và hổn hển:",
+      "dual": false
+    },
+    {
+      "id": "blk_5d4aacde",
+      "type": "dialogue_quote",
+      "text": "— Cái chốt trên! — bà hét to. — Xuống giúp tôi với! Tôi không với tới được!",
+      "dual": false
+    },
+    {
+      "id": "blk_652b603f",
+      "type": "prose",
+      "text": "Nhưng chồng bà lúc ấy đã quỳ rạp cả hai tay hai chân xuống sàn tối, điên cuồng quờ quạng tìm chiếc bàn tay khỉ. Giá như ông kịp tìm thấy nó trước khi thứ ở ngoài kia bước được vào nhà. Cả một tràng tiếng đập rền vang như sấm dội khắp căn nhà, và ông nghe tiếng chân ghế gỗ cào xước trên sàn hành lang khi vợ ông kê ghế đứng lên sát cánh cửa. Ông nghe thấy tiếng then chốt trên cọt kẹt trượt lùi dần ra sau — và ngay đúng tích tắc định mệnh ấy, bàn tay ông chạm trúng bàn tay khỉ, lập tức thì thào điên cuồng điều ước thứ ba và cũng là điều ước cuối cùng.",
+      "dual": false
+    },
+    {
+      "id": "blk_8665bea9",
+      "type": "prose",
+      "text": "Tiếng đập cửa đột ngột im bặt, dù dư âm của nó vẫn còn rung chuyển trong ngôi nhà. Ông nghe tiếng chiếc ghế bị kéo lùi lại, và cánh cửa chính bật mở. Một luồng gió lạnh buốt thốc thẳng lên cầu thang, và một tiếng khóc than thảm thiết kéo dài đầy thất vọng và tuyệt vọng của vợ ông đã tiếp thêm can đảm cho ông chạy xuống đứng cạnh bà, rồi cùng nhìn ra tận cổng ngoài. Ngọn đèn đường chập chờn đối diện hắt ánh sáng xuống một con đường im lìm và vắng lặng không một bóng người.",
+      "dual": false
+    }
+  ]
+}

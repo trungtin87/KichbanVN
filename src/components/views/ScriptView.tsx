@@ -4,6 +4,7 @@ import {
   Check,
   ExternalLink,
   FileText,
+  Heart,
   MessageSquare,
   Music,
   Plus,
@@ -291,6 +292,33 @@ export const ScriptView: React.FC<ScriptViewProps> = ({
               <FileText className="w-8 h-8 mx-auto mb-3 text-white/25" />
               Chưa có nội dung kịch bản.
             </div>
+          )}
+
+          {(project.sourceUrl || project.attribution) && (
+            <footer className="bg-[#181820] border-2 border-[#363644] shadow-[5px_5px_0_#000000] px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+              <div className="space-y-2 max-w-2xl">
+                <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-white/65">
+                  <Heart className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                  <span>Nguồn phim &amp; Lời tri ân tác giả</span>
+                </div>
+                {project.attribution && (
+                  <p className="font-serif text-sm sm:text-[15px] text-white/85 leading-relaxed">
+                    {project.attribution}
+                  </p>
+                )}
+              </div>
+              {project.sourceUrl && (
+                <a
+                  href={project.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-ink-outline inline-flex items-center gap-2 px-4 py-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.06em] shrink-0 self-start sm:self-center"
+                >
+                  <span>Xem phim Sintel gốc</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
+            </footer>
           )}
         </div>
       </div>

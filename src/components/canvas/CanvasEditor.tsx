@@ -1,9 +1,13 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowDown,
+  ArrowDownToLine,
   ArrowLeft,
   ArrowUp,
+  ArrowUpToLine,
   Box,
+  Briefcase,
   ChevronLeft,
   ChevronRight,
   Cloud,
@@ -20,6 +24,8 @@ import {
   Folder,
   FolderPlus,
   Grid3x3,
+  Group,
+  Hand,
   Image as ImageIcon,
   Layers,
   Lock,
@@ -31,13 +37,20 @@ import {
   Move,
   MoveHorizontal,
   Package,
+  Palette,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
   Pencil,
   Plus,
   Redo2,
   RefreshCw,
   RotateCcw,
   RotateCw,
+  Ungroup,
   Ruler,
+  Scissors,
   Search,
   SlidersHorizontal,
   Smile,
@@ -49,6 +62,7 @@ import {
   Unlock,
   Upload,
   UserRound,
+  Video,
   X,
   ZoomIn,
   ZoomOut,
@@ -72,10 +86,13 @@ import {
   ImageCropInsets,
   ImageElement,
   LibraryCategoryPlacement,
+  ModularPosePartKind,
   PerspectiveGridMode,
   PerspectivePlane,
   Shot,
+  ShotCameraMotion,
   ShotPerspectiveGrid,
+  ShotTransition,
   StickRigPose,
   TemplateId,
   TextElement,
@@ -84,9 +101,8 @@ import {
 import {
   CHARACTER_CATALOG,
   computeStickSkeleton,
+  computeTwoBoneIK,
   getCharacterBounds,
-  STICK_EXPRESSION_CATALOG,
-  StickExpressionGroup,
   StickJointKey,
   VectorCharacter,
   viewDeltaToRigDelta,
@@ -105,20 +121,27 @@ import {
   InkTemplateAsset,
 } from '../../data/inkAssets';
 import { ElementVisual } from '../vector/ElementRenderer';
-import { BodyTurnIcon, HeadTurnIcon } from './CharacterTurnIcons';
-import { CharacterBuilderSheet } from './CharacterBuilderSheet';
+import {
+  CharacterCustomizerSidebar,
+  CharacterSidebarTab,
+  RigDragMode,
+  RigPartFocus,
+} from './CharacterCustomizerSidebar';
+import { SheetImportStudio } from './SheetImportStudio';
+import { SvgLibraryTransferModal } from './SvgLibraryTransferModal';
+import { SvgColorPopover } from './SvgColorPopover';
+import {
+  ensureSvgSilhouetteDataUrl,
+  inspectSvgColors,
+  isSvgDataUrl,
+  recolorSvgDataUrl,
+} from '../../utils/svgColorizer';
+import { renderSvgThumbnail } from '../../utils/sheetVectorizer';
 import {
   DEFAULT_PARTS_BY_CHARACTER,
-  expressionToFace,
-  poseToParts,
   resolveCharacterParts,
 } from '../../data/characterParts';
-import {
-  getStickPoseMeta,
-  STICK_POSE_CATALOG,
-  STICK_POSE_CATEGORIES,
-  StickPoseCategory,
-} from '../../data/stickPoses';
+import { getStickPoseMeta } from '../../data/stickPoses';
 import { createId, LOOK_STYLES } from '../../data/presets';
 import { exportSelectedSvg, slugify } from '../../utils/export';
 import { exportProjectToVectorSvg, exportShotToPng, exportShotToVectorSvg } from '../../utils/vectorExport';
@@ -158,6 +181,15 @@ import { ElementPerspectivePanel } from './ElementPerspectivePanel';
 import { LayersDrawer } from './LayersDrawer';
 import { TransformAlignPanel } from './TransformAlignPanel';
 import { SmartGuidesOverlay } from './SmartGuidesOverlay';
+import { CameraFramingOverlay } from './CameraFramingOverlay';
+import { CameraControlPanel } from './CameraControlPanel';
+import {
+  clampCameraRect,
+  getMovementLabelForPreset,
+  isCameraMotionAnimated,
+  resolveShotCameraMotion,
+  resolveShotTransition,
+} from '../../utils/cameraMotion';
 import {
   alignElements,
   AlignMode,
@@ -172,9 +204,24 @@ import {
   SmartSnapLine,
 } from '../../utils/canvasTools';
 import { cloneSnapshot } from '../../utils/projectStore';
+import { useWorkspaceLayout, SidebarTabId } from '../../hooks/useWorkspaceLayout';
+import { useCanvasShortcuts } from '../../hooks/useCanvasShortcuts';
+import { ContextMenu, ContextMenuItem } from './ContextMenu';
+import { ShortcutsModal } from './ShortcutsModal';
+import { ShotFilmstrip } from './ShotFilmstrip';
+import { FloatingQuickBar } from './FloatingQuickBar';
+import { RightPropertyInspector } from './RightPropertyInspector';
 
 type DrawerTab = 'none' | 'search' | 'add' | 'elements' | 'more';
-type CharSubTab = 'none' | 'customize' | 'bodyTurn' | 'headTurn' | 'pose' | 'expression' | 'crop';
+type CharSubTab =
+  | 'none'
+  | 'customize'
+  | 'accessories'
+  | 'bodyTurn'
+  | 'headTurn'
+  | 'pose'
+  | 'expression'
+  | 'crop';
 type ResizeHandle = 'nw' | 'ne' | 'sw' | 'se' | 'n' | 's' | 'e' | 'w';
 
 const ASSET_FOLDER_HINT = 'src/assets/library/characters/';
@@ -182,6 +229,7 @@ const ASSET_FOLDER_HINT = 'src/assets/library/characters/';
 interface CanvasEditorProps {
   project: Project;
   shot: Shot;
+  shots?: Shot[];
   previousShot?: Shot;
   shotIndex: number;
   totalShots: number;
@@ -192,27 +240,13 @@ interface CanvasEditorProps {
   onUpdateShot: (updater: (shot: Shot) => Shot, recordHistory?: boolean) => void;
   onSelectShotByIndex: (index: number) => void;
   onAddNewShot: () => void;
+  headerToolsSlot?: HTMLDivElement | null;
 }
-
-const EXPRESSION_GROUPS: { id: StickExpressionGroup; label: string }[] = [
-  { id: 'all', label: 'Tất cả (21)' },
-  { id: 'positive', label: 'Tích cực' },
-  { id: 'reactive', label: 'Phản ứng' },
-  { id: 'intense', label: 'Cảm xúc mạnh' },
-];
-
-const SHIRT_COLORS = [
-  { label: 'Mực đen', value: '#14171A' },
-  { label: 'Đỏ đô', value: '#B91C1C' },
-  { label: 'Hồng phấn', value: '#DB2777' },
-  { label: 'Xanh biển', value: '#1D4ED8' },
-  { label: 'Tím', value: '#7C3AED' },
-  { label: 'Trắng', value: '#FFFFFF' },
-];
 
 export const CanvasEditor: React.FC<CanvasEditorProps> = ({
   project,
   shot,
+  shots,
   previousShot,
   shotIndex,
   totalShots,
@@ -223,6 +257,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
   onUpdateShot,
   onSelectShotByIndex,
   onAddNewShot,
+  headerToolsSlot,
 }) => {
   const viewportRef = useRef<HTMLDivElement>(null);
   const artboardRef = useRef<HTMLDivElement>(null);
@@ -230,19 +265,26 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
   const customPackInputRef = useRef<HTMLInputElement>(null);
   const customFolderInputRef = useRef<HTMLInputElement>(null);
 
-  // Active two-finger touch pinch tracking
+  // Active two-finger touch pinch & viewport pan tracking
   const activeTouchesRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinchStartRef = useRef<{ dist: number; zoom: number } | null>(null);
+  const panDragRef = useRef<{
+    pointerId: number;
+    startClientX: number;
+    startClientY: number;
+    origScrollLeft: number;
+    origScrollTop: number;
+  } | null>(null);
   const dragHistorySavedRef = useRef<boolean>(false);
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const selectedId = selectedIds.length === 1 ? selectedIds[0] : null;
   const setSelectedId = (id: string | null) => setSelectedIds(id ? [id] : []);
   const [drawer, setDrawer] = useState<DrawerTab>('none');
-  const [poseCategory, setPoseCategory] = useState<'all' | StickPoseCategory>('all');
-  const [poseSearch, setPoseSearch] = useState<string>('');
-  const [expressionGroup, setExpressionGroup] = useState<StickExpressionGroup>('all');
   const [charSubTab, setCharSubTab] = useState<CharSubTab>('none');
+  const [rigDragMode, setRigDragMode] = useState<RigDragMode>('ik');
+  const [rigPartFocus, setRigPartFocus] = useState<RigPartFocus>('all');
+  const [poseComposerTab, setPoseComposerTab] = useState<'full' | ModularPosePartKind>('full');
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
   const [uploadedAssets, setUploadedAssets] = useState<CustomAssetItem[]>([]);
   const [customCategories, setCustomCategories] = useState<CustomLibraryCategory[]>(() =>
@@ -254,6 +296,12 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
   const [isIndexingAssets, setIsIndexingAssets] = useState<boolean>(false);
   const [uploadNotice, setUploadNotice] = useState<{ text: string; tone: 'ok' | 'err' } | null>(null);
   const [copiedFolderPath, setCopiedFolderPath] = useState<boolean>(false);
+  const [sheetImportOpen, setSheetImportOpen] = useState<boolean>(false);
+  const [sheetImportCategory, setSheetImportCategory] = useState<CustomAssetCategory>('prop');
+  const [svgTransferOpen, setSvgTransferOpen] = useState<boolean>(false);
+  const [svgTransferMode, setSvgTransferMode] = useState<'export' | 'import'>('export');
+  const [svgColorOpen, setSvgColorOpen] = useState<boolean>(false);
+  const [isGeneratingSvgFill, setIsGeneratingSvgFill] = useState<boolean>(false);
 
   // Category create/edit/delete inline UI state
   const [categoryFormMode, setCategoryFormMode] = useState<'closed' | 'create' | 'edit'>('closed');
@@ -270,12 +318,66 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
   const [assetTagsInput, setAssetTagsInput] = useState<string>('');
   const [assetCategoryInput, setAssetCategoryInput] = useState<CustomAssetCategory>('prop');
 
-  // View helpers & mobile touch ergonomics
+  // View helpers, canvas zoom/pan & mobile touch ergonomics
   const [zoomMultiplier, setZoomMultiplier] = useState<number>(1);
   const [baseScale, setBaseScale] = useState<number>(0.65);
-  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  const [handPanActive, setHandPanActive] = useState<boolean>(false);
+  const [spacePressed, setSpacePressed] = useState<boolean>(false);
+  const [zoomMenuOpen, setZoomMenuOpen] = useState<boolean>(false);
+  const [headerToolsMenuOpen, setHeaderToolsMenuOpen] = useState<boolean>(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState<boolean>(false);
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; items: ContextMenuItem[] } | null>(null);
+  const [isArtboardDragOver, setIsArtboardDragOver] = useState<boolean>(false);
+  const [mobileDrawerHeightPct, setMobileDrawerHeightPct] = useState<number>(62);
+  const mobileDrawerDragRef = useRef<{ startY: number; startPct: number } | null>(null);
+
+  const {
+    layout: workspaceLayout,
+    isMobileViewport,
+    isWideDesktop,
+    resizingSide,
+    startResize,
+    resetWidth,
+    toggleLeftCollapsed,
+    toggleRightCollapsed,
+    setLeftTab,
+    toggleFilmstrip,
+  } = useWorkspaceLayout();
+
+  const rightSidebarCollapsed = workspaceLayout.rightCollapsed;
+  const lastSidebarTab = workspaceLayout.leftTab;
+  const [rightSidebarBodyEl, setRightSidebarBodyEl] = useState<HTMLDivElement | null>(null);
+  const [leftSidebarBodyEl, setLeftSidebarBodyEl] = useState<HTMLDivElement | null>(null);
+
+  const toggleRightSidebar = useCallback(
+    (next?: boolean) => {
+      toggleRightCollapsed(next);
+    },
+    [toggleRightCollapsed]
   );
+  const selectDesktopSidebarTab = useCallback(
+    (tab: SidebarTabId) => {
+      setLeftTab(tab);
+      setDrawer(tab);
+      if (isWideDesktop) {
+        if (workspaceLayout.leftCollapsed) toggleLeftCollapsed(false);
+      } else if (workspaceLayout.rightCollapsed) {
+        toggleRightCollapsed(false);
+      }
+    },
+    [
+      isWideDesktop,
+      setLeftTab,
+      toggleLeftCollapsed,
+      toggleRightCollapsed,
+      workspaceLayout.leftCollapsed,
+      workspaceLayout.rightCollapsed,
+    ]
+  );
+  const [cameraModeActive, setCameraModeActive] = useState<boolean>(false);
+  const [activeCamKeyframe, setActiveCamKeyframe] = useState<'start' | 'end'>('end');
+  const [cameraPreviewRatio, setCameraPreviewRatio] = useState<number | null>(null);
+  const [cameraPreviewPlaying, setCameraPreviewPlaying] = useState<boolean>(false);
   const [mobileTransformMode, setMobileTransformMode] = useState<'move' | 'resize' | 'crop'>('move');
   const [showGrid, setShowGrid] = useState<boolean>(() => {
     try {
@@ -335,6 +437,8 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
     () => resolvePerspectiveGrid(shot.perspectiveGrid),
     [shot.perspectiveGrid]
   );
+  const shotCameraMotion = useMemo(() => resolveShotCameraMotion(shot), [shot]);
+  const shotTransition = useMemo(() => resolveShotTransition(shot), [shot]);
 
   // Interaction state
   const [dragState, setDragState] = useState<{
@@ -370,6 +474,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
     startAngle?: number;
     jointKey?: StickJointKey;
     origRigPt?: [number, number];
+    origRigSnapshot?: StickRigPose;
     origSkeleton?: ReturnType<typeof computeStickSkeleton>;
     origBounds?: CharacterCropBox;
     origPerspectiveGrid?: ShotPerspectiveGrid;
@@ -390,6 +495,32 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
     () => (selectedElements.length > 1 ? getSelectionBounds(selectedElements) : null),
     [selectedElements]
   );
+  const isCharCustomizerOpen =
+    selectedElement?.type === 'character' && (isWideDesktop || drawer === 'none');
+  const isCharMobileSheetOpen = isMobileViewport && isCharCustomizerOpen;
+  // Wide PC (>=1280px): 3-pane studio (Left Panel = Library/Add/Layers/More, Right Panel = Inspector/Character)
+  // Compact PC (768–1279px): 2-pane layout (Right Sidebar hosts all tabs + Character)
+  const isDesktopDockedSidebar = isWideDesktop
+    ? !workspaceLayout.leftCollapsed
+    : !isMobileViewport && !rightSidebarCollapsed;
+  const activeDesktopTab: SidebarTabId = isWideDesktop
+    ? lastSidebarTab
+    : drawer !== 'none'
+      ? drawer
+      : lastSidebarTab;
+  const dockedPortalTarget = isWideDesktop ? leftSidebarBodyEl : rightSidebarBodyEl;
+  const isPanelVisible = (tab: SidebarTabId) =>
+    isMobileViewport
+      ? drawer === tab
+      : isWideDesktop
+        ? !workspaceLayout.leftCollapsed && activeDesktopTab === tab
+        : isDesktopDockedSidebar && !isCharCustomizerOpen && activeDesktopTab === tab;
+  const maybeRenderDocked = (node: React.ReactNode) => {
+    if (!isMobileViewport) {
+      return dockedPortalTarget ? createPortal(node, dockedPortalTarget) : null;
+    }
+    return node;
+  };
   const scale = baseScale * zoomMultiplier;
 
   const customCategoriesById = useMemo(() => {
@@ -522,23 +653,17 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
     return () => window.clearTimeout(t);
   }, [uploadNotice]);
 
-  // Auto-fit artboard scale to available viewport + track mobile breakpoint
+  // Auto-fit artboard scale to available viewport + track mobile breakpoint (matches Tailwind md: 768px)
   useEffect(() => {
     const computeScale = () => {
       const el = viewportRef.current;
-      const winMobile = typeof window !== 'undefined' ? window.innerWidth < 640 : false;
-      if (!el) {
-        setIsMobileViewport(winMobile);
-        return;
-      }
-      const isMobile = winMobile || el.clientWidth < 640;
-      setIsMobileViewport(isMobile);
-      const padX = isMobile ? 20 : 56;
-      const padY = isMobile ? 88 : 108;
-      const availW = Math.max(220, el.clientWidth - padX);
-      const availH = Math.max(160, el.clientHeight - padY);
+      if (!el) return;
+      const padX = isMobileViewport ? (isCharCustomizerOpen ? 16 : 20) : 56;
+      const padY = isMobileViewport ? (isCharCustomizerOpen ? 44 : 88) : 64;
+      const availW = Math.max(180, el.clientWidth - padX);
+      const availH = Math.max(140, el.clientHeight - padY);
       const s = Math.min(availW / project.canvasWidth, availH / project.canvasHeight, 1.15);
-      setBaseScale(Math.max(0.16, s));
+      setBaseScale(Math.max(0.12, s));
     };
     computeScale();
     const ro = new ResizeObserver(computeScale);
@@ -548,7 +673,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
       ro.disconnect();
       window.removeEventListener('resize', computeScale);
     };
-  }, [project.canvasWidth, project.canvasHeight]);
+  }, [project.canvasWidth, project.canvasHeight, isCharCustomizerOpen, isMobileViewport]);
 
   // Clear selection if shot changes
   useEffect(() => {
@@ -557,84 +682,239 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
     setCharSubTab('none');
     setPerspectivePanelOpen(false);
     setTransformPanelOpen(false);
+    setSvgColorOpen(false);
     setImageCropActive(false);
     setMobileTransformMode('move');
     setActiveSnapLines([]);
     setMarqueeRect(null);
+    setCameraPreviewRatio(null);
+    setCameraPreviewPlaying(false);
   }, [shot.id]);
 
-  // Keyboard shortcuts
+  // Close SVG color popover whenever active selection changes
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || editingTextId) return;
-      const mod = e.metaKey || e.ctrlKey;
-      const key = e.key.toLowerCase();
+    setSvgColorOpen(false);
+  }, [selectedId]);
 
-      if (mod && key === 'c' && selectedIds.length > 0) {
+  // Smooth zoom helper anchored around a screen coordinate (or viewport center)
+  const applyZoomAtPoint = (nextZoomRaw: number, clientX?: number, clientY?: number) => {
+    const nextZoom = Math.max(0.2, Math.min(6, Math.round(nextZoomRaw * 100) / 100));
+    const vp = viewportRef.current;
+    const art = artboardRef.current;
+    if (!vp || !art) {
+      setZoomMultiplier(nextZoom);
+      return;
+    }
+
+    const vpRect = vp.getBoundingClientRect();
+    const artRect = art.getBoundingClientRect();
+    const anchorX = clientX ?? vpRect.left + vpRect.width / 2;
+    const anchorY = clientY ?? vpRect.top + vpRect.height / 2;
+    const relX = (anchorX - artRect.left) / Math.max(0.01, scale);
+    const relY = (anchorY - artRect.top) / Math.max(0.01, scale);
+    const offsetInVpX = anchorX - vpRect.left;
+    const offsetInVpY = anchorY - vpRect.top;
+
+    setZoomMultiplier(nextZoom);
+    window.requestAnimationFrame(() => {
+      const vpNow = viewportRef.current;
+      const artNow = artboardRef.current;
+      if (!vpNow || !artNow) return;
+      const nextScale = baseScale * nextZoom;
+      const vpNowRect = vpNow.getBoundingClientRect();
+      const artNowRect = artNow.getBoundingClientRect();
+      const currentArtScreenX = artNowRect.left - vpNowRect.left + vpNow.scrollLeft;
+      const currentArtScreenY = artNowRect.top - vpNowRect.top + vpNow.scrollTop;
+      vpNow.scrollLeft = Math.max(0, currentArtScreenX + relX * nextScale - offsetInVpX);
+      vpNow.scrollTop = Math.max(0, currentArtScreenY + relY * nextScale - offsetInVpY);
+    });
+  };
+
+  const handleZoomToSelection = () => {
+    const vp = viewportRef.current;
+    const art = artboardRef.current;
+    if (!vp || !art) return;
+    const rawBounds =
+      selectedElements.length > 0 ? getSelectionBounds(selectedElements) : null;
+    const bounds = rawBounds ?? {
+      x: project.canvasWidth * 0.25,
+      y: project.canvasHeight * 0.25,
+      width: project.canvasWidth * 0.5,
+      height: project.canvasHeight * 0.5,
+    };
+    const availW = Math.max(160, vp.clientWidth * 0.62);
+    const availH = Math.max(120, vp.clientHeight * 0.62);
+    const targetScale = Math.min(availW / Math.max(24, bounds.width), availH / Math.max(24, bounds.height));
+    const nextZoom = Math.max(0.5, Math.min(6, Math.round((targetScale / Math.max(0.05, baseScale)) * 100) / 100));
+    const targetCenterX = bounds.x + bounds.width / 2;
+    const targetCenterY = bounds.y + bounds.height / 2;
+    setZoomMultiplier(nextZoom);
+    window.requestAnimationFrame(() => {
+      const vpNow = viewportRef.current;
+      const artNow = artboardRef.current;
+      if (!vpNow || !artNow) return;
+      const nextScale = baseScale * nextZoom;
+      const vpNowRect = vpNow.getBoundingClientRect();
+      const artNowRect = artNow.getBoundingClientRect();
+      const artOriginLeft = artNowRect.left - vpNowRect.left + vpNow.scrollLeft;
+      const artOriginTop = artNowRect.top - vpNowRect.top + vpNow.scrollTop;
+      vpNow.scrollLeft = Math.max(0, artOriginLeft + targetCenterX * nextScale - vpNow.clientWidth / 2);
+      vpNow.scrollTop = Math.max(0, artOriginTop + targetCenterY * nextScale - vpNow.clientHeight / 2);
+    });
+    setZoomMenuOpen(false);
+  };
+
+  // Trackpad pinch / Ctrl+Wheel cursor-centered zoom
+  useEffect(() => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
-        handleCopySelected();
-        return;
-      }
-      if (mod && key === 'v') {
-        if (hasClipboardElements()) {
-          e.preventDefault();
-          handlePasteElements();
-        }
-        return;
-      }
-      if (mod && key === 'g' && !e.shiftKey && selectedIds.length >= 2) {
-        e.preventDefault();
-        handleGroupSelected();
-        return;
-      }
-      if (mod && key === 'g' && e.shiftKey && selectedIds.length >= 1) {
-        e.preventDefault();
-        handleUngroupSelected();
-        return;
-      }
-      if (mod && key === 'd' && selectedIds.length > 0) {
-        e.preventDefault();
-        duplicateSelectedElements();
-        return;
-      }
-      if (e.key === 'Escape') {
-        setSelectedIds([]);
-        setCharSubTab('none');
-        setPerspectivePanelOpen(false);
-        setTransformPanelOpen(false);
-        setImageCropActive(false);
-        setMobileTransformMode('move');
-        setDrawer('none');
-        return;
-      }
-      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedIds.length > 0) {
-        e.preventDefault();
-        deleteSelectedElements();
-        return;
-      }
-      if (selectedIds.length > 0 && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
-        e.preventDefault();
-        const step = e.shiftKey ? 16 : 4;
-        const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
-        const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
-        const idSet = new Set(selectedIds);
-        onUpdateShot(
-          (prev) => ({
-            ...prev,
-            elements: prev.elements.map((el) =>
-              idSet.has(el.id) && !el.locked
-                ? { ...el, x: Math.round(el.x + dx), y: Math.round(el.y + dy) }
-                : el
-            ),
-          }),
-          false
-        );
+        const factor = Math.exp(-e.deltaY * 0.0045);
+        applyZoomAtPoint(zoomMultiplier * factor, e.clientX, e.clientY);
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedIds, editingTextId, onUndo, onRedo, shot.elements, shot.id]);
+    vp.addEventListener('wheel', onWheel, { passive: false });
+    return () => vp.removeEventListener('wheel', onWheel);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zoomMultiplier, baseScale, scale]);
+
+  // Camera A -> B quick preview player inside CanvasEditor
+  useEffect(() => {
+    if (!cameraPreviewPlaying) return;
+    let rafId = 0;
+    const durationMs = Math.max(800, (shot.properties.duration || 3) * 1000);
+    const startWall = performance.now();
+    const tick = (now: number) => {
+      const elapsed = now - startWall;
+      const ratio = Math.min(1, elapsed / durationMs);
+      setCameraPreviewRatio(ratio);
+      if (ratio < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        setCameraPreviewPlaying(false);
+      }
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [cameraPreviewPlaying, shot.properties.duration]);
+
+  // Industrial keyboard shortcuts (with window.blur safety for Space pan & zero stale closures)
+  useCanvasShortcuts({
+    disabled: Boolean(editingTextId) || sheetImportOpen || svgTransferOpen || shortcutsOpen,
+    hasSelection: selectedIds.length > 0,
+    selectionCount: selectedIds.length,
+    hasClipboard: hasClipboardElements(),
+    onSetSpacePressed: setSpacePressed,
+    onToggleHand: () => setHandPanActive((v) => !v),
+    onActivateSelect: () => setHandPanActive(false),
+    onZoomIn: () => applyZoomAtPoint(zoomMultiplier * 1.2),
+    onZoomOut: () => applyZoomAtPoint(zoomMultiplier / 1.2),
+    onZoomFit: () => setZoomMultiplier(1),
+    onZoom100: () => applyZoomAtPoint(1 / Math.max(0.1, baseScale)),
+    onCopy: () => handleCopySelected(),
+    onPaste: () => handlePasteElements(),
+    onDuplicate: () => duplicateSelectedElements(),
+    onGroup: () => handleGroupSelected(),
+    onUngroup: () => handleUngroupSelected(),
+    onSelectAll: () => {
+      const selectable = shot.elements
+        .filter((el) => !el.hidden && !el.locked && el.type !== 'template' && !(el.type === 'image' && el.isBackground))
+        .map((el) => el.id);
+      setSelectedIds(selectable);
+    },
+    onToggleLock: () => {
+      if (selectedIds.length === 0) return;
+      const idSet = new Set(selectedIds);
+      const anyUnlocked = shot.elements.some((el) => idSet.has(el.id) && !el.locked);
+      onUpdateShot(
+        (prev) => ({
+          ...prev,
+          elements: prev.elements.map((el) =>
+            idSet.has(el.id) ? { ...el, locked: anyUnlocked } : el
+          ),
+        }),
+        true
+      );
+    },
+    onToggleHide: () => {
+      if (selectedIds.length === 0) return;
+      const idSet = new Set(selectedIds);
+      onUpdateShot(
+        (prev) => ({
+          ...prev,
+          elements: prev.elements.map((el) =>
+            idSet.has(el.id) ? { ...el, hidden: !el.hidden } : el
+          ),
+        }),
+        true
+      );
+    },
+    onFlipX: () => {
+      if (selectedIds.length === 0) return;
+      const idSet = new Set(selectedIds);
+      onUpdateShot(
+        (prev) => ({
+          ...prev,
+          elements: prev.elements.map((el) =>
+            idSet.has(el.id) && !el.locked ? { ...el, flipX: !el.flipX } : el
+          ),
+        }),
+        true
+      );
+    },
+    onFlipY: () => {
+      if (selectedIds.length === 0) return;
+      const idSet = new Set(selectedIds);
+      onUpdateShot(
+        (prev) => ({
+          ...prev,
+          elements: prev.elements.map((el) =>
+            idSet.has(el.id) && !el.locked ? { ...el, flipY: !el.flipY } : el
+          ),
+        }),
+        true
+      );
+    },
+    onMoveLayer: (dir) => {
+      if (selectedIds.length === 1) moveLayer(selectedIds[0], dir);
+    },
+    onDelete: () => deleteSelectedElements(),
+    onNudge: (dx, dy) => {
+      const idSet = new Set(selectedIds);
+      onUpdateShot(
+        (prev) => ({
+          ...prev,
+          elements: prev.elements.map((el) =>
+            idSet.has(el.id) && !el.locked
+              ? { ...el, x: Math.round(el.x + dx), y: Math.round(el.y + dy) }
+              : el
+          ),
+        }),
+        false
+      );
+    },
+    onEscape: () => {
+      setSelectedIds([]);
+      setCharSubTab('none');
+      setPerspectivePanelOpen(false);
+      setTransformPanelOpen(false);
+      setZoomMenuOpen(false);
+      setHandPanActive(false);
+      setImageCropActive(false);
+      setMobileTransformMode('move');
+      setContextMenu(null);
+      if (isMobileViewport) setDrawer('none');
+    },
+    onPrevShot: () => {
+      if (shotIndex > 0) onSelectShotByIndex(shotIndex - 1);
+    },
+    onNextShot: () => {
+      if (shotIndex < totalShots - 1) onSelectShotByIndex(shotIndex + 1);
+    },
+    onToggleShortcutsModal: () => setShortcutsOpen((v) => !v),
+  });
 
   // Global pointer drag handling for smooth mouse + touch move / resize / rotate
   useEffect(() => {
@@ -1043,10 +1323,22 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
         }
 
         if (keepAspect) {
-          newH = Math.max(40, newW / aspect);
-          if (handle.includes('n')) {
-            newY = dragState.origY + (dragState.origH - newH);
-          }
+          const minScale = Math.max(40 / Math.max(1, dragState.origW), 40 / Math.max(1, dragState.origH));
+          const maxScale = Math.min(
+            (project.canvasWidth * 2.2) / Math.max(1, dragState.origW),
+            (project.canvasHeight * 2.2) / Math.max(1, dragState.origH)
+          );
+          const signX = handle.includes('e') ? 1 : -1;
+          const signY = handle.includes('s') ? 1 : -1;
+          const scaleX = (dragState.origW + signX * ldx) / Math.max(1, dragState.origW);
+          const scaleY = (dragState.origH + signY * ldy) / Math.max(1, dragState.origH);
+          const rawScale =
+            Math.abs(scaleX - 1) >= Math.abs(scaleY - 1) ? scaleX : scaleY;
+          const uniformScale = Math.max(minScale, Math.min(maxScale, rawScale));
+          newW = dragState.origW * uniformScale;
+          newH = newW / aspect;
+          newX = handle.includes('w') ? dragState.origX + (dragState.origW - newW) : dragState.origX;
+          newY = handle.includes('n') ? dragState.origY + (dragState.origH - newH) : dragState.origY;
         }
 
         const nextBubbleFont =
@@ -1131,10 +1423,80 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                 nextCustom.headDx = Math.round(Math.max(-90, Math.min(90, basePt[0] + rx)) * 10) / 10;
                 nextCustom.headDy = Math.round(Math.max(-90, Math.min(90, basePt[1] + ry)) * 10) / 10;
               } else {
-                nextCustom[jKey] = [
+                const movedPt: [number, number] = [
                   Math.round((basePt[0] + rx) * 10) / 10,
                   Math.round((basePt[1] + ry) * 10) / 10,
                 ];
+                nextCustom[jKey] = movedPt;
+
+                const snap = dragState.origRigSnapshot;
+                if (rigDragMode === 'ik' && snap) {
+                  const boneLen = (a: [number, number], b: [number, number]) =>
+                    Math.max(12, Math.hypot(b[0] - a[0], b[1] - a[1]));
+                  if (jKey === 'lHand') {
+                    nextCustom.lElbow = computeTwoBoneIK(
+                      snap.shoulder,
+                      movedPt,
+                      snap.lElbow,
+                      boneLen(snap.shoulder, snap.lElbow),
+                      boneLen(snap.lElbow, snap.lHand)
+                    );
+                  } else if (jKey === 'rHand') {
+                    nextCustom.rElbow = computeTwoBoneIK(
+                      snap.shoulder,
+                      movedPt,
+                      snap.rElbow,
+                      boneLen(snap.shoulder, snap.rElbow),
+                      boneLen(snap.rElbow, snap.rHand)
+                    );
+                  } else if (jKey === 'lFoot') {
+                    nextCustom.lKnee = computeTwoBoneIK(
+                      snap.hip,
+                      movedPt,
+                      snap.lKnee,
+                      boneLen(snap.hip, snap.lKnee),
+                      boneLen(snap.lKnee, snap.lFoot)
+                    );
+                  } else if (jKey === 'rFoot') {
+                    nextCustom.rKnee = computeTwoBoneIK(
+                      snap.hip,
+                      movedPt,
+                      snap.rKnee,
+                      boneLen(snap.hip, snap.rKnee),
+                      boneLen(snap.rKnee, snap.rFoot)
+                    );
+                  } else if (jKey === 'shoulder') {
+                    nextCustom.lElbow = computeTwoBoneIK(
+                      movedPt,
+                      snap.lHand,
+                      snap.lElbow,
+                      boneLen(snap.shoulder, snap.lElbow),
+                      boneLen(snap.lElbow, snap.lHand)
+                    );
+                    nextCustom.rElbow = computeTwoBoneIK(
+                      movedPt,
+                      snap.rHand,
+                      snap.rElbow,
+                      boneLen(snap.shoulder, snap.rElbow),
+                      boneLen(snap.rElbow, snap.rHand)
+                    );
+                  } else if (jKey === 'hip') {
+                    nextCustom.lKnee = computeTwoBoneIK(
+                      movedPt,
+                      snap.lFoot,
+                      snap.lKnee,
+                      boneLen(snap.hip, snap.lKnee),
+                      boneLen(snap.lKnee, snap.lFoot)
+                    );
+                    nextCustom.rKnee = computeTwoBoneIK(
+                      movedPt,
+                      snap.rFoot,
+                      snap.rKnee,
+                      boneLen(snap.hip, snap.rKnee),
+                      boneLen(snap.rKnee, snap.rFoot)
+                    );
+                  }
+                }
               }
               return {
                 ...item,
@@ -1225,6 +1587,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
     shot.elements,
     shot.guides,
     charSubTab,
+    rigDragMode,
     imageCropActive,
     perspectiveToolActive,
     perspectiveGrid,
@@ -1236,8 +1599,30 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
     showGrid,
   ]);
 
-  // Two-finger pinch-to-zoom on mobile viewport
+  // Two-finger pinch-to-zoom & Space/Hand/Middle-mouse viewport panning
   const handleViewportPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const vp = viewportRef.current;
+    if (
+      vp &&
+      (e.button === 1 || handPanActive || spacePressed) &&
+      activeTouchesRef.current.size < 2
+    ) {
+      e.preventDefault();
+      panDragRef.current = {
+        pointerId: e.pointerId,
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        origScrollLeft: vp.scrollLeft,
+        origScrollTop: vp.scrollTop,
+      };
+      try {
+        vp.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore capture error
+      }
+      return;
+    }
+
     if (e.pointerType !== 'touch') return;
     activeTouchesRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (activeTouchesRef.current.size === 2) {
@@ -1245,22 +1630,39 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
       pinchStartRef.current = { dist, zoom: zoomMultiplier };
       setDragState(null);
+      panDragRef.current = null;
     }
   };
 
   const handleViewportPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const pan = panDragRef.current;
+    const vp = viewportRef.current;
+    if (pan && vp && e.pointerId === pan.pointerId) {
+      vp.scrollLeft = pan.origScrollLeft - (e.clientX - pan.startClientX);
+      vp.scrollTop = pan.origScrollTop - (e.clientY - pan.startClientY);
+      return;
+    }
+
     if (e.pointerType !== 'touch' || !activeTouchesRef.current.has(e.pointerId)) return;
     activeTouchesRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (activeTouchesRef.current.size === 2 && pinchStartRef.current) {
       const pts = [...activeTouchesRef.current.values()];
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
       const ratio = dist / Math.max(10, pinchStartRef.current.dist);
-      const nextZoom = Math.max(0.5, Math.min(2.8, +(pinchStartRef.current.zoom * ratio).toFixed(2)));
+      const nextZoom = Math.max(0.2, Math.min(6, +(pinchStartRef.current.zoom * ratio).toFixed(2)));
       setZoomMultiplier(nextZoom);
     }
   };
 
   const handleViewportPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (panDragRef.current && e.pointerId === panDragRef.current.pointerId) {
+      panDragRef.current = null;
+      try {
+        viewportRef.current?.releasePointerCapture(e.pointerId);
+      } catch {
+        // ignore
+      }
+    }
     activeTouchesRef.current.delete(e.pointerId);
     if (activeTouchesRef.current.size < 2) {
       pinchStartRef.current = null;
@@ -1458,7 +1860,10 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
     setDrawer('none');
   };
 
-  const addCustomAssetToCanvas = async (asset: CustomAssetItem) => {
+  const addCustomAssetToCanvas = async (
+    asset: CustomAssetItem,
+    dropPos?: { x: number; y: number }
+  ) => {
     const placement = getCategoryPlacement(asset.category);
     if (placement === 'background') {
       onUpdateShot((prev) => {
@@ -1481,7 +1886,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
         };
         return { ...prev, elements: [bgEl, ...withoutBg] };
       }, true);
-      setDrawer('none');
+      if (isMobileViewport) setDrawer('none');
       return;
     }
 
@@ -1499,9 +1904,15 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
       w = Math.round(maxW);
       h = Math.max(40, Math.round(w / Math.max(0.05, aspect)));
     }
-    const y = isChar
-      ? Math.round(project.canvasHeight - h - project.canvasHeight * 0.025)
-      : Math.round((project.canvasHeight - h) / 2);
+    const anchor = asset.anchor || { x: 0.5, y: isChar ? 0.94 : 0.5 };
+    const targetAnchorX = dropPos ? dropPos.x : project.canvasWidth * 0.5;
+    const targetAnchorY = dropPos
+      ? dropPos.y
+      : isChar || anchor.y >= 0.8
+        ? project.canvasHeight * (isChar ? 0.975 : 0.88)
+        : project.canvasHeight * 0.5;
+    const x = Math.round(targetAnchorX - w * (dropPos ? 0.5 : anchor.x));
+    const y = Math.round(targetAnchorY - h * (dropPos ? 0.5 : anchor.y));
 
     addElement({
       id: createId(isChar ? 'charimg' : 'custom'),
@@ -1511,13 +1922,16 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
       objectFit: 'contain',
       blendMultiply: asset.format !== 'svg',
       cropMode: 'full',
-      x: Math.round((project.canvasWidth - w) / 2),
+      sourceAssetId: asset.id,
+      svgFillColor: asset.svgFillColor,
+      svgStrokeColor: asset.svgStrokeColor,
+      x,
       y,
       width: w,
       height: h,
       rotation: 0,
     });
-    setDrawer('none');
+    if (isMobileViewport) setDrawer('none');
   };
 
   const addBubble = (bubble: BubbleKind) => {
@@ -1859,24 +2273,176 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
     });
   };
 
+  const findMasterAssetForImage = (el: ImageElement): CustomAssetItem | null => {
+    if (el.sourceAssetId) {
+      const byId = uploadedAssets.find((a) => a.id === el.sourceAssetId);
+      if (byId) return byId;
+    }
+    const cleanElName = el.name.includes(' · ')
+      ? el.name.split(' · ').slice(1).join(' · ').trim()
+      : el.name.trim();
+    const byName = uploadedAssets.find(
+      (a) =>
+        (a.format === 'svg' || isSvgDataUrl(a.src)) &&
+        a.name.trim().toLowerCase() === cleanElName.toLowerCase()
+    );
+    return byName || null;
+  };
+
+  const handleChangeSvgFill = (el: ImageElement, nextFill: string) => {
+    const res = recolorSvgDataUrl(el.src, { fillColor: nextFill });
+    if (!res) return;
+    updateElement<ImageElement>(
+      el.id,
+      (im) => ({
+        ...im,
+        src: res.svgDataUrl,
+        svgFillColor: nextFill,
+        blendMultiply: false,
+      }),
+      true
+    );
+  };
+
+  const handleChangeSvgStroke = (el: ImageElement, nextStroke: string) => {
+    const res = recolorSvgDataUrl(el.src, { strokeColor: nextStroke });
+    if (!res) return;
+    updateElement<ImageElement>(
+      el.id,
+      (im) => ({
+        ...im,
+        src: res.svgDataUrl,
+        svgStrokeColor: nextStroke,
+      }),
+      true
+    );
+  };
+
+  const handleGenerateSvgSilhouette = async (el: ImageElement) => {
+    if (isGeneratingSvgFill) return;
+    setIsGeneratingSvgFill(true);
+    try {
+      const current = inspectSvgColors(el.src);
+      const targetFill =
+        el.svgFillColor && el.svgFillColor !== 'transparent'
+          ? el.svgFillColor
+          : current.fillColor !== 'transparent'
+            ? current.fillColor
+            : '#FFFDF7';
+      const upgraded = await ensureSvgSilhouetteDataUrl(
+        el.src,
+        targetFill,
+        el.svgStrokeColor || current.strokeColor
+      );
+      updateElement<ImageElement>(
+        el.id,
+        (im) => ({
+          ...im,
+          src: upgraded.svgDataUrl,
+          svgFillColor: upgraded.fillColor,
+          svgStrokeColor: upgraded.strokeColor,
+          blendMultiply: false,
+        }),
+        true
+      );
+    } catch (err) {
+      setUploadNotice({
+        text: err instanceof Error ? err.message : 'Không thể tạo lớp nền kín.',
+        tone: 'err',
+      });
+    } finally {
+      setIsGeneratingSvgFill(false);
+    }
+  };
+
+  const handleApplySvgColorsToMaster = async (el: ImageElement) => {
+    const master = findMasterAssetForImage(el);
+    if (!master) return;
+    const colors = inspectSvgColors(el.src);
+    const thumb = await renderSvgThumbnail(el.src, master.aspect || 1);
+    const updated: CustomAssetItem = {
+      ...master,
+      src: el.src,
+      thumbnail: thumb,
+      hasSilhouetteFill: colors.hasFillLayer && colors.fillColor !== 'transparent',
+      svgFillColor: colors.fillColor,
+      svgStrokeColor: colors.strokeColor,
+    };
+    await updateUploadedAsset(updated);
+    setUploadedAssets((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+    if (!el.sourceAssetId) {
+      updateElement<ImageElement>(
+        el.id,
+        (im) => ({ ...im, sourceAssetId: master.id }),
+        false
+      );
+    }
+    setUploadNotice({
+      text: `Đã áp dụng màu cho mẫu gốc "${master.name}" trong thư viện.`,
+      tone: 'ok',
+    });
+  };
+
   const openQuickCharacterUpload = () => {
     triggerCategoryUpload('character', true);
+  };
+
+  const getCharacterScalePercent = (el: CharacterElement): number => {
+    const meta = CHARACTER_CATALOG.find((c) => c.id === el.characterId) || CHARACTER_CATALOG[0];
+    const baseParts = DEFAULT_PARTS_BY_CHARACTER[el.characterId] || {};
+    const baseBounds = getCharacterBounds(baseParts, el.crop, el.cropBox, meta.defaultPose, 0, 0);
+    const baseH = Math.round(project.canvasHeight * 0.72 * meta.heightRatio);
+    const baseUnitScale = baseH / Math.max(1, baseBounds.bottom - baseBounds.top);
+
+    const currParts = resolveCharacterParts(el.characterId, el.pose, el.expression, el.parts);
+    const currBounds = getCharacterBounds(
+      currParts,
+      el.crop,
+      el.cropBox,
+      el.pose,
+      el.bodyTurn,
+      el.headTurn
+    );
+    const currW = Math.max(1, currBounds.right - currBounds.left);
+    const currH = Math.max(1, currBounds.bottom - currBounds.top);
+    const currUnitScale = Math.min(el.width / currW, el.height / currH);
+    return Math.max(
+      10,
+      Math.min(400, Math.round((currUnitScale / Math.max(0.0001, baseUnitScale)) * 100))
+    );
+  };
+
+  const scaleCharacterToPercent = (el: CharacterElement, targetPct: number) => {
+    const currPct = getCharacterScalePercent(el);
+    const clampedPct = Math.max(15, Math.min(300, Math.round(targetPct)));
+    const factor = clampedPct / Math.max(1, currPct);
+    scaleElementByFactor(el, factor);
   };
 
   const scaleElementByFactor = (el: CanvasElement, factor: number) => {
     const cx = el.x + el.width / 2;
     const cy = el.y + el.height / 2;
-    const nextW = Math.max(32, Math.min(project.canvasWidth * 1.8, Math.round(el.width * factor)));
-    const ratio = nextW / Math.max(1, el.width);
-    const nextH = Math.max(32, Math.min(project.canvasHeight * 1.8, Math.round(el.height * ratio)));
-    const nextX = Math.round(cx - nextW / 2);
-    const nextY = Math.round(cy - nextH / 2);
+    const aspect = el.width / Math.max(1, el.height);
+    let nextW = Math.max(32, Math.min(project.canvasWidth * 2.2, el.width * factor));
+    let nextH = nextW / Math.max(0.05, aspect);
+    if (nextH < 32) {
+      nextH = 32;
+      nextW = nextH * aspect;
+    } else if (nextH > project.canvasHeight * 2.2) {
+      nextH = project.canvasHeight * 2.2;
+      nextW = nextH * aspect;
+    }
+    const rW = Math.round(nextW);
+    const rH = Math.round(nextH);
+    const ratio = rW / Math.max(1, el.width);
+    const nextX = Math.round(cx - rW / 2);
+    const nextY = Math.round(cy - rH / 2);
     updateElement(el.id, (item) => {
       if (item.type === 'bubble' || item.type === 'text') {
         const nextFs = Math.max(10, Math.min(120, Math.round((item.fontSize || 24) * ratio)));
-        return { ...item, x: nextX, y: nextY, width: nextW, height: nextH, fontSize: nextFs };
+        return { ...item, x: nextX, y: nextY, width: rW, height: rH, fontSize: nextFs };
       }
-      return { ...item, x: nextX, y: nextY, width: nextW, height: nextH };
+      return { ...item, x: nextX, y: nextY, width: rW, height: rH };
     });
   };
 
@@ -2065,18 +2631,333 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
     );
   };
 
-  const moveLayer = (id: string, dir: 'up' | 'down' | 'front' | 'back') => {
-    onUpdateShot((prev) => {
-      const idx = prev.elements.findIndex((el) => el.id === id);
-      if (idx === -1) return prev;
-      const arr = [...prev.elements];
-      const [item] = arr.splice(idx, 1);
-      if (dir === 'up') arr.splice(Math.min(arr.length, idx + 1), 0, item);
-      if (dir === 'down') arr.splice(Math.max(0, idx - 1), 0, item);
-      if (dir === 'front') arr.push(item);
-      if (dir === 'back') arr.unshift(item);
-      return { ...prev, elements: arr };
-    }, true);
+  const moveLayer = useCallback(
+    (id: string, dir: 'up' | 'down' | 'front' | 'back') => {
+      onUpdateShot((prev) => {
+        const idx = prev.elements.findIndex((el) => el.id === id);
+        if (idx === -1) return prev;
+        const arr = [...prev.elements];
+        const [item] = arr.splice(idx, 1);
+        if (dir === 'up') arr.splice(Math.min(arr.length, idx + 1), 0, item);
+        if (dir === 'down') arr.splice(Math.max(0, idx - 1), 0, item);
+        if (dir === 'front') arr.push(item);
+        if (dir === 'back') arr.unshift(item);
+        return { ...prev, elements: arr };
+      }, true);
+    },
+    [onUpdateShot]
+  );
+
+  // Drag-and-drop reorder from LayersDrawer (UI list is reversed: top = highest z-index)
+  const reorderLayer = useCallback(
+    (sourceId: string, targetId: string, place: 'above' | 'below') => {
+      if (sourceId === targetId) return;
+      onUpdateShot((prev) => {
+        const arr = [...prev.elements];
+        const srcIdx = arr.findIndex((el) => el.id === sourceId);
+        if (srcIdx === -1) return prev;
+        const [moved] = arr.splice(srcIdx, 1);
+        const tgtIdx = arr.findIndex((el) => el.id === targetId);
+        if (tgtIdx === -1) return prev;
+        // 'above' in visual top-to-bottom stack = higher index in elements[]
+        const insertIdx = place === 'above' ? tgtIdx + 1 : tgtIdx;
+        arr.splice(insertIdx, 0, moved);
+        return { ...prev, elements: arr };
+      }, true);
+    },
+    [onUpdateShot]
+  );
+
+  const openElementContextMenu = (e: React.MouseEvent, el: CanvasElement) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!selectedIds.includes(el.id)) {
+      setSelectedIds(expandSelectionWithGroups(shot.elements, [el.id]));
+    }
+    const isSvgEl = el.type === 'image' && !el.isBackground && isSvgDataUrl(el.src);
+    const items: ContextMenuItem[] = [];
+    if (el.type === 'text' || el.type === 'bubble') {
+      items.push({
+        id: 'edit-text',
+        label: 'Sửa nội dung chữ',
+        icon: <Pencil className="w-3.5 h-3.5" />,
+        onSelect: () => {
+          setSelectedId(el.id);
+          setEditingTextId(el.id);
+        },
+      });
+    }
+    if (isSvgEl) {
+      items.push({
+        id: 'svg-color',
+        label: 'Màu nền & nét SVG',
+        icon: <Palette className="w-3.5 h-3.5" />,
+        onSelect: () => {
+          setSelectedId(el.id);
+          setSvgColorOpen(true);
+        },
+      });
+    }
+    items.push(
+      {
+        id: 'dup',
+        label: 'Nhân bản',
+        shortcut: 'Ctrl+D',
+        icon: <Copy className="w-3.5 h-3.5" />,
+        onSelect: () => duplicateElement(el.id),
+      },
+      {
+        id: 'copy',
+        label: 'Sao chép',
+        shortcut: 'Ctrl+C',
+        onSelect: () => {
+          copyElementsToClipboard([el], shot.id);
+          setClipboardAvailable(true);
+        },
+      },
+      {
+        id: 'paste',
+        label: 'Dán',
+        shortcut: 'Ctrl+V',
+        disabled: !hasClipboardElements(),
+        onSelect: () => handlePasteElements(),
+      },
+      {
+        id: 'flip-x',
+        label: 'Lật ngang',
+        shortcut: 'Shift+H',
+        separatorBefore: true,
+        disabled: el.locked,
+        icon: <FlipHorizontal2 className="w-3.5 h-3.5" />,
+        onSelect: () => updateElement(el.id, (x) => ({ ...x, flipX: !x.flipX })),
+      },
+      {
+        id: 'flip-y',
+        label: 'Lật dọc',
+        shortcut: 'Shift+V',
+        disabled: el.locked,
+        icon: <FlipVertical2 className="w-3.5 h-3.5" />,
+        onSelect: () => updateElement(el.id, (x) => ({ ...x, flipY: !x.flipY })),
+      },
+      {
+        id: 'persp',
+        label: 'Phối cảnh vật thể',
+        disabled: el.locked,
+        icon: <Box className="w-3.5 h-3.5" />,
+        onSelect: () => setPerspectivePanelOpen(true),
+      },
+      {
+        id: 'group',
+        label: 'Nhóm lớp đã chọn',
+        shortcut: 'Ctrl+G',
+        separatorBefore: true,
+        disabled: selectedIds.length < 2,
+        icon: <Group className="w-3.5 h-3.5" />,
+        onSelect: () => handleGroupSelected(),
+      },
+      {
+        id: 'ungroup',
+        label: 'Bỏ nhóm',
+        shortcut: 'Ctrl+Shift+G',
+        disabled: !el.groupId,
+        icon: <Ungroup className="w-3.5 h-3.5" />,
+        onSelect: () => handleUngroupSelected(),
+      },
+      {
+        id: 'front',
+        label: 'Lên trên cùng',
+        shortcut: 'Ctrl+]',
+        separatorBefore: true,
+        icon: <ArrowUpToLine className="w-3.5 h-3.5" />,
+        onSelect: () => moveLayer(el.id, 'front'),
+      },
+      {
+        id: 'up',
+        label: 'Đưa lên 1 lớp',
+        shortcut: ']',
+        icon: <ArrowUp className="w-3.5 h-3.5" />,
+        onSelect: () => moveLayer(el.id, 'up'),
+      },
+      {
+        id: 'down',
+        label: 'Đưa xuống 1 lớp',
+        shortcut: '[',
+        icon: <ArrowDown className="w-3.5 h-3.5" />,
+        onSelect: () => moveLayer(el.id, 'down'),
+      },
+      {
+        id: 'back',
+        label: 'Xuống dưới cùng',
+        shortcut: 'Ctrl+[',
+        icon: <ArrowDownToLine className="w-3.5 h-3.5" />,
+        onSelect: () => moveLayer(el.id, 'back'),
+      },
+      {
+        id: 'lock',
+        label: el.locked ? 'Mở khóa vị trí' : 'Khóa vị trí',
+        shortcut: 'Ctrl+L',
+        separatorBefore: true,
+        icon: el.locked ? <Lock className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />,
+        onSelect: () => updateElement(el.id, (x) => ({ ...x, locked: !x.locked })),
+      },
+      {
+        id: 'hide',
+        label: el.hidden ? 'Hiện lớp' : 'Ẩn lớp',
+        shortcut: 'Alt+H',
+        icon: <EyeOff className="w-3.5 h-3.5" />,
+        onSelect: () => updateElement(el.id, (x) => ({ ...x, hidden: !x.hidden })),
+      },
+      {
+        id: 'del',
+        label: 'Xóa đối tượng',
+        shortcut: 'Del',
+        danger: true,
+        separatorBefore: true,
+        icon: <Trash2 className="w-3.5 h-3.5" />,
+        onSelect: () => deleteElement(el.id),
+      }
+    );
+    setContextMenu({ x: e.clientX, y: e.clientY, items });
+  };
+
+  const openCanvasContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setContextMenu({
+      x: e.clientX,
+      y: e.clientY,
+      items: [
+        {
+          id: 'paste',
+          label: 'Dán vào khung',
+          shortcut: 'Ctrl+V',
+          disabled: !hasClipboardElements(),
+          onSelect: () => handlePasteElements(),
+        },
+        {
+          id: 'add-text',
+          label: 'Thêm văn bản',
+          icon: <Type className="w-3.5 h-3.5" />,
+          onSelect: () => addText(),
+        },
+        {
+          id: 'add-bubble',
+          label: 'Thêm bóng thoại',
+          icon: <MessageSquare className="w-3.5 h-3.5" />,
+          onSelect: () => addBubble('speech-rect'),
+        },
+        {
+          id: 'sel-all',
+          label: 'Chọn tất cả đối tượng',
+          shortcut: 'Ctrl+A',
+          separatorBefore: true,
+          onSelect: () => {
+            const selectable = shot.elements
+              .filter((el) => !el.hidden && !el.locked && el.type !== 'template' && !(el.type === 'image' && el.isBackground))
+              .map((el) => el.id);
+            setSelectedIds(selectable);
+          },
+        },
+        {
+          id: 'fit',
+          label: 'Vừa khít khung vẽ',
+          shortcut: 'Ctrl+0',
+          separatorBefore: true,
+          onSelect: () => setZoomMultiplier(1),
+        },
+        {
+          id: 'grid',
+          label: showGrid ? 'Ẩn lưới 3×3' : 'Hiện lưới 3×3',
+          icon: <Grid3x3 className="w-3.5 h-3.5" />,
+          onSelect: () => setShowGrid((v) => !v),
+        },
+        {
+          id: 'filmstrip',
+          label: workspaceLayout.filmstripOpen ? 'Ẩn dải cảnh dưới' : 'Hiện dải cảnh dưới',
+          onSelect: () => toggleFilmstrip(),
+        },
+        {
+          id: 'shortcuts',
+          label: 'Xem bảng phím tắt',
+          shortcut: '?',
+          separatorBefore: true,
+          onSelect: () => setShortcutsOpen(true),
+        },
+      ],
+    });
+  };
+
+  const resetImageCrop = (el: ImageElement) => {
+    updateElement<ImageElement>(el.id, (im) => {
+      if (!im.cropInsets) {
+        return { ...im, cropMode: 'full', cropInsets: undefined };
+      }
+      const visW = Math.max(0.05, 1 - im.cropInsets.left - im.cropInsets.right);
+      const visH = Math.max(0.05, 1 - im.cropInsets.top - im.cropInsets.bottom);
+      const fullW = im.width / visW;
+      const fullH = im.height / visH;
+      return {
+        ...im,
+        x: Math.round(im.x - im.cropInsets.left * fullW),
+        y: Math.round(im.y - im.cropInsets.top * fullH),
+        width: Math.round(fullW),
+        height: Math.round(fullH),
+        cropMode: 'full',
+        cropInsets: undefined,
+      };
+    });
+    setImageCropActive(false);
+    setMobileTransformMode('move');
+  };
+
+  const handleArtboardDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsArtboardDragOver(false);
+    const abRect = artboardRef.current?.getBoundingClientRect();
+    const dropPos = abRect
+      ? {
+          x: Math.round((e.clientX - abRect.left) / Math.max(0.05, scale)),
+          y: Math.round((e.clientY - abRect.top) / Math.max(0.05, scale)),
+        }
+      : undefined;
+
+    // 1. Dragged asset card from Library
+    const payload = e.dataTransfer.getData('application/x-phancanhvn-asset');
+    if (payload) {
+      try {
+        const parsed = JSON.parse(payload) as { kind: 'custom' | 'rig'; id: string };
+        if (parsed.kind === 'custom') {
+          const found = customAssets.find((a) => a.id === parsed.id);
+          if (found) await addCustomAssetToCanvas(found, dropPos);
+        } else if (parsed.kind === 'rig') {
+          addRigCharacter(parsed.id as CharacterId);
+        }
+      } catch {
+        // ignore invalid drag data
+      }
+      return;
+    }
+
+    // 2. Dropped image/SVG files straight from OS desktop onto canvas
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      const files = Array.from(e.dataTransfer.files).filter((f) =>
+        f.type.startsWith('image/') || /\.(svg|png|jpe?g|webp)$/i.test(f.name)
+      );
+      if (files.length === 0) return;
+      try {
+        const { items: imported } = await readAssetFiles(files, 'prop', () => createId('drop'));
+        if (imported.length > 0) {
+          await addUploadedAssets(imported);
+          setUploadedAssets((prev) => [...imported, ...prev]);
+          await addCustomAssetToCanvas(imported[0], dropPos);
+          setUploadNotice({
+            text: `Đã thêm ${imported[0].name} trực tiếp lên khung vẽ.`,
+            tone: 'ok',
+          });
+        }
+      } catch {
+        setUploadNotice({ text: 'Không thể đọc tệp ảnh vừa thả.', tone: 'err' });
+      }
+    }
   };
 
   const fitCharacterToBounds = (
@@ -2157,11 +3038,13 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
   };
 
   const handleArtboardPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (handPanActive || spacePressed || e.button === 1) return;
     if (activeTouchesRef.current.size >= 2) return;
     if (e.target === e.currentTarget && artboardRef.current) {
       setCharSubTab('none');
       setPerspectivePanelOpen(false);
       setImageCropActive(false);
+      setZoomMenuOpen(false);
       setMobileTransformMode('move');
       setEditingTextId(null);
       setShowMoreMenu(false);
@@ -2185,6 +3068,81 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
         marqueeShift: e.shiftKey,
       });
     }
+  };
+
+  const updateShotCameraMotion = (nextMotion: ShotCameraMotion, recordHistory = true) => {
+    onUpdateShot(
+      (prev) => ({
+        ...prev,
+        properties: {
+          ...prev.properties,
+          cameraMotion: nextMotion,
+          movement: getMovementLabelForPreset(nextMotion.preset),
+        },
+      }),
+      recordHistory
+    );
+  };
+
+  const updateShotTransition = (nextTrans: ShotTransition) => {
+    onUpdateShot(
+      (prev) => ({
+        ...prev,
+        properties: {
+          ...prev.properties,
+          transitionOut: nextTrans,
+        },
+      }),
+      true
+    );
+  };
+
+  const handleCaptureViewportToKeyframe = (kf: 'start' | 'end') => {
+    const vp = viewportRef.current;
+    const art = artboardRef.current;
+    if (!vp || !art) return;
+    const vpRect = vp.getBoundingClientRect();
+    const artRect = art.getBoundingClientRect();
+    const cx = (vpRect.left + vpRect.width / 2 - artRect.left) / Math.max(0.01, scale);
+    const cy = (vpRect.top + vpRect.height / 2 - artRect.top) / Math.max(0.01, scale);
+    const visW = vpRect.width / Math.max(0.01, scale);
+    const camZoom = Math.max(1, Math.min(4.5, Math.max(zoomMultiplier, project.canvasWidth / Math.max(60, visW))));
+    const nextRect = clampCameraRect({
+      x: cx / Math.max(1, project.canvasWidth),
+      y: cy / Math.max(1, project.canvasHeight),
+      zoom: camZoom,
+    });
+    updateShotCameraMotion(
+      {
+        ...shotCameraMotion,
+        preset: 'custom',
+        [kf]: nextRect,
+      },
+      true
+    );
+  };
+
+  const handleFrameSelectedElement = (kf: 'start' | 'end') => {
+    if (selectedElements.length === 0) return;
+    const b = getSelectionBounds(selectedElements);
+    if (!b) return;
+    const padZoom = Math.min(
+      project.canvasWidth / Math.max(48, b.width * 1.45),
+      project.canvasHeight / Math.max(48, b.height * 1.45)
+    );
+    const nextRect = clampCameraRect({
+      x: (b.x + b.width / 2) / Math.max(1, project.canvasWidth),
+      y: (b.y + b.height / 2) / Math.max(1, project.canvasHeight),
+      zoom: Math.max(1.2, Math.min(4.5, padZoom)),
+    });
+    updateShotCameraMotion(
+      {
+        ...shotCameraMotion,
+        preset: 'custom',
+        [kf]: nextRect,
+      },
+      true
+    );
   };
 
   const handleExportFrame = async () => {
@@ -2286,6 +3244,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
     mode: 'move' | 'resize' | 'rotate',
     handle?: ResizeHandle
   ) => {
+    if (handPanActive || spacePressed || e.button === 1) return;
     if (el.locked || editingTextId === el.id) return;
     if (activeTouchesRef.current.size >= 2) return;
     e.stopPropagation();
@@ -2406,6 +3365,21 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
           ]
         : [...(parts.customRig?.[jointKey] || meta.rig[jointKey])] as [number, number];
 
+    const origRigSnapshot: StickRigPose = {
+      ...meta.rig,
+      ...(parts.customRig || {}),
+      hip: [...(parts.customRig?.hip || meta.rig.hip)] as [number, number],
+      shoulder: [...(parts.customRig?.shoulder || meta.rig.shoulder)] as [number, number],
+      lElbow: [...(parts.customRig?.lElbow || meta.rig.lElbow)] as [number, number],
+      lHand: [...(parts.customRig?.lHand || meta.rig.lHand)] as [number, number],
+      rElbow: [...(parts.customRig?.rElbow || meta.rig.rElbow)] as [number, number],
+      rHand: [...(parts.customRig?.rHand || meta.rig.rHand)] as [number, number],
+      lKnee: [...(parts.customRig?.lKnee || meta.rig.lKnee)] as [number, number],
+      lFoot: [...(parts.customRig?.lFoot || meta.rig.lFoot)] as [number, number],
+      rKnee: [...(parts.customRig?.rKnee || meta.rig.rKnee)] as [number, number],
+      rFoot: [...(parts.customRig?.rFoot || meta.rig.rFoot)] as [number, number],
+    };
+
     setDragState({
       mode: 'joint',
       elementId: el.id,
@@ -2421,6 +3395,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
       origFlipY: el.flipY,
       jointKey,
       origRigPt,
+      origRigSnapshot,
       origSkeleton: skel,
       origBounds: bounds,
     });
@@ -2506,199 +3481,466 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
         {...({ webkitdirectory: '', directory: '' } as Record<string, string>)}
       />
 
-      {/* Compact Shot Switcher Bar */}
-      <div className="flex items-center justify-between px-3 sm:px-6 py-1.5 bg-[#141418] border-b-2 border-[#282832] shrink-0">
-        <div className="flex items-center gap-1">
-          <button
-            onClick={() => onSelectShotByIndex(Math.max(0, shotIndex - 1))}
-            disabled={shotIndex === 0}
-            className="w-8 h-8 flex items-center justify-center border-[1.5px] border-[#363644] bg-[#1c1c24] text-white/85 hover:border-white/70 hover:bg-[#252530] disabled:opacity-30 cursor-pointer shadow-[2px_2px_0_#000000]"
-            title="Cảnh trước"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <span className="font-mono text-xs font-bold text-white whitespace-nowrap tabular-nums px-2">
-            #{String(shotIndex + 1).padStart(2, '0')} / {String(totalShots).padStart(2, '0')}
-          </span>
-          <button
-            onClick={() => onSelectShotByIndex(Math.min(totalShots - 1, shotIndex + 1))}
-            disabled={shotIndex >= totalShots - 1}
-            className="w-8 h-8 flex items-center justify-center border-[1.5px] border-[#363644] bg-[#1c1c24] text-white/85 hover:border-white/70 hover:bg-[#252530] disabled:opacity-30 cursor-pointer shadow-[2px_2px_0_#000000]"
-            title="Cảnh tiếp"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-          <button
-            onClick={onAddNewShot}
-            className="ml-1.5 inline-flex items-center gap-1 px-2.5 h-8 font-mono text-[11px] font-bold uppercase text-white/90 bg-[#1c1c24] border-[1.5px] border-[#363644] hover:bg-white hover:text-[#121214] hover:border-white transition-colors whitespace-nowrap cursor-pointer shadow-[2px_2px_0_#000000]"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span className="hidden xs:inline">Cảnh mới</span>
-          </button>
-        </div>
+      {/* Merged Header Shot Switcher + Canvas Tools (portaled into App header row) */}
+      {headerToolsSlot &&
+        createPortal(
+          <>
+            {/* Shot switcher */}
+            <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+              <button
+                onClick={() => onSelectShotByIndex(Math.max(0, shotIndex - 1))}
+                disabled={shotIndex === 0}
+                className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center border-[1.5px] border-[#363644] bg-[#1c1c24] text-white/85 hover:border-white/70 hover:bg-[#252530] disabled:opacity-30 cursor-pointer"
+                title="Cảnh trước"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <span className="font-mono text-[10px] sm:text-[11px] font-bold text-white whitespace-nowrap tabular-nums px-1 sm:px-1.5">
+                #{String(shotIndex + 1).padStart(2, '0')} / {String(totalShots).padStart(2, '0')}
+              </span>
+              <button
+                onClick={() => onSelectShotByIndex(Math.min(totalShots - 1, shotIndex + 1))}
+                disabled={shotIndex >= totalShots - 1}
+                className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center border-[1.5px] border-[#363644] bg-[#1c1c24] text-white/85 hover:border-white/70 hover:bg-[#252530] disabled:opacity-30 cursor-pointer"
+                title="Cảnh tiếp"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={onAddNewShot}
+                title="Thêm cảnh mới"
+                className="ml-0.5 inline-flex items-center justify-center gap-1 w-7 h-7 sm:w-8 sm:h-8 2xl:w-auto 2xl:px-2.5 font-mono text-[10px] font-bold uppercase text-white/90 bg-[#1c1c24] border-[1.5px] border-[#363644] hover:bg-white hover:text-[#121214] hover:border-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden 2xl:inline">Cảnh mới</span>
+              </button>
+            </div>
 
-        <div className="flex items-center gap-1 text-xs text-white/85">
-          <button
-            onClick={() => setSmartSnapEnabled((v) => !v)}
-            title={smartSnapEnabled ? 'Tắt Hít lề thông minh (Smart Guides)' : 'Bật Hít lề thông minh (Smart Guides)'}
-            aria-pressed={smartSnapEnabled}
-            className={`hidden sm:inline-flex items-center justify-center gap-1 px-2.5 h-8 border-[1.5px] font-mono text-[11px] font-bold uppercase transition-colors cursor-pointer shadow-[2px_2px_0_#000000] ${
-              smartSnapEnabled
-                ? 'bg-pink-400 text-[#121214] border-pink-300'
-                : 'bg-[#1c1c24] border-[#363644] text-white/80 hover:border-white/70 hover:text-white'
-            }`}
-          >
-            <Magnet className="w-3.5 h-3.5 shrink-0" />
-            <span>Hít lề</span>
-          </button>
-          <button
-            onClick={() => setShowRulers((v) => !v)}
-            title={showRulers ? 'Ẩn thước đo & đường gióng' : 'Hiện thước đo & đường gióng'}
-            aria-pressed={showRulers}
-            className={`hidden sm:inline-flex items-center justify-center gap-1 px-2.5 h-8 border-[1.5px] font-mono text-[11px] font-bold uppercase transition-colors cursor-pointer shadow-[2px_2px_0_#000000] ${
-              showRulers
-                ? 'bg-cyan-400 text-[#121214] border-cyan-300'
-                : 'bg-[#1c1c24] border-[#363644] text-white/80 hover:border-white/70 hover:text-white'
-            }`}
-          >
-            <Ruler className="w-3.5 h-3.5 shrink-0" />
-            <span>Thước</span>
-          </button>
-          {(selectedElements.length > 0 || clipboardAvailable) && (
+            {/* Canvas tools (auto-compact icons with tooltips, overflowing cleanly into dropdown) */}
+            <div className="flex items-center gap-1 shrink-0 text-white/85">
+              <div className="hidden md:flex items-center gap-1">
+                <button
+                  onClick={() => setSmartSnapEnabled((v) => !v)}
+                  title={smartSnapEnabled ? 'Tắt Hít lề thông minh (Smart Guides)' : 'Bật Hít lề thông minh (Smart Guides)'}
+                  aria-pressed={smartSnapEnabled}
+                  className={`hidden lg:inline-flex items-center justify-center gap-1 w-8 2xl:w-auto 2xl:px-2 h-8 border-[1.5px] font-mono text-[10px] font-bold uppercase transition-colors whitespace-nowrap cursor-pointer ${
+                    smartSnapEnabled
+                      ? 'bg-pink-400 text-[#121214] border-pink-300'
+                      : 'bg-[#1c1c24] border-[#363644] text-white/80 hover:border-white/70 hover:text-white'
+                  }`}
+                >
+                  <Magnet className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden 2xl:inline">Hít lề</span>
+                </button>
+                <button
+                  onClick={() => setShowRulers((v) => !v)}
+                  title={showRulers ? 'Ẩn thước đo & đường gióng' : 'Hiện thước đo & đường gióng'}
+                  aria-pressed={showRulers}
+                  className={`hidden lg:inline-flex items-center justify-center gap-1 w-8 2xl:w-auto 2xl:px-2 h-8 border-[1.5px] font-mono text-[10px] font-bold uppercase transition-colors whitespace-nowrap cursor-pointer ${
+                    showRulers
+                      ? 'bg-cyan-400 text-[#121214] border-cyan-300'
+                      : 'bg-[#1c1c24] border-[#363644] text-white/80 hover:border-white/70 hover:text-white'
+                  }`}
+                >
+                  <Ruler className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden 2xl:inline">Thước</span>
+                </button>
+                {(selectedElements.length > 0 || clipboardAvailable) && (
+                  <button
+                    onClick={() => {
+                      setCharSubTab('none');
+                      setPerspectivePanelOpen(false);
+                      setTransformPanelOpen((v) => !v);
+                    }}
+                    title="Căn lề, Nhóm, Độ mờ & Tọa độ chính xác"
+                    aria-pressed={transformPanelOpen}
+                    className={`inline-flex items-center justify-center gap-1 w-8 2xl:w-auto 2xl:px-2 h-8 border-[1.5px] font-mono text-[10px] font-bold uppercase transition-colors whitespace-nowrap cursor-pointer ${
+                      transformPanelOpen
+                        ? 'bg-white text-[#121214] border-white'
+                        : 'bg-[#1c1c24] border-[#363644] text-white/80 hover:border-white/70 hover:text-white'
+                    }`}
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                    <span className="hidden 2xl:inline">Căn lề</span>
+                  </button>
+                )}
+                <button
+                  onClick={() => {
+                    setCameraModeActive((v) => !v);
+                    setTransformPanelOpen(false);
+                    setPerspectivePanelOpen(false);
+                    setCharSubTab('none');
+                  }}
+                  title="Camera 2D (Pan, Still, Push-in) & Chuyển cảnh"
+                  aria-pressed={cameraModeActive}
+                  className={`inline-flex items-center justify-center gap-1 w-8 2xl:w-auto 2xl:px-2 h-8 border-[1.5px] font-mono text-[10px] font-bold uppercase transition-colors whitespace-nowrap cursor-pointer ${
+                    cameraModeActive
+                      ? 'bg-amber-400 text-[#121214] border-amber-300'
+                      : isCameraMotionAnimated(shotCameraMotion) || shotTransition.type !== 'cut'
+                        ? 'bg-[#1c1c24] border-amber-400/70 text-amber-200 hover:border-amber-300'
+                        : 'bg-[#1c1c24] border-[#363644] text-white/80 hover:border-white/70 hover:text-white'
+                  }`}
+                >
+                  <Video className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden 2xl:inline">Camera 2D</span>
+                </button>
+                <button
+                  onClick={() => {
+                    const nextEnabled = !perspectiveGrid.enabled;
+                    updatePerspectiveGrid({ enabled: nextEnabled });
+                    setPerspectiveToolActive(nextEnabled);
+                  }}
+                  title={perspectiveGrid.enabled ? 'Ẩn lưới phối cảnh' : 'Bật lưới phối cảnh'}
+                  aria-pressed={perspectiveGrid.enabled}
+                  className={`inline-flex items-center justify-center gap-1 w-8 2xl:w-auto 2xl:px-2 h-8 border-[1.5px] font-mono text-[10px] font-bold uppercase transition-colors whitespace-nowrap cursor-pointer ${
+                    perspectiveGrid.enabled
+                      ? 'bg-sky-400 text-[#121214] border-sky-300'
+                      : 'bg-[#1c1c24] border-[#363644] text-white/80 hover:border-white/70 hover:text-white'
+                  }`}
+                >
+                  <Box className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden 2xl:inline">Phối cảnh</span>
+                </button>
+                <button
+                  onClick={() => setShowGrid((v) => !v)}
+                  title={showGrid ? 'Ẩn lưới 3×3' : 'Hiện lưới 3×3'}
+                  aria-pressed={showGrid}
+                  className={`inline-flex items-center justify-center gap-1 w-8 2xl:w-auto 2xl:px-2 h-8 border-[1.5px] font-mono text-[10px] font-bold uppercase transition-colors whitespace-nowrap cursor-pointer ${
+                    showGrid
+                      ? 'bg-white text-[#121214] border-white'
+                      : 'bg-[#1c1c24] border-[#363644] text-white/80 hover:border-white/70 hover:text-white'
+                  }`}
+                >
+                  <Grid3x3 className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden 2xl:inline">Lưới 3×3</span>
+                </button>
+                <button
+                  onClick={() => setShowSafeGuides((v) => !v)}
+                  title="Hiện khung an toàn 16:9 / 9:16"
+                  aria-pressed={showSafeGuides}
+                  className={`hidden xl:inline-flex items-center justify-center gap-1 px-2 h-8 border-[1.5px] font-mono text-[10px] font-bold uppercase transition-colors whitespace-nowrap cursor-pointer ${
+                    showSafeGuides
+                      ? 'bg-white text-[#121214] border-white'
+                      : 'bg-[#1c1c24] border-[#363644] text-white/80 hover:border-white/70 hover:text-white'
+                  }`}
+                >
+                  16:9
+                </button>
+                <button
+                  onClick={() => setShowOnionSkin((v) => !v)}
+                  disabled={!previousShot}
+                  title="Bóng mờ cảnh trước (Onion skin)"
+                  aria-pressed={showOnionSkin}
+                  className={`hidden lg:inline-flex items-center justify-center gap-1 w-8 2xl:w-auto 2xl:px-2 h-8 border-[1.5px] font-mono text-[10px] font-bold uppercase transition-colors disabled:opacity-35 whitespace-nowrap cursor-pointer ${
+                    showOnionSkin
+                      ? 'bg-white text-[#121214] border-white'
+                      : 'bg-[#1c1c24] border-[#363644] text-white/80 hover:border-white/70 hover:text-white'
+                  }`}
+                >
+                  <Layers className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden 2xl:inline">Bóng mờ</span>
+                </button>
+                <button
+                  onClick={handleExportShotSvg}
+                  disabled={exportingSvg}
+                  title="Xuất cảnh hiện tại ra tệp hình vẽ nét (.svg)"
+                  className="btn-ink-outline hidden lg:inline-flex items-center justify-center gap-1 w-8 2xl:w-auto 2xl:px-2 h-8 font-mono text-[10px] font-bold uppercase whitespace-nowrap disabled:opacity-50 cursor-pointer"
+                >
+                  <FileCode2 className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden 2xl:inline">Hình vẽ</span>
+                </button>
+              </div>
+
+              {/* Compact overflow dropdown for narrow screens (< xl) */}
+              <div className="relative xl:hidden shrink-0">
+                <button
+                  onClick={() => setHeaderToolsMenuOpen((v) => !v)}
+                  title="Công cụ khung hình (Lưới, Hít lề, Thước, Camera, Xuất SVG)"
+                  aria-expanded={headerToolsMenuOpen}
+                  className={`w-8 h-8 flex items-center justify-center border-[1.5px] cursor-pointer transition-colors ${
+                    headerToolsMenuOpen
+                      ? 'bg-white text-[#121214] border-white'
+                      : 'bg-[#1c1c24] border-[#363644] text-white/85 hover:border-white/70 hover:text-white'
+                  }`}
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                </button>
+                {headerToolsMenuOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-40"
+                      onClick={() => setHeaderToolsMenuOpen(false)}
+                    />
+                    <div className="absolute right-0 top-10 w-56 bg-[#181820] border-2 border-[#363644] shadow-[5px_5px_0_#000000] py-1.5 z-50 text-xs font-medium">
+                      <button
+                        onClick={() => {
+                          setSmartSnapEnabled((v) => !v);
+                          setHeaderToolsMenuOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between px-3.5 py-2 hover:bg-[#252530] text-left cursor-pointer ${
+                          smartSnapEnabled ? 'text-pink-300 font-bold' : 'text-white/85'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Magnet className="w-3.5 h-3.5" /> Hít lề thông minh
+                        </span>
+                        <span className="font-mono text-[10px]">{smartSnapEnabled ? 'BẬT' : 'TẮT'}</span>
+                      </button>
+                      <button
+                        onClick={() => {
+                          setShowRulers((v) => !v);
+                          setHeaderToolsMenuOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between px-3.5 py-2 hover:bg-[#252530] text-left cursor-pointer ${
+                          showRulers ? 'text-cyan-300 font-bold' : 'text-white/85'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Ruler className="w-3.5 h-3.5" /> Thước & đường gióng
+                        </span>
+                        <span className="font-mono text-[10px]">{showRulers ? 'BẬT' : 'TẮT'}</span>
+                      </button>
+                      {(selectedElements.length > 0 || clipboardAvailable) && (
+                        <button
+                          onClick={() => {
+                            setCharSubTab('none');
+                            setPerspectivePanelOpen(false);
+                            setTransformPanelOpen((v) => !v);
+                            setHeaderToolsMenuOpen(false);
+                          }}
+                          className={`w-full flex items-center justify-between px-3.5 py-2 hover:bg-[#252530] text-left cursor-pointer ${
+                            transformPanelOpen ? 'text-white font-bold' : 'text-white/85'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <SlidersHorizontal className="w-3.5 h-3.5" /> Căn lề & tọa độ
+                          </span>
+                        </button>
+                      )}
+                      <button
+                        onClick={() => {
+                          setCameraModeActive((v) => !v);
+                          setTransformPanelOpen(false);
+                          setPerspectivePanelOpen(false);
+                          setCharSubTab('none');
+                          setHeaderToolsMenuOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between px-3.5 py-2 hover:bg-[#252530] text-left cursor-pointer ${
+                          cameraModeActive ? 'text-amber-300 font-bold' : 'text-white/85'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Video className="w-3.5 h-3.5" /> Camera 2D
+                        </span>
+                        <span className="font-mono text-[10px]">{cameraModeActive ? 'MỞ' : 'ĐÓNG'}</span>
+                      </button>
+                      <button
+                        onClick={() => {
+                          const nextEnabled = !perspectiveGrid.enabled;
+                          updatePerspectiveGrid({ enabled: nextEnabled });
+                          setPerspectiveToolActive(nextEnabled);
+                          setHeaderToolsMenuOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between px-3.5 py-2 hover:bg-[#252530] text-left cursor-pointer ${
+                          perspectiveGrid.enabled ? 'text-sky-300 font-bold' : 'text-white/85'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Box className="w-3.5 h-3.5" /> Lưới phối cảnh
+                        </span>
+                        <span className="font-mono text-[10px]">{perspectiveGrid.enabled ? 'BẬT' : 'TẮT'}</span>
+                      </button>
+                      <button
+                        onClick={() => {
+                          setShowGrid((v) => !v);
+                          setHeaderToolsMenuOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between px-3.5 py-2 hover:bg-[#252530] text-left cursor-pointer ${
+                          showGrid ? 'text-white font-bold' : 'text-white/85'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Grid3x3 className="w-3.5 h-3.5" /> Lưới 3×3
+                        </span>
+                        <span className="font-mono text-[10px]">{showGrid ? 'BẬT' : 'TẮT'}</span>
+                      </button>
+                      <button
+                        onClick={() => {
+                          setShowSafeGuides((v) => !v);
+                          setHeaderToolsMenuOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between px-3.5 py-2 hover:bg-[#252530] text-left cursor-pointer ${
+                          showSafeGuides ? 'text-white font-bold' : 'text-white/85'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Maximize2 className="w-3.5 h-3.5" /> Khung 16:9 / 9:16
+                        </span>
+                        <span className="font-mono text-[10px]">{showSafeGuides ? 'BẬT' : 'TẮT'}</span>
+                      </button>
+                      <button
+                        onClick={() => {
+                          setShowOnionSkin((v) => !v);
+                          setHeaderToolsMenuOpen(false);
+                        }}
+                        disabled={!previousShot}
+                        className={`w-full flex items-center justify-between px-3.5 py-2 hover:bg-[#252530] text-left disabled:opacity-35 cursor-pointer ${
+                          showOnionSkin ? 'text-white font-bold' : 'text-white/85'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Layers className="w-3.5 h-3.5" /> Bóng mờ cảnh trước
+                        </span>
+                        <span className="font-mono text-[10px]">{showOnionSkin ? 'BẬT' : 'TẮT'}</span>
+                      </button>
+                      <div className="my-1 h-px bg-[#282834]" />
+                      <button
+                        onClick={() => {
+                          setHeaderToolsMenuOpen(false);
+                          handleExportShotSvg();
+                        }}
+                        disabled={exportingSvg}
+                        className="w-full flex items-center gap-2 px-3.5 py-2 hover:bg-[#252530] text-left text-white/90 disabled:opacity-50 cursor-pointer"
+                      >
+                        <FileCode2 className="w-3.5 h-3.5" /> Xuất hình vẽ (.svg)
+                      </button>
+                      <button
+                        onClick={() => {
+                          setHeaderToolsMenuOpen(false);
+                          handleExportFrame();
+                        }}
+                        className="w-full flex items-center gap-2 px-3.5 py-2 hover:bg-[#252530] text-left text-white font-bold cursor-pointer sm:hidden"
+                      >
+                        <Download className="w-3.5 h-3.5" /> Tải ảnh (.png)
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <button
+                onClick={handleExportFrame}
+                title="Tải ảnh cảnh hiện tại (.png)"
+                className="btn-ink-solid hidden sm:inline-flex items-center justify-center gap-1 w-8 lg:w-auto lg:px-2.5 h-8 font-mono text-[10px] font-bold uppercase whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden lg:inline">Tải ảnh</span>
+              </button>
+            </div>
+          </>,
+          headerToolsSlot
+        )}
+
+      {/* Main Canvas Stage: Wide PC 3-Pane Studio (Left | Canvas + Filmstrip | Right Inspector) */}
+      <div className="relative flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
+
+      {/* LEFT DOCKED PANEL (Wide PC >=1280px: Library / Add / Layers / More) */}
+      {isWideDesktop && !workspaceLayout.leftCollapsed && (
+        <aside
+          style={{ width: `${workspaceLayout.leftWidth}px` }}
+          className="hidden xl:flex flex-col h-full shrink-0 bg-[#16161d] border-r border-[#2b2b36] z-30 overflow-hidden relative"
+          aria-label="Bảng thư viện và lớp bên trái"
+        >
+          <div className="flex items-center border-b border-[#2b2b36] bg-[#121217] shrink-0">
+            {(
+              [
+                { id: 'search', label: 'Thư viện', icon: <Search className="w-3.5 h-3.5 shrink-0" /> },
+                { id: 'add', label: 'Thêm', icon: <Plus className="w-3.5 h-3.5 shrink-0" /> },
+                { id: 'elements', label: 'Lớp', icon: <Layers className="w-3.5 h-3.5 shrink-0" /> },
+                { id: 'more', label: 'Khác', icon: <MoreHorizontal className="w-3.5 h-3.5 shrink-0" /> },
+              ] as const
+            ).map((tab) => {
+              const active = activeDesktopTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => selectDesktopSidebarTab(tab.id)}
+                  title={tab.label}
+                  className={`flex-1 min-w-0 h-9 inline-flex items-center justify-center gap-1 px-1.5 font-mono text-[10px] font-bold uppercase whitespace-nowrap border-b-2 cursor-pointer transition-colors ${
+                    active
+                      ? 'border-white bg-[#1a1a22] text-white'
+                      : 'border-transparent text-white/60 hover:text-white hover:bg-[#1c1c26]'
+                  }`}
+                >
+                  {tab.icon}
+                  <span className="truncate">{tab.label}</span>
+                </button>
+              );
+            })}
             <button
-              onClick={() => {
-                setCharSubTab('none');
-                setPerspectivePanelOpen(false);
-                setTransformPanelOpen((v) => !v);
-              }}
-              title="Mở bảng Căn lề, Nhóm, Độ mờ & Tọa độ chính xác"
-              aria-pressed={transformPanelOpen}
-              className={`inline-flex items-center justify-center gap-1 w-8 sm:w-auto sm:px-2.5 h-8 border-[1.5px] font-mono text-[11px] font-bold uppercase transition-colors cursor-pointer shadow-[2px_2px_0_#000000] ${
-                transformPanelOpen
-                  ? 'bg-white text-[#121214] border-white'
-                  : 'bg-[#1c1c24] border-[#363644] text-white/80 hover:border-white/70 hover:text-white'
-              }`}
+              onClick={() => toggleLeftCollapsed(true)}
+              className="w-8 h-9 flex items-center justify-center border-l border-[#2b2b36] text-white/65 hover:bg-white hover:text-[#121214] cursor-pointer transition-colors shrink-0"
+              title="Thu gọn bảng bên trái"
+              aria-label="Thu gọn bảng bên trái"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden md:inline">Căn lề</span>
-            </button>
-          )}
-          <button
-            onClick={() => {
-              const nextEnabled = !perspectiveGrid.enabled;
-              updatePerspectiveGrid({ enabled: nextEnabled });
-              if (nextEnabled) {
-                setPerspectiveToolActive(true);
-              } else {
-                setPerspectiveToolActive(false);
-              }
-            }}
-            title={perspectiveGrid.enabled ? 'Ẩn lưới phối cảnh (Perspective Grid)' : 'Bật lưới phối cảnh (Perspective Grid)'}
-            aria-pressed={perspectiveGrid.enabled}
-            className={`inline-flex items-center justify-center gap-1 w-8 sm:w-auto sm:px-2.5 h-8 border-[1.5px] font-mono text-[11px] font-bold uppercase transition-colors cursor-pointer shadow-[2px_2px_0_#000000] ${
-              perspectiveGrid.enabled
-                ? 'bg-sky-400 text-[#121214] border-sky-300'
-                : 'bg-[#1c1c24] border-[#363644] text-white/80 hover:border-white/70 hover:text-white'
-            }`}
-          >
-            <Box className="w-3.5 h-3.5 shrink-0" />
-            <span className="hidden sm:inline">Phối cảnh</span>
-          </button>
-          <button
-            onClick={() => setShowGrid((v) => !v)}
-            title={showGrid ? 'Ẩn lưới 3×3' : 'Hiện lưới 3×3'}
-            aria-pressed={showGrid}
-            className={`inline-flex items-center justify-center gap-1 w-8 sm:w-auto sm:px-2.5 h-8 border-[1.5px] font-mono text-[11px] font-bold uppercase transition-colors cursor-pointer shadow-[2px_2px_0_#000000] ${
-              showGrid
-                ? 'bg-white text-[#121214] border-white'
-                : 'bg-[#1c1c24] border-[#363644] text-white/80 hover:border-white/70 hover:text-white'
-            }`}
-          >
-            <Grid3x3 className="w-3.5 h-3.5 shrink-0" />
-            <span className="hidden sm:inline">Lưới 3×3</span>
-          </button>
-          <button
-            onClick={() => setShowSafeGuides((v) => !v)}
-            title="Hiện khung an toàn dùng chung cho 16:9 & 9:16"
-            className={`hidden lg:inline-flex items-center gap-1 px-2.5 h-8 border-[1.5px] font-mono text-[11px] font-bold uppercase transition-colors whitespace-nowrap cursor-pointer shadow-[2px_2px_0_#000000] ${
-              showSafeGuides
-                ? 'bg-white text-[#121214] border-white'
-                : 'bg-[#1c1c24] border-[#363644] text-white/80 hover:border-white/70 hover:text-white'
-            }`}
-          >
-            16:9 / 9:16
-          </button>
-          <button
-            onClick={() => setShowOnionSkin((v) => !v)}
-            disabled={!previousShot}
-            className={`hidden sm:inline-flex items-center gap-1 px-2.5 h-8 border-[1.5px] font-mono text-[11px] font-bold uppercase transition-colors disabled:opacity-35 cursor-pointer shadow-[2px_2px_0_#000000] ${
-              showOnionSkin
-                ? 'bg-white text-[#121214] border-white'
-                : 'bg-[#1c1c24] border-[#363644] text-white/80 hover:border-white/70 hover:text-white'
-            }`}
-          >
-            <Layers className="w-3.5 h-3.5" />
-            Bóng mờ
-          </button>
-          <div className="hidden md:flex items-center gap-1 mx-1">
-            <button
-              onClick={() => setZoomMultiplier((z) => Math.max(0.5, +(z - 0.15).toFixed(2)))}
-              className="w-8 h-8 flex items-center justify-center bg-[#1c1c24] border-[1.5px] border-[#363644] text-white/80 hover:border-white/70 hover:text-white cursor-pointer"
-            >
-              <ZoomOut className="w-3.5 h-3.5" />
-            </button>
-            <button
-              onClick={() => setZoomMultiplier(1)}
-              className="px-1.5 font-mono tabular-nums text-[11px] font-bold bg-[#1c1c24] border-[1.5px] border-[#363644] text-white hover:border-white/70 min-w-[46px] h-8 cursor-pointer"
-            >
-              {Math.round(zoomMultiplier * 100)}%
-            </button>
-            <button
-              onClick={() => setZoomMultiplier((z) => Math.min(2.8, +(z + 0.15).toFixed(2)))}
-              className="w-8 h-8 flex items-center justify-center bg-[#1c1c24] border-[1.5px] border-[#363644] text-white/80 hover:border-white/70 hover:text-white cursor-pointer"
-            >
-              <ZoomIn className="w-3.5 h-3.5" />
+              <PanelLeftClose className="w-4 h-4" />
             </button>
           </div>
-          <button
-            onClick={handleExportShotSvg}
-            disabled={exportingSvg}
-            title="Xuất cảnh hiện tại ra tệp hình vẽ nét (.svg)"
-            className="btn-ink-outline inline-flex items-center gap-1 px-2.5 h-8 font-mono text-[11px] font-bold uppercase whitespace-nowrap disabled:opacity-50 cursor-pointer"
-          >
-            <FileCode2 className="w-3.5 h-3.5" />
-            Hình vẽ
-          </button>
-          <button
-            onClick={handleExportFrame}
-            title="Tải ảnh cảnh hiện tại (.png)"
-            className="btn-ink-solid inline-flex items-center gap-1.5 px-3 h-8 font-mono text-[11px] font-bold uppercase whitespace-nowrap cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5" />
-            Tải ảnh
-          </button>
-        </div>
-      </div>
+          <div
+            ref={setLeftSidebarBodyEl}
+            className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#16161d]"
+          />
+        </aside>
+      )}
 
-      {/* Main Canvas Stage (keeps artboard height 100% locked — panels overlay above it) */}
-      <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
-      {/* Main Centered Artboard Viewport with Pinch-to-Zoom */}
+      {/* Left Resizable Splitter (>=1280px) */}
+      {isWideDesktop && !workspaceLayout.leftCollapsed && (
+        <div
+          onPointerDown={(e) => startResize('left', e)}
+          onDoubleClick={() => resetWidth('left')}
+          title="Kéo để chỉnh độ rộng bảng trái · Nhấp đúp để đặt lại"
+          className={`hidden xl:flex w-[5px] -mx-[2px] h-full z-40 cursor-col-resize items-center justify-center shrink-0 transition-colors ${
+            resizingSide === 'left' ? 'bg-sky-400/70' : 'hover:bg-sky-400/40'
+          }`}
+        />
+      )}
+
+      <div
+        className={`relative flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden ${
+          isCharMobileSheetOpen ? 'min-h-[42%]' : ''
+        }`}
+      >
+      {/* Main Centered Artboard Viewport with Pinch-to-Zoom, Wheel Zoom, Pan & OS/Library Drop */}
       <div
         ref={viewportRef}
         onPointerDown={handleViewportPointerDown}
         onPointerMove={handleViewportPointerMove}
         onPointerUp={handleViewportPointerUp}
         onPointerCancel={handleViewportPointerUp}
-        className="relative flex-1 min-h-0 flex items-center justify-center overflow-auto overscroll-contain"
+        onContextMenu={openCanvasContextMenu}
+        onDragOver={(e) => {
+          if (
+            e.dataTransfer.types.includes('application/x-phancanhvn-asset') ||
+            e.dataTransfer.types.includes('Files')
+          ) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'copy';
+            if (!isArtboardDragOver) setIsArtboardDragOver(true);
+          }
+        }}
+        onDragLeave={(e) => {
+          if (e.currentTarget === e.target) setIsArtboardDragOver(false);
+        }}
+        onDrop={handleArtboardDrop}
+        className={`relative flex-1 min-h-0 flex overflow-auto overscroll-contain studio-scroll ${
+          handPanActive || spacePressed ? 'cursor-grab active:cursor-grabbing' : ''
+        } ${isArtboardDragOver ? 'ring-2 ring-inset ring-sky-400' : ''}`}
         onClick={(e) => {
           if (e.target === e.currentTarget) {
             setSelectedId(null);
             setCharSubTab('none');
+            setZoomMenuOpen(false);
             setEditingTextId(null);
             setShowMoreMenu(false);
+            setContextMenu(null);
           }
         }}
       >
+        <div
+          className={`relative shrink-0 m-auto ${
+            isCharMobileSheetOpen ? 'px-2 pt-2 pb-9 md:p-16' : 'p-8 sm:p-16'
+          }`}
+        >
         <div
           className="relative shrink-0 shadow-[6px_6px_0_#000000] border-2 border-white"
           style={{
@@ -2867,6 +4109,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     key={el.id}
                     data-element-id={el.id}
                     onPointerDown={(e) => handleStartDrag(e, el, 'move')}
+                    onContextMenu={(e) => openElementContextMenu(e, el)}
                     onDoubleClick={(e) => {
                       e.stopPropagation();
                       if (el.type === 'text' || el.type === 'bubble') {
@@ -2973,6 +4216,20 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
             onAddGuide={handleAddGuide}
             onRemoveGuide={handleRemoveGuide}
           />
+
+          {/* Interactive 2D Camera Framing Boxes (Start A & End B) */}
+          {cameraModeActive && (
+            <CameraFramingOverlay
+              canvasWidth={project.canvasWidth}
+              canvasHeight={project.canvasHeight}
+              scale={scale}
+              motion={shotCameraMotion}
+              activeKeyframe={activeCamKeyframe}
+              previewRatio={cameraPreviewRatio}
+              onSelectKeyframe={setActiveCamKeyframe}
+              onChangeMotion={updateShotCameraMotion}
+            />
+          )}
 
           {/* Interactive Vanishing Point & Horizon Handles (Unclipped so VPs can sit outside frame edge!) */}
           {perspectiveGrid.enabled && !perspectiveGrid.locked && (() => {
@@ -3101,22 +4358,25 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
           {/* Unclipped Selection & Handles Overlay (keeps handles usable even if element extends beyond canvas edge) */}
           {selectedElement && !selectedElement.hidden && !selectedElement.locked && (() => {
             const el = selectedElement;
-            const nearTopEdge = el.y * scale < 74;
+            const nearTopEdge = el.y * scale < (el.type === 'character' ? 96 : 74);
             const isElCropping =
               (el.type === 'character' && charSubTab === 'crop') ||
               (el.type === 'image' && !el.isBackground && imageCropActive);
-            const isMobileMoveOnly = isMobileViewport && mobileTransformMode === 'move' && !isElCropping;
-            const showTransformHandles = !isMobileMoveOnly;
+            const isCharacter = el.type === 'character';
+            const isMobileMoveOnly =
+              isMobileViewport && mobileTransformMode === 'move' && !isElCropping && !isCharacter;
+            const showTransformHandles = isCharacter || !isMobileMoveOnly;
             const isSmallOnScreen = el.width * scale < 96 || el.height * scale < 96;
             const cornerList: readonly ('nw' | 'ne' | 'sw' | 'se')[] =
-              !isElCropping && isMobileViewport && isSmallOnScreen
+              !isElCropping && isMobileViewport && isSmallOnScreen && !isCharacter
                 ? ['se']
                 : ['nw', 'ne', 'sw', 'se'];
             const showEdgeHandles =
               isElCropping || (!isMobileViewport && (el.type === 'text' || el.type === 'bubble'));
-            const cornerOutOffset = isElCropping ? 0 : (isMobileViewport ? 12 : 7) / scale;
-            const cornerTouchBox = (isMobileViewport ? 34 : 36) / scale;
-            const cornerDotSize = (isMobileViewport ? 15 : 13) / scale;
+            const cornerOutOffset = isElCropping ? 0 : (isMobileViewport ? 10 : 7) / scale;
+            const cornerTouchBox = (isMobileViewport ? 32 : 36) / scale;
+            const cornerDotSize = (isMobileViewport ? 14 : 13) / scale;
+            const charScalePct = el.type === 'character' ? getCharacterScalePercent(el) : null;
 
             return (
               <div
@@ -3154,7 +4414,43 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     style={{ borderWidth: `${Math.max(1.5, 2 / scale)}px` }}
                   />
 
-                  {/* Smart Floating Action Bar on Desktop (mobile uses pinned top bar below shot switcher) */}
+                  {/* Mobile Compact Character Scale Controls (- / % / +) floating right with selected character */}
+                  {el.type === 'character' && charScalePct !== null && (
+                    <div
+                      className="sm:hidden flex absolute left-1/2 pointer-events-auto items-center bg-[#1B1814] text-white border border-[#3a3630] shadow-[3px_3px_0_#B23A22] px-0.5 py-0.5 touch-none z-30"
+                      style={{
+                        ...(nearTopEdge
+                          ? { bottom: `${-46 / scale}px`, transformOrigin: 'center top' }
+                          : { top: `${-(isElCropping ? 42 : 82) / scale}px`, transformOrigin: 'center bottom' }),
+                        transform: `translateX(-50%) scale(${1 / scale})`,
+                      }}
+                      onPointerDown={(e) => e.stopPropagation()}
+                    >
+                      <button
+                        onClick={() => scaleCharacterToPercent(el, Math.round(charScalePct / 10) * 10 - 10)}
+                        className="w-7 h-7 flex items-center justify-center hover:bg-white/20 active:bg-white/30 font-mono text-sm font-bold leading-none cursor-pointer"
+                        title="Thu nhỏ nhân vật (10%)"
+                      >
+                        −
+                      </button>
+                      <button
+                        onClick={() => scaleCharacterToPercent(el, 100)}
+                        className="px-1.5 h-7 font-mono text-[11px] font-bold tabular-nums hover:bg-white/15 whitespace-nowrap cursor-pointer"
+                        title="Chạm để đặt lại cỡ nhân vật về 100%"
+                      >
+                        {charScalePct}%
+                      </button>
+                      <button
+                        onClick={() => scaleCharacterToPercent(el, Math.round(charScalePct / 10) * 10 + 10)}
+                        className="w-7 h-7 flex items-center justify-center hover:bg-white/20 active:bg-white/30 font-mono text-sm font-bold leading-none cursor-pointer"
+                        title="Phóng to nhân vật (10%)"
+                      >
+                        +
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Smart Floating Action Bar on Desktop (includes independent character - / % / + scale) */}
                   <div
                     className="hidden sm:flex absolute left-1/2 pointer-events-auto items-center gap-0.5 bg-[#1B1814] text-white border border-[#1B1814] shadow-[3px_3px_0_#B23A22] px-1.5 py-1 touch-none"
                     style={{
@@ -3165,19 +4461,48 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     }}
                     onPointerDown={(e) => e.stopPropagation()}
                   >
-                    {el.type === 'character' && (
-                      <button
-                        onClick={() => {
-                          setPerspectivePanelOpen(false);
-                          setCharSubTab((t) => (t === 'customize' ? 'none' : 'customize'));
-                        }}
-                        className={`w-9 h-9 flex items-center justify-center rounded-full hover:bg-white/20 active:bg-white/30 ${
-                          charSubTab === 'customize' ? 'bg-white/25' : ''
-                        }`}
-                        title="Tùy biến nhân vật"
-                      >
-                        <Sparkles className="w-4 h-4" />
-                      </button>
+                    {el.type === 'character' && charScalePct !== null && (
+                      <>
+                        <div className="flex items-center bg-[#28241e] border border-[#3e3931] px-0.5 mr-0.5">
+                          <button
+                            onClick={() =>
+                              scaleCharacterToPercent(el, Math.round(charScalePct / 10) * 10 - 10)
+                            }
+                            className="w-7 h-7 flex items-center justify-center hover:bg-white/20 active:bg-white/30 font-mono text-sm font-bold leading-none cursor-pointer"
+                            title="Thu nhỏ nhân vật (10%)"
+                          >
+                            −
+                          </button>
+                          <button
+                            onClick={() => scaleCharacterToPercent(el, 100)}
+                            className="min-w-[42px] px-1 h-7 font-mono text-[11px] font-bold tabular-nums hover:bg-white/15 whitespace-nowrap cursor-pointer"
+                            title="Đặt lại cỡ nhân vật về 100%"
+                          >
+                            {charScalePct}%
+                          </button>
+                          <button
+                            onClick={() =>
+                              scaleCharacterToPercent(el, Math.round(charScalePct / 10) * 10 + 10)
+                            }
+                            className="w-7 h-7 flex items-center justify-center hover:bg-white/20 active:bg-white/30 font-mono text-sm font-bold leading-none cursor-pointer"
+                            title="Phóng to nhân vật (10%)"
+                          >
+                            +
+                          </button>
+                        </div>
+                        <button
+                          onClick={() => {
+                            setPerspectivePanelOpen(false);
+                            setCharSubTab((t) => (t === 'customize' ? 'none' : 'customize'));
+                          }}
+                          className={`w-9 h-9 flex items-center justify-center rounded-full hover:bg-white/20 active:bg-white/30 ${
+                            charSubTab === 'customize' ? 'bg-white/25' : ''
+                          }`}
+                          title="Tùy biến nhân vật"
+                        >
+                          <Sparkles className="w-4 h-4" />
+                        </button>
+                      </>
                     )}
                     <button
                       onClick={() => {
@@ -3207,6 +4532,48 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     >
                       <Box className="w-4 h-4" />
                     </button>
+                    {el.type === 'image' && !el.isBackground && isSvgDataUrl(el.src) && (
+                      <div className="relative">
+                        <button
+                          onClick={() => {
+                            setTransformPanelOpen(false);
+                            setPerspectivePanelOpen(false);
+                            setShowMoreMenu(false);
+                            setSvgColorOpen((v) => !v);
+                          }}
+                          className={`w-9 h-9 flex items-center justify-center rounded-full hover:bg-white/20 active:bg-white/30 ${
+                            svgColorOpen ? 'bg-sky-400 text-[#121214]' : ''
+                          }`}
+                          title="Màu nền & nét SVG"
+                        >
+                          <Palette className="w-4 h-4" />
+                        </button>
+                        {svgColorOpen && (() => {
+                          const colors = inspectSvgColors(el.src);
+                          const master = findMasterAssetForImage(el);
+                          return (
+                            <div className="absolute left-1/2 -translate-x-1/2 top-11 z-[60]">
+                              <SvgColorPopover
+                                variant="popover"
+                                hasFillLayer={colors.hasFillLayer}
+                                fillColor={el.svgFillColor || colors.fillColor}
+                                strokeColor={el.svgStrokeColor || colors.strokeColor}
+                                isGeneratingFill={isGeneratingSvgFill}
+                                canUpdateMaster={Boolean(master)}
+                                masterLabel={master?.name}
+                                onChangeFill={(c) => handleChangeSvgFill(el, c)}
+                                onChangeStroke={(c) => handleChangeSvgStroke(el, c)}
+                                onGenerateSilhouette={() => void handleGenerateSvgSilhouette(el)}
+                                onApplyToMaster={
+                                  master ? () => handleApplySvgColorsToMaster(el) : undefined
+                                }
+                                onClose={() => setSvgColorOpen(false)}
+                              />
+                            </div>
+                          );
+                        })()}
+                      </div>
+                    )}
                     <button
                       onClick={() => duplicateElement(el.id)}
                       className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-white/20 active:bg-white/30"
@@ -3339,7 +4706,8 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                         <div
                           key={h}
                           onPointerDown={(e) => handleStartDrag(e, el, 'resize', h)}
-                          className="absolute pointer-events-auto touch-none flex items-center justify-center"
+                          title={isElCropping ? 'Kéo cắt góc' : 'Kéo thu nhỏ / phóng to (khóa tỉ lệ)'}
+                          className="absolute pointer-events-auto touch-none flex items-center justify-center z-20"
                           style={{
                             ...posStyle,
                             width: `${cornerTouchBox}px`,
@@ -3402,8 +4770,19 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                       );
                     })}
 
-                  {/* Interactive On-Canvas Joint Pins for Stick Figures in Customize mode */}
-                  {el.type === 'character' && charSubTab === 'customize' && !isElCropping && (() => {
+                  {/* Interactive On-Canvas Joint Pins for Stick Figures */}
+                  {el.type === 'character' &&
+                    !isElCropping &&
+                    (() => {
+                    const effectiveCharTab: CharacterSidebarTab =
+                      charSubTab === 'none' ? 'pose' : charSubTab;
+                    const showPins =
+                      (!isMobileViewport && drawer === 'none') ||
+                      effectiveCharTab === 'customize' ||
+                      effectiveCharTab === 'pose' ||
+                      effectiveCharTab === 'accessories';
+                    if (!showPins) return null;
+
                     const parts = resolveCharacterParts(el.characterId, el.pose, el.expression, el.parts);
                     const skel = computeStickSkeleton(parts, el.pose, el.bodyTurn, el.headTurn);
                     const b = getCharacterBounds(parts, el.crop, el.cropBox, el.pose, el.bodyTurn, el.headTurn);
@@ -3412,6 +4791,25 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     const fitScale = Math.min(el.width / vbW, el.height / vbH);
                     const offsetX = (el.width - vbW * fitScale) / 2;
                     const offsetY = (el.height - vbH * fitScale) / 2;
+
+                    const activePartFocus: RigPartFocus =
+                      effectiveCharTab === 'customize'
+                        ? rigPartFocus
+                        : effectiveCharTab === 'pose' && poseComposerTab !== 'full'
+                          ? poseComposerTab
+                          : 'all';
+
+                    const isJointInFocus = (k: StickJointKey): boolean => {
+                      if (activePartFocus === 'all') return false;
+                      if (activePartFocus === 'head') return k === 'head';
+                      if (activePartFocus === 'arms') {
+                        return k === 'lElbow' || k === 'lHand' || k === 'rElbow' || k === 'rHand';
+                      }
+                      if (activePartFocus === 'legs') {
+                        return k === 'lKnee' || k === 'lFoot' || k === 'rKnee' || k === 'rFoot';
+                      }
+                      return k === 'shoulder' || k === 'hip';
+                    };
 
                     const jointPins: { key: StickJointKey; pt: [number, number]; label: string; accent?: boolean }[] = [
                       { key: 'head', pt: skel.head, label: 'Đầu', accent: true },
@@ -3436,12 +4834,16 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                       let py = offsetY + (jp.pt[1] - b.top) * fitScale;
                       if (el.flipX) px = el.width - px;
                       if (el.flipY) py = el.height - py;
+                      const focused = isJointInFocus(jp.key);
+                      const dimmed = activePartFocus !== 'all' && !focused;
                       return (
                         <div
                           key={jp.key}
                           onPointerDown={(e) => handleStartJointDrag(e, el, jp.key)}
                           title={`Kéo khớp: ${jp.label}`}
-                          className="absolute pointer-events-auto touch-none flex items-center justify-center cursor-grab active:cursor-grabbing"
+                          className={`absolute pointer-events-auto touch-none flex items-center justify-center cursor-grab active:cursor-grabbing transition-opacity ${
+                            dimmed ? 'opacity-25 hover:opacity-75' : 'opacity-100'
+                          }`}
                           style={{
                             left: `${px}px`,
                             top: `${py}px`,
@@ -3451,15 +4853,20 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                           }}
                         >
                           <div
-                            className={`rounded-full shadow-sm pointer-events-none ${
-                              jp.accent
-                                ? 'bg-[#B23A22] border-white'
-                                : 'bg-white border-[#14171A]'
+                            className={`rounded-full pointer-events-none ${
+                              focused
+                                ? 'bg-[#0284C7] border-white'
+                                : jp.accent
+                                  ? 'bg-[#B23A22] border-white'
+                                  : 'bg-white border-[#14171A]'
                             }`}
                             style={{
-                              width: `${dotSize}px`,
-                              height: `${dotSize}px`,
+                              width: `${focused ? dotSize * 1.3 : dimmed ? dotSize * 0.8 : dotSize}px`,
+                              height: `${focused ? dotSize * 1.3 : dimmed ? dotSize * 0.8 : dotSize}px`,
                               borderWidth: `${borderW}px`,
+                              boxShadow: focused
+                                ? `0 0 0 ${Math.max(2, 3.5 / scale)}px rgba(56, 189, 248, 0.45)`
+                                : '0 1px 2px rgba(0,0,0,0.28)',
                             }}
                           />
                         </div>
@@ -3539,6 +4946,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
             );
           })()}
         </div>
+        </div>
 
         {/* Multi-Select Floating Bar */}
         {selectedElements.length > 1 && drawer === 'none' && (
@@ -3591,8 +4999,8 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
           </div>
         )}
 
-        {/* Mobile Non-Overlapping Selection Action Bar (pinned cleanly under Shot Switcher) */}
-        {selectedElement && !selectedElement.locked && drawer === 'none' && (
+        {/* Mobile Non-Overlapping Selection Action Bar (hidden during character Bottom Sheet so canvas stays clean) */}
+        {selectedElement && !selectedElement.locked && drawer === 'none' && !isCharMobileSheetOpen && (
           <div
             data-export-exclude="true"
             className="sm:hidden absolute top-2.5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-0.5 bg-[#181820] text-white border-2 border-[#363644] shadow-[4px_4px_0_#000000] px-1 py-1 touch-none max-w-[calc(100vw-16px)]"
@@ -3627,6 +5035,23 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
             >
               <Box className="w-4 h-4" />
             </button>
+            {selectedElement.type === 'image' &&
+              !selectedElement.isBackground &&
+              isSvgDataUrl(selectedElement.src) && (
+                <button
+                  onClick={() => {
+                    setPerspectivePanelOpen(false);
+                    setTransformPanelOpen(false);
+                    setSvgColorOpen((v) => !v);
+                  }}
+                  className={`w-8 h-9 flex items-center justify-center hover:bg-white/15 active:bg-white/25 ${
+                    svgColorOpen ? 'bg-sky-400 text-[#121214]' : ''
+                  }`}
+                  title="Màu nền & nét SVG"
+                >
+                  <Palette className="w-4 h-4" />
+                </button>
+              )}
             <button
               onClick={() => duplicateElement(selectedElement.id)}
               className="w-8 h-9 flex items-center justify-center hover:bg-white/15 active:bg-white/25"
@@ -3745,32 +5170,106 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
           />
         )}
 
-        {/* Floating Undo / Redo box */}
-        <div className="absolute right-3 bottom-3 flex items-center bg-[#181820] border-2 border-[#363644] shadow-[3px_3px_0_#000000] z-20">
-          <button
-            onClick={onUndo}
-            disabled={!canUndo}
-            className="w-10 h-10 flex items-center justify-center text-white/85 hover:bg-[#252530] hover:text-white disabled:opacity-30 cursor-pointer"
-            title="Hoàn tác"
-          >
-            <Undo2 className="w-4 h-4" />
-          </button>
-          <div className="w-px h-6 bg-[#363644]" />
-          <button
-            onClick={onRedo}
-            disabled={!canRedo}
-            className="w-10 h-10 flex items-center justify-center text-white/85 hover:bg-[#252530] hover:text-white disabled:opacity-30 cursor-pointer"
-            title="Làm lại"
-          >
-            <Redo2 className="w-4 h-4" />
-          </button>
-        </div>
+      </div>
+
+      {/* Floating Zoom & Pan HUD pinned to visible canvas bottom-left (mobile only; PC uses centered FloatingQuickBar) */}
+      <div
+        data-export-exclude="true"
+        className={`md:hidden absolute flex items-center bg-[#181820] border-2 border-[#363644] shadow-[3px_3px_0_#000000] z-20 ${
+          isCharMobileSheetOpen ? 'left-1.5 bottom-1.5' : 'left-3 bottom-3'
+        }`}
+      >
+        <button
+          onClick={() => setHandPanActive((v) => !v)}
+          aria-pressed={handPanActive}
+          className={`${
+            isCharMobileSheetOpen ? 'w-7 h-7 md:w-9 md:h-10' : 'w-9 h-10'
+          } flex items-center justify-center cursor-pointer transition-colors ${
+            handPanActive
+              ? 'bg-white text-[#121214]'
+              : 'text-white/80 hover:bg-[#252530] hover:text-white'
+          }`}
+          title="Tay kéo vùng nhìn (H hoặc giữ Space)"
+        >
+          <Hand className={isCharMobileSheetOpen ? 'w-3.5 h-3.5 md:w-4 md:h-4' : 'w-4 h-4'} />
+        </button>
+        <div className={`w-px bg-[#363644] ${isCharMobileSheetOpen ? 'h-4 md:h-6' : 'h-6'}`} />
+        <button
+          onClick={() => applyZoomAtPoint(zoomMultiplier / 1.25)}
+          className={`${
+            isCharMobileSheetOpen ? 'w-7 h-7 md:w-9 md:h-10' : 'w-9 h-10'
+          } flex items-center justify-center text-white/85 hover:bg-[#252530] hover:text-white cursor-pointer`}
+          title="Thu nhỏ canvas"
+        >
+          <ZoomOut className={isCharMobileSheetOpen ? 'w-3.5 h-3.5 md:w-4 md:h-4' : 'w-4 h-4'} />
+        </button>
+        <button
+          onClick={() => setZoomMultiplier(1)}
+          className={`${
+            isCharMobileSheetOpen ? 'px-1.5 h-7 text-[10px] md:px-2 md:h-10 md:text-[11px]' : 'px-2 h-10 text-[11px]'
+          } font-mono font-bold tabular-nums text-white hover:bg-[#252530] cursor-pointer`}
+          title="Đặt lại vừa khung (Ctrl+0)"
+        >
+          {Math.round(zoomMultiplier * 100)}%
+        </button>
+        <button
+          onClick={() => applyZoomAtPoint(zoomMultiplier * 1.25)}
+          className={`${
+            isCharMobileSheetOpen ? 'w-7 h-7 md:w-9 md:h-10' : 'w-9 h-10'
+          } flex items-center justify-center text-white/85 hover:bg-[#252530] hover:text-white cursor-pointer`}
+          title="Phóng to canvas"
+        >
+          <ZoomIn className={isCharMobileSheetOpen ? 'w-3.5 h-3.5 md:w-4 md:h-4' : 'w-4 h-4'} />
+        </button>
+        {selectedElements.length > 0 && (
+          <>
+            <div className={`w-px bg-[#363644] ${isCharMobileSheetOpen ? 'h-4 md:h-6' : 'h-6'}`} />
+            <button
+              onClick={handleZoomToSelection}
+              className={`${
+                isCharMobileSheetOpen ? 'w-7 h-7 md:w-9 md:h-10' : 'w-9 h-10'
+              } flex items-center justify-center text-sky-300 hover:bg-sky-500/20 cursor-pointer`}
+              title="Phóng tới vật đang chọn"
+            >
+              <Maximize2 className="w-3.5 h-3.5" />
+            </button>
+          </>
+        )}
+      </div>
+
+      {/* Floating Undo / Redo box pinned to visible canvas bottom-right (compact on mobile char sheet) */}
+      <div
+        className={`absolute flex items-center bg-[#181820] border-2 border-[#363644] shadow-[3px_3px_0_#000000] z-20 ${
+          isCharMobileSheetOpen ? 'right-1.5 bottom-1.5 md:right-3 md:bottom-3' : 'right-3 bottom-3'
+        }`}
+      >
+        <button
+          onClick={onUndo}
+          disabled={!canUndo}
+          className={`${
+            isCharMobileSheetOpen ? 'w-7 h-7 md:w-10 md:h-10' : 'w-10 h-10'
+          } flex items-center justify-center text-white/85 hover:bg-[#252530] hover:text-white disabled:opacity-30 cursor-pointer`}
+          title="Hoàn tác"
+        >
+          <Undo2 className={isCharMobileSheetOpen ? 'w-3.5 h-3.5 md:w-4 md:h-4' : 'w-4 h-4'} />
+        </button>
+        <div className={`w-px bg-[#363644] ${isCharMobileSheetOpen ? 'h-4 md:h-6' : 'h-6'}`} />
+        <button
+          onClick={onRedo}
+          disabled={!canRedo}
+          className={`${
+            isCharMobileSheetOpen ? 'w-7 h-7 md:w-10 md:h-10' : 'w-10 h-10'
+          } flex items-center justify-center text-white/85 hover:bg-[#252530] hover:text-white disabled:opacity-30 cursor-pointer`}
+          title="Làm lại"
+        >
+          <Redo2 className={isCharMobileSheetOpen ? 'w-3.5 h-3.5 md:w-4 md:h-4' : 'w-4 h-4'} />
+        </button>
       </div>
 
       {/* BACKDROP FOR MOBILE BOTTOM SHEETS */}
       {(drawer === 'add' || drawer === 'search' || drawer === 'elements' || drawer === 'more') && (
         <div
-          className="absolute inset-0 bg-black/55 z-30 sm:hidden"
+          className="absolute inset-0 bg-black/55 z-30 md:hidden"
           onClick={() => setDrawer('none')}
         />
       )}
@@ -3783,6 +5282,41 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
             Kéo trực tiếp 4 cạnh hoặc 4 góc trên ảnh để cắt / mở rộng tự do
           </div>
         )}
+
+      {/* 2D CAMERA MOTION & SHOT TRANSITION PANEL */}
+      {cameraModeActive && drawer === 'none' && (
+        <CameraControlPanel
+          shotIndex={shotIndex}
+          motion={shotCameraMotion}
+          transition={shotTransition}
+          activeKeyframe={activeCamKeyframe}
+          previewRatio={cameraPreviewRatio}
+          isPreviewPlaying={cameraPreviewPlaying}
+          hasSelectedElement={selectedElements.length > 0}
+          onSelectKeyframe={setActiveCamKeyframe}
+          onChangeMotion={updateShotCameraMotion}
+          onChangeTransition={updateShotTransition}
+          onCaptureViewportToKeyframe={handleCaptureViewportToKeyframe}
+          onFrameSelectedElement={handleFrameSelectedElement}
+          onScrubPreview={(r) => {
+            setCameraPreviewPlaying(false);
+            setCameraPreviewRatio(r);
+          }}
+          onTogglePreviewPlay={() => {
+            if (cameraPreviewPlaying) {
+              setCameraPreviewPlaying(false);
+            } else {
+              setCameraPreviewRatio(0);
+              setCameraPreviewPlaying(true);
+            }
+          }}
+          onClose={() => {
+            setCameraPreviewPlaying(false);
+            setCameraPreviewRatio(null);
+            setCameraModeActive(false);
+          }}
+        />
+      )}
 
       {/* TRANSFORM, ALIGN, OPACITY, GROUP & CROSS-SHOT CLIPBOARD PANEL */}
       {transformPanelOpen && drawer === 'none' && (selectedElements.length > 0 || clipboardAvailable) && (
@@ -3848,429 +5382,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
         />
       )}
 
-      {/* RIG CHARACTER CONTEXTUAL SUB-PANEL */}
-      {selectedElement?.type === 'character' && charSubTab !== 'none' && charSubTab !== 'customize' && (
-        <div className="pointer-events-auto bg-[#181820] border-t-2 border-[#363644] shadow-[0_-6px_0_rgba(0,0,0,0.45)] px-4 py-3 text-white">
-          <div className="max-w-2xl mx-auto">
-            {charSubTab === 'bodyTurn' && (
-              <div className="space-y-3">
-                <div className="flex items-center justify-center gap-2 sm:gap-3">
-                  {(
-                    [
-                      { key: 'back', val: -100, label: 'Sau' },
-                      { key: 'left', val: -35, label: '3/4 Trái' },
-                      { key: 'front', val: 0, label: 'Trước' },
-                      { key: 'right', val: 35, label: '3/4 Phải' },
-                    ] as const
-                  ).map((opt) => {
-                    const active =
-                      opt.val === -100
-                        ? selectedElement.bodyTurn <= -65
-                        : Math.abs(selectedElement.bodyTurn - opt.val) < 25;
-                    return (
-                      <button
-                        key={opt.key}
-                        onClick={() =>
-                          updateElement<CharacterElement>(selectedElement.id, (c) => ({
-                            ...c,
-                            bodyTurn: opt.val,
-                          }))
-                        }
-                        className={`flex flex-col items-center gap-0.5 px-3 py-1.5 border transition-colors cursor-pointer ${
-                          active ? 'bg-white border-white text-[#121214] shadow-[2px_2px_0_#000000]' : 'border-transparent hover:bg-[#252530] text-white/75'
-                        }`}
-                      >
-                        <BodyTurnIcon angle={opt.key} active={active} />
-                        <span className="text-[10px] font-medium whitespace-nowrap">{opt.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="flex items-center gap-3 px-2">
-                  <span className="text-[11px] text-white/55 w-14 shrink-0">Xoay</span>
-                  <input
-                    type="range"
-                    min={-100}
-                    max={60}
-                    step={5}
-                    value={selectedElement.bodyTurn}
-                    onChange={(e) =>
-                      updateElement<CharacterElement>(
-                        selectedElement.id,
-                        (c) => ({ ...c, bodyTurn: Number(e.target.value) }),
-                        false
-                      )
-                    }
-                    className="flex-1 accent-white h-6"
-                  />
-                  <span className="text-[11px] font-mono tabular-nums text-white/70 w-9 text-right">
-                    {selectedElement.bodyTurn}°
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {charSubTab === 'headTurn' && (
-              <div className="space-y-3">
-                <div className="flex items-center justify-center gap-1 overflow-x-auto pb-1">
-                  {([-3, -2, -1, 0, 1, 2, 3] as HeadTurnValue[]).map((t) => {
-                    const active = selectedElement.headTurn === t;
-                    return (
-                      <button
-                        key={t}
-                        onClick={() =>
-                          updateElement<CharacterElement>(selectedElement.id, (c) => ({
-                            ...c,
-                            headTurn: t,
-                          }))
-                        }
-                        className={`p-2 border shrink-0 cursor-pointer ${
-                          active ? 'bg-white border-white shadow-[2px_2px_0_#000000]' : 'bg-[#F7F5F0]/90 border-transparent hover:border-white/70'
-                        }`}
-                      >
-                        <HeadTurnIcon turn={t} active={active} />
-                      </button>
-                    );
-                  })}
-                </div>
-                <input
-                  type="range"
-                  min={-3}
-                  max={3}
-                  step={1}
-                  value={selectedElement.headTurn}
-                  onChange={(e) =>
-                    updateElement<CharacterElement>(
-                      selectedElement.id,
-                      (c) => ({ ...c, headTurn: Number(e.target.value) as HeadTurnValue }),
-                      false
-                    )
-                  }
-                  className="w-full accent-white h-6"
-                />
-              </div>
-            )}
-
-            {charSubTab === 'pose' && (() => {
-              const currCharParts = resolveCharacterParts(
-                selectedElement.characterId,
-                selectedElement.pose,
-                selectedElement.expression,
-                selectedElement.parts
-              );
-              const qPose = normalizeSearchText(poseSearch);
-              const filteredPoses = STICK_POSE_CATALOG.filter((p) => {
-                if (poseCategory !== 'all' && p.category !== poseCategory) return false;
-                if (!qPose) return true;
-                const hay = normalizeSearchText(`${p.label} ${p.keywords.join(' ')}`);
-                return qPose.split(' ').every((t) => hay.includes(t));
-              });
-              return (
-                <div className="space-y-2.5">
-                  <div className="flex items-center gap-2">
-                    <div className="relative flex-1">
-                      <Search className="w-3.5 h-3.5 text-white/40 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="text"
-                        value={poseSearch}
-                        onChange={(e) => setPoseSearch(e.target.value)}
-                        placeholder="Tìm tư thế: chạy, ngồi, nhảy, đá, ngã, đọc..."
-                        className="w-full pl-8 pr-7 py-1.5 text-xs text-white placeholder:text-white/35 bg-[#121214] border border-[#363644] outline-none focus:border-white"
-                      />
-                      {poseSearch && (
-                        <button
-                          onClick={() => setPoseSearch('')}
-                          className="absolute right-2 top-1/2 -translate-y-1/2 text-white/50 hover:text-white cursor-pointer"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
-                    <span className="font-mono text-[10px] font-bold text-white/60 whitespace-nowrap">
-                      {filteredPoses.length} dáng
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-1 overflow-x-auto pb-1 studio-scroll">
-                    {STICK_POSE_CATEGORIES.map((cat) => (
-                      <button
-                        key={cat.id}
-                        onClick={() => setPoseCategory(cat.id)}
-                        className={`px-2.5 py-1 border text-[10px] font-mono font-bold uppercase whitespace-nowrap shrink-0 cursor-pointer ${
-                          poseCategory === cat.id
-                            ? 'bg-white text-[#121214] border-white'
-                            : 'bg-[#1c1c24] text-white/70 border-[#363644] hover:border-white/70 hover:text-white'
-                        }`}
-                      >
-                        {cat.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5 max-h-[34vh] overflow-y-auto pr-0.5 studio-scroll">
-                    {filteredPoses.map((p) => {
-                      const active = selectedElement.pose === p.id;
-                      const previewParts = { ...currCharParts, customRig: undefined };
-                      return (
-                        <button
-                          key={p.id}
-                          onClick={() =>
-                            updateElement<CharacterElement>(selectedElement.id, (c) => {
-                              const curr = resolveCharacterParts(c.characterId, c.pose, c.expression, c.parts);
-                              const nextParts = { ...curr, ...poseToParts(p.id, curr) };
-                              return {
-                                ...fitCharacterToBounds(c, nextParts, c.crop, c.cropBox, p.id),
-                                pose: p.id,
-                              };
-                            })
-                          }
-                          className={`flex flex-col items-center p-1.5 border-[1.5px] transition-colors cursor-pointer ${
-                            active
-                              ? 'bg-white text-[#121214] border-white shadow-[2px_2px_0_#000000]'
-                              : 'bg-[#1c1c24] text-white/85 border-[#363644] hover:border-white/80'
-                          }`}
-                        >
-                          <div className="w-full h-14 bg-white border border-black/10 flex items-center justify-center p-1 mb-1">
-                            <VectorCharacter
-                              characterId={selectedElement.characterId}
-                              pose={p.id}
-                              parts={previewParts}
-                              expression="none"
-                              className="w-full h-full"
-                            />
-                          </div>
-                          <span className="text-[10px] font-semibold leading-tight text-center line-clamp-2 w-full">
-                            {p.label}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })()}
-
-            {charSubTab === 'expression' && (() => {
-              const currParts = resolveCharacterParts(
-                selectedElement.characterId,
-                selectedElement.pose,
-                selectedElement.expression,
-                selectedElement.parts
-              );
-              const filteredExpressions =
-                expressionGroup === 'all'
-                  ? STICK_EXPRESSION_CATALOG
-                  : STICK_EXPRESSION_CATALOG.filter((exp) => exp.group === expressionGroup);
-              const previewHeadTurn: HeadTurnValue =
-                Math.abs(selectedElement.headTurn) === 3 ? 0 : selectedElement.headTurn;
-
-              return (
-                <div className="space-y-2.5">
-                  <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 studio-scroll">
-                    {EXPRESSION_GROUPS.map((grp) => {
-                      const active = expressionGroup === grp.id;
-                      return (
-                        <button
-                          key={grp.id}
-                          onClick={() => setExpressionGroup(grp.id)}
-                          className={`px-2.5 py-1 border-[1.5px] font-mono text-[10px] font-bold uppercase whitespace-nowrap shrink-0 cursor-pointer ${
-                            active
-                              ? 'bg-white text-[#121214] border-white shadow-[2px_2px_0_#000000]'
-                              : 'bg-[#1c1c24] text-white/75 border-[#363644] hover:border-white/70 hover:text-white'
-                          }`}
-                        >
-                          {grp.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5 max-h-[30vh] overflow-y-auto pr-0.5 studio-scroll">
-                    {filteredExpressions.map((exp) => {
-                      const active = selectedElement.expression === exp.id;
-                      const previewParts = {
-                        ...currParts,
-                        face: expressionToFace(exp.id),
-                        customRig: undefined,
-                      };
-                      return (
-                        <button
-                          key={exp.id}
-                          onClick={() =>
-                            updateElement<CharacterElement>(selectedElement.id, (c) => {
-                              const curr = resolveCharacterParts(
-                                c.characterId,
-                                c.pose,
-                                c.expression,
-                                c.parts
-                              );
-                              return {
-                                ...c,
-                                expression: exp.id,
-                                parts: { ...curr, face: expressionToFace(exp.id) },
-                              };
-                            })
-                          }
-                          className={`flex flex-col items-center p-1.5 border-[1.5px] transition-colors cursor-pointer ${
-                            active
-                              ? 'bg-white text-[#121214] border-white shadow-[2px_2px_0_#000000]'
-                              : 'bg-[#1c1c24] text-white/85 border-[#363644] hover:border-white/80'
-                          }`}
-                        >
-                          <div className="w-full h-11 bg-white border border-black/10 flex items-center justify-center p-0.5 mb-1">
-                            <VectorCharacter
-                              characterId={selectedElement.characterId}
-                              pose="stand"
-                              parts={previewParts}
-                              expression={exp.id}
-                              crop="closeup"
-                              headTurn={previewHeadTurn}
-                              className="w-full h-full"
-                            />
-                          </div>
-                          <span className="text-[10px] font-semibold leading-tight text-center line-clamp-1 w-full">
-                            {exp.label}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="flex items-center gap-2 flex-wrap pt-0.5 border-t border-dashed border-[#363644]">
-                    <span className="text-[11px] text-white/55">Màu nơ:</span>
-                    {SHIRT_COLORS.map((col) => {
-                      const activeColor = (currParts.bowColor || selectedElement.shirtColor) === col.value;
-                      return (
-                        <button
-                          key={col.value}
-                          onClick={() =>
-                            updateElement<CharacterElement>(selectedElement.id, (c) => {
-                              const curr = resolveCharacterParts(
-                                c.characterId,
-                                c.pose,
-                                c.expression,
-                                c.parts
-                              );
-                              return {
-                                ...c,
-                                shirtColor: col.value,
-                                parts: { ...curr, hasBow: true, bowColor: col.value },
-                              };
-                            })
-                          }
-                          title={col.label}
-                          className={`w-7 h-7 rounded-full border cursor-pointer ${
-                            activeColor
-                              ? 'ring-2 ring-white ring-offset-2 ring-offset-[#181820] border-white'
-                              : 'border-white/25'
-                          }`}
-                          style={{ backgroundColor: col.value }}
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })()}
-
-            {charSubTab === 'crop' && (() => {
-              const currParts = resolveCharacterParts(
-                selectedElement.characterId,
-                selectedElement.pose,
-                selectedElement.expression,
-                selectedElement.parts
-              );
-              const currBounds = getCharacterBounds(
-                currParts,
-                selectedElement.crop,
-                selectedElement.cropBox,
-                selectedElement.pose,
-                selectedElement.bodyTurn,
-                selectedElement.headTurn
-              );
-              const setEdge = (edge: keyof CharacterCropBox, val: number) => {
-                const nextBox: CharacterCropBox = { ...currBounds, [edge]: val };
-                if (edge === 'left') nextBox.left = Math.min(val, nextBox.right - 40);
-                if (edge === 'right') nextBox.right = Math.max(val, nextBox.left + 40);
-                if (edge === 'top') nextBox.top = Math.min(val, nextBox.bottom - 40);
-                if (edge === 'bottom') nextBox.bottom = Math.max(val, nextBox.top + 40);
-                updateElement<CharacterElement>(
-                  selectedElement.id,
-                  (el) => fitCharacterToBounds(el, currParts, el.crop, nextBox),
-                  false
-                );
-              };
-              return (
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2 px-1">
-                    <span className="text-[11px] text-white/65 leading-snug">
-                      Kéo trực tiếp 4 cạnh hoặc 4 góc trên khung hình để cắt / mở rộng tự do
-                    </span>
-                    <button
-                      onClick={() => handleCropChange(selectedElement, 'full', undefined)}
-                      className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 border border-[#363644] bg-[#1c1c24] hover:bg-[#252530] text-[11px] font-semibold text-white cursor-pointer"
-                    >
-                      <RotateCcw className="w-3 h-3" />
-                      Đặt lại
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 px-1">
-                    <label className="flex items-center gap-2 text-[11px] text-white/70">
-                      <span className="w-10 shrink-0">Trên</span>
-                      <input
-                        type="range"
-                        min={-80}
-                        max={280}
-                        step={2}
-                        value={Math.round(currBounds.top)}
-                        onChange={(e) => setEdge('top', Number(e.target.value))}
-                        className="flex-1 accent-white h-5"
-                      />
-                    </label>
-                    <label className="flex items-center gap-2 text-[11px] text-white/70">
-                      <span className="w-10 shrink-0">Dưới</span>
-                      <input
-                        type="range"
-                        min={80}
-                        max={600}
-                        step={2}
-                        value={Math.round(currBounds.bottom)}
-                        onChange={(e) => setEdge('bottom', Number(e.target.value))}
-                        className="flex-1 accent-white h-5"
-                      />
-                    </label>
-                    <label className="flex items-center gap-2 text-[11px] text-white/70">
-                      <span className="w-10 shrink-0">Trái</span>
-                      <input
-                        type="range"
-                        min={-120}
-                        max={120}
-                        step={2}
-                        value={Math.round(currBounds.left)}
-                        onChange={(e) => setEdge('left', Number(e.target.value))}
-                        className="flex-1 accent-white h-5"
-                      />
-                    </label>
-                    <label className="flex items-center gap-2 text-[11px] text-white/70">
-                      <span className="w-10 shrink-0">Phải</span>
-                      <input
-                        type="range"
-                        min={80}
-                        max={340}
-                        step={2}
-                        value={Math.round(currBounds.right)}
-                        onChange={(e) => setEdge('right', Number(e.target.value))}
-                        className="flex-1 accent-white h-5"
-                      />
-                    </label>
-                  </div>
-                </div>
-              );
-            })()}
-          </div>
-        </div>
-      )}
+      {/* Character customization now lives in the fixed right CharacterCustomizerSidebar */}
 
       {/* BUBBLE / TEXT QUICK EDIT BAR */}
       {selectedElement && (selectedElement.type === 'bubble' || selectedElement.type === 'text') && (
@@ -4336,69 +5448,92 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
         </div>
       )}
 
-      {/* ADD DRAWER (Stick Figure Characters + Custom SVG/PNG/WebP Import) */}
-      {drawer === 'add' && (
-        <div className="pointer-events-auto bg-[#181820] border-t-2 border-[#363644] shadow-[0_-6px_0_rgba(0,0,0,0.45)] px-4 pt-2 pb-4 max-h-[60vh] overflow-y-auto studio-scroll text-white">
-          <div className="w-10 h-1 bg-white/25 mx-auto mb-3" />
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <div>
-              <span className="font-mono text-xs font-bold uppercase tracking-[0.06em] text-white">
-                Nhân vật Stick (Người lớn & Trẻ con)
-              </span>
-            </div>
-            <button
-              onClick={() => setDrawer('none')}
-              className="w-8 h-8 flex items-center justify-center border border-[#363644] bg-[#1c1c24] hover:bg-white hover:text-[#121214] text-white/80 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="text-[11px] text-white/55 mb-2.5">
-            Phân biệt Nam/Nữ bằng nơ tóc · 70 tư thế có sẵn + kéo trực tiếp từng khớp tay, chân, đầu trên khung hình
-          </div>
-
-          {uploadNotice && (
-            <div
-              className={`mb-2.5 px-3 py-2 text-xs font-medium border ${
-                uploadNotice.tone === 'ok'
-                  ? 'bg-emerald-950/70 text-emerald-200 border-emerald-500/40'
-                  : 'bg-red-950/70 text-red-200 border-red-500/40'
-              }`}
-            >
-              {uploadNotice.text}
-            </div>
-          )}
-
-          {/* Stick Figure Character Horizontal Snap Carousel */}
-          <div className="flex items-stretch gap-3.5 overflow-x-auto pb-3 snap-x snap-mandatory studio-scroll">
-            {CHARACTER_CATALOG.map((ch) => (
-              <div
-                key={ch.id}
-                onClick={() => addRigCharacter(ch.id)}
-                className="flex flex-col items-center shrink-0 w-24 sm:w-28 snap-start cursor-pointer active:scale-[0.98] transition-transform"
-              >
-                <div className="w-24 h-40 sm:w-28 sm:h-44 rounded-xl bg-white border border-black/[0.08] flex items-end justify-center mb-1.5 p-2">
-                  <VectorCharacter
-                    characterId={ch.id}
-                    pose={ch.defaultPose}
-                    parts={DEFAULT_PARTS_BY_CHARACTER[ch.id]}
-                    expression="none"
-                    className="w-full h-full"
-                  />
-                </div>
-                <span className="text-xs font-bold text-white text-center truncate max-w-full">{ch.name}</span>
-                <span className="text-[10px] text-white/55 mb-1.5 truncate max-w-full">{ch.role}</span>
-                <span className="w-full py-1.5 text-center font-mono text-[10px] font-bold uppercase text-white bg-[#1c1c24] border border-[#363644]">
-                  Thêm
+      {/* ADD DRAWER (Docked in Right Sidebar on PC, Bottom Sheet on Mobile) */}
+      {isPanelVisible('add') &&
+        maybeRenderDocked(
+          <div
+            className={
+              isDesktopDockedSidebar
+                ? 'h-full flex-1 min-h-0 px-3 pt-2.5 pb-4 overflow-y-auto studio-scroll text-white'
+                : 'pointer-events-auto bg-[#181820] border-t-2 border-[#363644] shadow-[0_-6px_0_rgba(0,0,0,0.45)] px-4 pt-2 pb-4 max-h-[60vh] overflow-y-auto studio-scroll text-white'
+            }
+          >
+            {!isDesktopDockedSidebar && <div className="w-10 h-1 bg-white/25 mx-auto mb-3" />}
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <div>
+                <span className="font-mono text-xs font-bold uppercase tracking-[0.06em] text-white">
+                  Nhân vật Stick (Người lớn & Trẻ con)
                 </span>
               </div>
-            ))}
+              {!isDesktopDockedSidebar && (
+                <button
+                  onClick={() => setDrawer('none')}
+                  className="w-8 h-8 flex items-center justify-center border border-[#363644] bg-[#1c1c24] hover:bg-white hover:text-[#121214] text-white/80 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            <div className="text-[11px] text-white/55 mb-2.5">
+              Phân biệt Nam/Nữ bằng nơ tóc · 70 tư thế có sẵn + kéo trực tiếp từng khớp tay, chân, đầu trên khung hình
+            </div>
+
+            {uploadNotice && (
+              <div
+                className={`mb-2.5 px-3 py-2 text-xs font-medium border ${
+                  uploadNotice.tone === 'ok'
+                    ? 'bg-emerald-950/70 text-emerald-200 border-emerald-500/40'
+                    : 'bg-red-950/70 text-red-200 border-red-500/40'
+                }`}
+              >
+                {uploadNotice.text}
+              </div>
+            )}
+
+            {/* Stick Figure Character Grid (vertical on desktop sidebar) / Horizontal Carousel on mobile */}
+            <div
+              className={
+                isDesktopDockedSidebar
+                  ? 'grid grid-cols-2 gap-2.5 pb-2'
+                  : 'flex items-stretch gap-3.5 overflow-x-auto pb-3 snap-x snap-mandatory studio-scroll'
+              }
+            >
+              {CHARACTER_CATALOG.map((ch) => (
+                <div
+                  key={ch.id}
+                  onClick={() => addRigCharacter(ch.id)}
+                  className={`flex flex-col items-center cursor-pointer active:scale-[0.98] transition-transform ${
+                    isDesktopDockedSidebar ? 'w-full' : 'shrink-0 w-24 sm:w-28 snap-start'
+                  }`}
+                >
+                  <div
+                    className={`rounded-xl bg-white border border-black/[0.08] flex items-end justify-center mb-1.5 p-2 ${
+                      isDesktopDockedSidebar ? 'w-full h-36' : 'w-24 h-40 sm:w-28 sm:h-44'
+                    }`}
+                  >
+                    <VectorCharacter
+                      characterId={ch.id}
+                      pose={ch.defaultPose}
+                      parts={DEFAULT_PARTS_BY_CHARACTER[ch.id]}
+                      expression="none"
+                      className="w-full h-full"
+                    />
+                  </div>
+                  <span className="text-xs font-bold text-white text-center truncate max-w-full">{ch.name}</span>
+                  <span className="text-[10px] text-white/55 mb-1.5 truncate max-w-full">{ch.role}</span>
+                  <span className="w-full py-1 text-center font-mono text-[10px] font-bold uppercase text-white bg-[#1c1c24] border border-[#363644] hover:bg-white hover:text-[#121214]">
+                    Thêm
+                  </span>
+                </div>
+              ))}
             {characterLibraryAssets.map((item) => (
               <div
                 key={item.id}
                 onClick={() => addCustomAssetToCanvas(item)}
-                className="relative group flex flex-col items-center shrink-0 w-24 sm:w-28 snap-start cursor-pointer active:scale-[0.98] transition-transform"
+                className={`relative group flex flex-col items-center cursor-pointer active:scale-[0.98] transition-transform ${
+                  isDesktopDockedSidebar ? 'w-full' : 'shrink-0 w-24 sm:w-28 snap-start'
+                }`}
               >
                 {item.source !== 'folder' && (
                   <button
@@ -4412,9 +5547,13 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     <X className="w-3 h-3" />
                   </button>
                 )}
-                <div className="w-24 h-40 sm:w-28 sm:h-44 rounded-lg bg-[#F7F5F0] border border-white/80 flex items-end justify-center mb-1.5 p-1.5 overflow-hidden">
+                <div
+                  className={`rounded-lg bg-[#F7F5F0] border border-white/80 flex items-end justify-center mb-1.5 p-1.5 overflow-hidden ${
+                    isDesktopDockedSidebar ? 'w-full h-36' : 'w-24 h-40 sm:w-28 sm:h-44'
+                  }`}
+                >
                   <img
-                    src={item.src}
+                    src={item.thumbnail || item.src}
                     alt={item.name}
                     draggable={false}
                     className="w-full h-full object-contain"
@@ -4435,17 +5574,31 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
             ))}
             <div
               onClick={openQuickCharacterUpload}
-              className="flex flex-col items-center justify-center shrink-0 w-24 h-[212px] snap-start border-2 border-dashed border-[#444455] text-white/65 cursor-pointer hover:border-white hover:text-white px-2.5 text-center gap-2"
+              className={`flex flex-col items-center justify-center border-2 border-dashed border-[#444455] text-white/65 cursor-pointer hover:border-white hover:text-white px-2.5 text-center gap-2 ${
+                isDesktopDockedSidebar ? 'w-full h-36' : 'shrink-0 w-24 h-[212px] snap-start'
+              }`}
             >
               <FolderPlus className="w-6 h-6" />
               <span className="text-[11px] font-semibold leading-tight">Tải ảnh nhân vật</span>
+            </div>
+            <div
+              onClick={() => {
+                setSheetImportCategory('character');
+                setSheetImportOpen(true);
+              }}
+              className={`flex flex-col items-center justify-center border-2 border-dashed border-sky-400/50 text-sky-300 cursor-pointer hover:border-sky-300 hover:bg-sky-500/10 px-2.5 text-center gap-2 ${
+                isDesktopDockedSidebar ? 'w-full h-36' : 'shrink-0 w-24 h-[212px] snap-start'
+              }`}
+            >
+              <Scissors className="w-6 h-6" />
+              <span className="text-[11px] font-semibold leading-tight">Tách sheet → SVG</span>
             </div>
           </div>
 
           <div className="h-px bg-[#2e2e38] my-3" />
 
           {/* Layout essentials: Text, Speech Bubbles, Upload (geometric shapes removed) */}
-          <div className="grid grid-cols-5 gap-1">
+          <div className={isDesktopDockedSidebar ? 'grid grid-cols-3 gap-1' : 'grid grid-cols-5 gap-1'}>
             <QuickToolBtn icon={<Type className="w-5 h-5" />} label="Chữ" onClick={addText} />
             <QuickToolBtn icon={<MessageSquare className="w-5 h-5" />} label="Thoại" onClick={() => addBubble('speech-rect')} />
             <QuickToolBtn icon={<MessageCircle className="w-5 h-5" />} label="Thoại tròn" onClick={() => addBubble('speech-oval')} />
@@ -4453,51 +5606,64 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
             <QuickToolBtn icon={<Upload className="w-5 h-5" />} label="Tải ảnh" onClick={() => fileInputRef.current?.click()} />
           </div>
         </div>
-      )}
+        )}
 
-      {/* SEARCH & ASSET LIBRARY DRAWER (with Phông nền Pro, Đạo cụ, Thư viện riêng & Custom Categories!) */}
-      {drawer === 'search' && (
-        <div className="pointer-events-auto bg-[#181820] border-t-2 border-[#363644] shadow-[0_-6px_0_rgba(0,0,0,0.45)] px-4 pt-2 pb-4 h-[68vh] sm:h-[64vh] max-h-full flex flex-col text-white">
-          <div className="w-10 h-1 bg-white/25 mx-auto mb-2.5 shrink-0" />
-          <div className="flex items-center gap-2 mb-2.5 shrink-0">
+      {/* SEARCH & ASSET LIBRARY DRAWER (Docked in Right Sidebar on PC, Bottom Sheet on Mobile) */}
+      {isPanelVisible('search') &&
+        maybeRenderDocked(
+        <div
+          className={
+            isDesktopDockedSidebar
+              ? 'h-full flex-1 min-h-0 px-2.5 pt-2.5 pb-3 flex flex-col text-white overflow-hidden'
+              : 'pointer-events-auto bg-[#181820] border-t-2 border-[#363644] shadow-[0_-6px_0_rgba(0,0,0,0.45)] px-4 pt-2 pb-4 h-[68vh] sm:h-[64vh] max-h-full flex flex-col text-white'
+          }
+        >
+          {!isDesktopDockedSidebar && <div className="w-10 h-1 bg-white/25 mx-auto mb-2.5 shrink-0" />}
+          <div className="flex items-center gap-1.5 mb-2 shrink-0">
             {activeCategory && libraryTab === 'assets' && (
               <button
                 onClick={() => setActiveCategory(null)}
-                className="h-9 px-2.5 inline-flex items-center gap-1.5 border border-[#363644] bg-[#1c1c24] hover:bg-white hover:text-[#121214] text-white font-mono text-[11px] font-bold uppercase shrink-0 cursor-pointer"
+                className="h-8 px-2 inline-flex items-center gap-1 border border-[#363644] bg-[#1c1c24] hover:bg-white hover:text-[#121214] text-white font-mono text-[10px] font-bold uppercase shrink-0 cursor-pointer"
                 title="Quay lại danh mục Đạo cụ"
               >
-                <ArrowLeft className="w-4 h-4" />
-                <span className="hidden xs:inline">Quay lại</span>
+                <ArrowLeft className="w-3.5 h-3.5" />
+                {!isDesktopDockedSidebar && <span className="hidden xs:inline">Quay lại</span>}
               </button>
             )}
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" />
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-3.5 h-3.5 text-white/40 absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm đạo cụ, bối cảnh, từ khóa ảnh đã tải..."
-                className="w-full pl-9 pr-8 py-2 text-sm text-white placeholder:text-white/30 bg-[#121214] border-[1.5px] border-[#363644] outline-none focus:border-white"
+                placeholder={isDesktopDockedSidebar ? 'Tìm đạo cụ, bối cảnh...' : 'Tìm đạo cụ, bối cảnh, từ khóa ảnh đã tải...'}
+                className="w-full pl-8 pr-7 py-1.5 text-xs text-white placeholder:text-white/30 bg-[#121214] border-[1.5px] border-[#363644] outline-none focus:border-white"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/50 hover:text-white cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-white/50 hover:text-white cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
-            <button
-              onClick={() => setDrawer('none')}
-              className="w-9 h-9 flex items-center justify-center border border-[#363644] bg-[#1c1c24] hover:bg-white hover:text-[#121214] text-white/80 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            {!isDesktopDockedSidebar && (
+              <button
+                onClick={() => setDrawer('none')}
+                className="w-9 h-9 flex items-center justify-center border border-[#363644] bg-[#1c1c24] hover:bg-white hover:text-[#121214] text-white/80 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
           {/* Library Tabs + Custom Categories + Add Category */}
-          <div className="flex items-center gap-1 border-b border-[#2e2e38] pb-2 mb-3 overflow-x-auto shrink-0">
+          <div
+            className={`flex items-center gap-1 border-b border-[#2e2e38] overflow-x-auto min-w-0 studio-scroll shrink-0 ${
+              isDesktopDockedSidebar ? 'pb-1.5 mb-2' : 'pb-2 mb-3'
+            }`}
+          >
             {(
               [
                 { id: 'all', label: 'Tất cả' },
@@ -4517,7 +5683,9 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                   setCategoryFormMode('closed');
                   setConfirmDeleteCatId(null);
                 }}
-                className={`px-3 py-1.5 font-mono text-[11px] font-bold uppercase whitespace-nowrap shrink-0 transition-colors border cursor-pointer ${
+                className={`font-mono font-bold uppercase whitespace-nowrap shrink-0 transition-colors border cursor-pointer ${
+                  isDesktopDockedSidebar ? 'px-2 py-1 text-[10px]' : 'px-3 py-1.5 text-[11px]'
+                } ${
                   libraryTab === t.id
                     ? 'bg-white text-[#121214] border-white'
                     : 'text-white/65 border-transparent hover:bg-[#252530] hover:text-white'
@@ -4539,7 +5707,9 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     setCategoryFormMode('closed');
                     setConfirmDeleteCatId(null);
                   }}
-                  className={`px-3 py-1.5 font-mono text-[11px] font-bold uppercase whitespace-nowrap shrink-0 transition-colors border inline-flex items-center gap-1.5 cursor-pointer ${
+                  className={`font-mono font-bold uppercase whitespace-nowrap shrink-0 transition-colors border inline-flex items-center gap-1 cursor-pointer ${
+                    isDesktopDockedSidebar ? 'px-2 py-1 text-[10px]' : 'px-3 py-1.5 text-[11px]'
+                  } ${
                     isActive
                       ? 'bg-white text-[#121214] border-white'
                       : 'text-white/80 border-[#363644] bg-[#141418] hover:bg-[#252530] hover:text-white'
@@ -4555,15 +5725,21 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
 
             <button
               onClick={openCreateCategoryForm}
-              className="px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase whitespace-nowrap shrink-0 transition-colors border border-dashed border-[#555566] text-white/75 hover:border-white hover:text-white hover:bg-[#252530] inline-flex items-center gap-1 cursor-pointer ml-1"
+              className={`font-mono font-bold uppercase whitespace-nowrap shrink-0 transition-colors border border-dashed border-[#555566] text-white/75 hover:border-white hover:text-white hover:bg-[#252530] inline-flex items-center gap-1 cursor-pointer ml-1 ${
+                isDesktopDockedSidebar ? 'px-2 py-1 text-[10px]' : 'px-2.5 py-1.5 text-[11px]'
+              }`}
               title="Thêm phân loại thư viện mới"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3 h-3" />
               Thêm mục
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto studio-scroll space-y-3">
+          <div
+            className={`flex-1 min-h-0 overflow-y-auto studio-scroll ${
+              isDesktopDockedSidebar ? 'space-y-2.5 pr-0.5' : 'space-y-3'
+            }`}
+          >
             {/* Notice Banner */}
             {uploadNotice && (
               <div
@@ -4600,7 +5776,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className={isDesktopDockedSidebar ? 'grid grid-cols-1 gap-2.5' : 'grid grid-cols-1 sm:grid-cols-2 gap-3'}>
                   <div className="space-y-1">
                     <label className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-white/70">
                       Tên phân loại *
@@ -4643,7 +5819,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className={isDesktopDockedSidebar ? 'grid grid-cols-1 gap-2.5' : 'grid grid-cols-1 sm:grid-cols-2 gap-3'}>
                   <div className="space-y-1">
                     <label className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-white/70">
                       Từ khóa tự động lập chỉ mục (cách nhau dấu phẩy)
@@ -4703,7 +5879,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     <X className="w-3 h-3" />
                   </button>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className={isDesktopDockedSidebar ? 'grid grid-cols-1 gap-2' : 'grid grid-cols-1 sm:grid-cols-3 gap-2.5'}>
                   <input
                     type="text"
                     value={assetNameInput}
@@ -4776,7 +5952,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                       Xem tất cả
                     </button>
                   </div>
-                  <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2">
+                  <div className={isDesktopDockedSidebar ? 'grid grid-cols-3 gap-1.5' : 'grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2'}>
                     {globalIndexedMatches.slice(0, 12).map((item) => (
                       <button
                         key={item.id}
@@ -4784,7 +5960,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                         className="flex flex-col items-center p-2 border-[1.5px] border-[#363644] hover:border-white bg-white text-center cursor-pointer"
                       >
                         <img
-                          src={item.src}
+                          src={item.thumbnail || item.src}
                           alt={item.name}
                           className={`w-full h-14 object-contain mb-1 ${
                             item.format === 'svg' ? '' : 'mix-blend-multiply'
@@ -4860,18 +6036,64 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
               return (
                 <div className="space-y-3">
                   {/* Action bar + Quick Filter Pills */}
-                  <div className="flex items-center justify-between gap-2 flex-wrap bg-[#141418] border border-[#363644] px-3 py-2">
+                  <div
+                    className={`flex items-center justify-between gap-1.5 flex-wrap bg-[#141418] border border-[#363644] ${
+                      isDesktopDockedSidebar ? 'p-2' : 'px-3 py-2'
+                    }`}
+                  >
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <button
                         onClick={() => triggerCategoryUpload(isCustomCatFilter ? allFilter : CATEGORY_META.some((m) => m.id === allFilter) ? allFilter : allFilter === 'background' ? 'background' : allFilter === 'character' ? 'character' : 'prop', true)}
-                        className="btn-ink-solid inline-flex items-center gap-1 px-2.5 py-1 font-mono text-[10px] font-bold uppercase cursor-pointer"
+                        className="btn-ink-solid inline-flex items-center gap-1 px-2 py-1 font-mono text-[10px] font-bold uppercase whitespace-nowrap cursor-pointer"
                       >
                         <Upload className="w-3 h-3" />
                         Tải ảnh lên
                       </button>
                       <button
+                        onClick={() => {
+                          setSheetImportCategory(
+                            isCustomCatFilter
+                              ? allFilter
+                              : CATEGORY_META.some((m) => m.id === allFilter)
+                                ? allFilter
+                                : allFilter === 'background'
+                                  ? 'background'
+                                  : allFilter === 'character'
+                                    ? 'character'
+                                    : 'prop'
+                          );
+                          setSheetImportOpen(true);
+                        }}
+                        className="inline-flex items-center gap-1 px-2 py-1 border border-sky-400/70 bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 font-mono text-[10px] font-bold uppercase whitespace-nowrap cursor-pointer"
+                      >
+                        <Scissors className="w-3 h-3" />
+                        Tách sheet → SVG
+                      </button>
+                      <button
+                        onClick={() => {
+                          setSvgTransferMode('export');
+                          setSvgTransferOpen(true);
+                        }}
+                        className="inline-flex items-center gap-1 px-2 py-1 border border-emerald-400/60 bg-emerald-500/12 hover:bg-emerald-500/22 text-emerald-200 font-mono text-[10px] font-bold uppercase whitespace-nowrap cursor-pointer"
+                        title="Chọn và xuất gói thư viện SVG mang sang máy khác"
+                      >
+                        <Download className="w-3 h-3" />
+                        Xuất SVG
+                      </button>
+                      <button
+                        onClick={() => {
+                          setSvgTransferMode('import');
+                          setSvgTransferOpen(true);
+                        }}
+                        className="inline-flex items-center gap-1 px-2 py-1 border border-emerald-400/60 bg-emerald-500/12 hover:bg-emerald-500/22 text-emerald-200 font-mono text-[10px] font-bold uppercase whitespace-nowrap cursor-pointer"
+                        title="Nhập tệp nén SVG (.zip), gói thư viện (.json) hoặc nhiều file .svg"
+                      >
+                        <Upload className="w-3 h-3" />
+                        Nhập SVG
+                      </button>
+                      <button
                         onClick={openCreateCategoryForm}
-                        className="btn-ink-outline inline-flex items-center gap-1 px-2.5 py-1 font-mono text-[10px] font-bold uppercase cursor-pointer"
+                        className="btn-ink-outline inline-flex items-center gap-1 px-2 py-1 font-mono text-[10px] font-bold uppercase whitespace-nowrap cursor-pointer"
                       >
                         <Plus className="w-3 h-3" />
                         Tạo mục mới
@@ -4880,7 +6102,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     <div className="flex items-center gap-1.5">
                       <button
                         onClick={() => setManageBuiltIns((v) => !v)}
-                        className={`px-2.5 py-1 border font-mono text-[10px] font-bold uppercase cursor-pointer ${
+                        className={`px-2 py-1 border font-mono text-[10px] font-bold uppercase whitespace-nowrap cursor-pointer ${
                           manageBuiltIns
                             ? 'bg-white text-[#121214] border-white'
                             : 'bg-[#1c1c24] text-white/75 border-[#363644] hover:border-white'
@@ -4891,7 +6113,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                       {hiddenBuiltInIds.length > 0 && (
                         <button
                           onClick={restoreAllBuiltIns}
-                          className="px-2 py-1 border border-[#363644] bg-[#1c1c24] text-[10px] font-mono text-amber-300 hover:border-amber-300 cursor-pointer"
+                          className="px-2 py-1 border border-[#363644] bg-[#1c1c24] text-[10px] font-mono text-amber-300 hover:border-amber-300 whitespace-nowrap cursor-pointer"
                         >
                           Hiện lại ({hiddenBuiltInIds.length})
                         </button>
@@ -4900,7 +6122,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                   </div>
 
                   {/* Unified filter pills */}
-                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 studio-scroll min-w-0">
                     {(
                       [
                         { id: 'all', label: 'Tất cả' },
@@ -4915,7 +6137,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                       <button
                         key={f.id}
                         onClick={() => setAllFilter(f.id)}
-                        className={`px-2.5 py-1 border font-mono text-[10px] font-bold uppercase whitespace-nowrap shrink-0 cursor-pointer ${
+                        className={`px-2 py-1 border font-mono text-[10px] font-bold uppercase whitespace-nowrap shrink-0 cursor-pointer ${
                           allFilter === f.id
                             ? 'bg-white text-[#121214] border-white'
                             : 'bg-[#1c1c24] text-white/70 border-[#363644] hover:border-white/70 hover:text-white'
@@ -4928,46 +6150,55 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
 
                   {/* Quick Text/Bubbles row when filter is all */}
                   {allFilter === 'all' && !q && (
-                    <div className="grid grid-cols-4 gap-1.5">
+                    <div className="grid grid-cols-4 gap-1">
                       <button
                         onClick={addText}
-                        className="flex items-center justify-center gap-1.5 py-2 border border-[#363644] bg-[#1c1c24] hover:border-white text-[11px] font-mono font-bold uppercase text-white cursor-pointer"
+                        className="flex items-center justify-center gap-1 py-1.5 border border-[#363644] bg-[#1c1c24] hover:border-white text-[10px] font-mono font-bold uppercase text-white whitespace-nowrap cursor-pointer"
                       >
-                        <Type className="w-3.5 h-3.5" />
+                        <Type className="w-3.5 h-3.5 shrink-0" />
                         Chữ
                       </button>
                       <button
                         onClick={() => addBubble('speech-rect')}
-                        className="flex items-center justify-center gap-1.5 py-2 border border-[#363644] bg-[#1c1c24] hover:border-white text-[11px] font-mono font-bold uppercase text-white cursor-pointer"
+                        className="flex items-center justify-center gap-1 py-1.5 border border-[#363644] bg-[#1c1c24] hover:border-white text-[10px] font-mono font-bold uppercase text-white whitespace-nowrap cursor-pointer"
                       >
-                        <MessageSquare className="w-3.5 h-3.5" />
+                        <MessageSquare className="w-3.5 h-3.5 shrink-0" />
                         Thoại
                       </button>
                       <button
                         onClick={() => addBubble('speech-oval')}
-                        className="flex items-center justify-center gap-1.5 py-2 border border-[#363644] bg-[#1c1c24] hover:border-white text-[11px] font-mono font-bold uppercase text-white cursor-pointer"
+                        className="flex items-center justify-center gap-1 py-1.5 border border-[#363644] bg-[#1c1c24] hover:border-white text-[10px] font-mono font-bold uppercase text-white whitespace-nowrap cursor-pointer"
                       >
-                        <MessageCircle className="w-3.5 h-3.5" />
+                        <MessageCircle className="w-3.5 h-3.5 shrink-0" />
                         Tròn
                       </button>
                       <button
                         onClick={() => addBubble('thought')}
-                        className="flex items-center justify-center gap-1.5 py-2 border border-[#363644] bg-[#1c1c24] hover:border-white text-[11px] font-mono font-bold uppercase text-white cursor-pointer"
+                        className="flex items-center justify-center gap-1 py-1.5 border border-[#363644] bg-[#1c1c24] hover:border-white text-[10px] font-mono font-bold uppercase text-white whitespace-nowrap cursor-pointer"
                       >
-                        <Cloud className="w-3.5 h-3.5" />
+                        <Cloud className="w-3.5 h-3.5 shrink-0" />
                         Nghĩ
                       </button>
                     </div>
                   )}
 
                   {/* Combined Unified Asset Grid */}
-                  <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2">
+                  <div className={isDesktopDockedSidebar ? 'grid grid-cols-3 gap-1.5' : 'grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2'}>
                     {/* Uploaded & Custom Indexed Assets */}
                     {filteredCustomForAll.map((item) => (
                       <div
                         key={`cu-${item.id}`}
+                        draggable={!isMobileViewport}
+                        onDragStart={(e) => {
+                          e.dataTransfer.effectAllowed = 'copy';
+                          e.dataTransfer.setData(
+                            'application/x-phancanhvn-asset',
+                            JSON.stringify({ kind: 'custom', id: item.id })
+                          );
+                        }}
                         onClick={() => addCustomAssetToCanvas(item)}
                         className="relative group flex flex-col items-center p-2 border-[1.5px] border-[#363644] hover:border-white bg-white cursor-pointer"
+                        title={`${item.name} (Nhấp hoặc kéo thả vào khung vẽ)`}
                       >
                         {item.source !== 'folder' && (
                           <div
@@ -4991,7 +6222,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                           </div>
                         )}
                         <img
-                          src={item.src}
+                          src={item.thumbnail || item.src}
                           alt={item.name}
                           className={`w-full h-14 object-contain mb-1 ${
                             item.format === 'svg' ? '' : 'mix-blend-multiply'
@@ -5013,8 +6244,17 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                       visibleRigChars.map((ch) => (
                         <button
                           key={`rig-${ch.id}`}
+                          draggable={!isMobileViewport}
+                          onDragStart={(e) => {
+                            e.dataTransfer.effectAllowed = 'copy';
+                            e.dataTransfer.setData(
+                              'application/x-phancanhvn-asset',
+                              JSON.stringify({ kind: 'rig', id: ch.id })
+                            );
+                          }}
                           onClick={() => addRigCharacter(ch.id)}
                           className="flex flex-col items-center p-2 border-[1.5px] border-[#363644] hover:border-white bg-white cursor-pointer"
+                          title={`${ch.name} (Nhấp hoặc kéo thả vào khung vẽ)`}
                         >
                           <div className="w-12 h-14 flex items-center justify-center mb-1">
                             <VectorCharacter
@@ -5167,7 +6407,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     <div className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-white/60">
                       Bối cảnh từ thư mục & tải lên ({filteredBackgroundAssets.length})
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className={isDesktopDockedSidebar ? 'grid grid-cols-1 gap-2.5' : 'grid grid-cols-1 sm:grid-cols-2 gap-3'}>
                       {filteredBackgroundAssets.map((bg) => (
                         <div
                           key={bg.id}
@@ -5214,7 +6454,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                   </div>
                 )}
                 {filteredInkTemplates.filter((t) => manageBuiltIns || !hiddenBuiltInSet.has(`inktpl:${t.id}`)).length > 0 && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className={isDesktopDockedSidebar ? 'grid grid-cols-1 gap-2.5' : 'grid grid-cols-1 sm:grid-cols-2 gap-3'}>
                     {filteredInkTemplates
                       .filter((t) => manageBuiltIns || !hiddenBuiltInSet.has(`inktpl:${t.id}`))
                       .map((tpl) => {
@@ -5251,7 +6491,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     <div className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-white/60">
                       Mẫu bối cảnh cơ bản
                     </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                    <div className={isDesktopDockedSidebar ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-2 sm:grid-cols-3 gap-2.5'}>
                       {filteredTemplates
                         .filter((t) => manageBuiltIns || !hiddenBuiltInSet.has(`tpl:${t.id}`))
                         .map((tpl) => {
@@ -5321,7 +6561,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className={isDesktopDockedSidebar ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-2 sm:grid-cols-4 gap-3'}>
                   {CATEGORY_META.map((cat) => {
                     const previewProps = PROP_CATALOG.filter((p) => p.category === cat.id).slice(0, 3);
                     const uploadedInSub = uploadedAssets.filter((a) => a.category === cat.id).length;
@@ -5385,7 +6625,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     <div className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-white/60">
                       Đạo cụ đã tải lên ({filteredPropCustomAssets.length})
                     </div>
-                    <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2">
+                    <div className={isDesktopDockedSidebar ? 'grid grid-cols-3 gap-1.5' : 'grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2'}>
                       {filteredPropCustomAssets.map((item) => (
                         <div
                           key={item.id}
@@ -5414,7 +6654,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                             </div>
                           )}
                           <img
-                            src={item.src}
+                            src={item.thumbnail || item.src}
                             alt={item.name}
                             className={`w-full h-14 object-contain mb-1 ${
                               item.format === 'svg' ? '' : 'mix-blend-multiply'
@@ -5514,7 +6754,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                 </div>
 
                 {filteredTemplates.filter((t) => manageBuiltIns || !hiddenBuiltInSet.has(`tpl:${t.id}`)).length > 0 && (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  <div className={isDesktopDockedSidebar ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-2 sm:grid-cols-3 gap-2.5'}>
                     {filteredTemplates
                       .filter((t) => manageBuiltIns || !hiddenBuiltInSet.has(`tpl:${t.id}`))
                       .map((tpl) => {
@@ -5543,7 +6783,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                   </div>
                 )}
 
-                <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2">
+                <div className={isDesktopDockedSidebar ? 'grid grid-cols-3 gap-1.5' : 'grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2'}>
                   {/* Uploaded images inside this subcategory */}
                   {filteredPropCustomAssets.map((item) => (
                     <div
@@ -5573,7 +6813,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                         </div>
                       )}
                       <img
-                        src={item.src}
+                        src={item.thumbnail || item.src}
                         alt={item.name}
                         className={`w-14 h-14 object-contain mb-1 ${
                           item.format === 'svg' ? '' : 'mix-blend-multiply'
@@ -5703,12 +6943,45 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                       {isIndexingAssets ? 'Đang quét...' : 'Chọn tệp ảnh từ máy'}
                     </button>
                     <button
+                      onClick={() => {
+                        setSheetImportCategory(uploadCategory);
+                        setSheetImportOpen(true);
+                      }}
+                      disabled={isIndexingAssets}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-sky-400/70 bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 font-mono text-[11px] font-bold uppercase cursor-pointer disabled:opacity-50"
+                    >
+                      <Scissors className="w-3.5 h-3.5" />
+                      Tách sheet → SVG
+                    </button>
+                    <button
                       onClick={() => customFolderInputRef.current?.click()}
                       disabled={isIndexingAssets}
                       className="btn-ink-outline inline-flex items-center gap-1.5 px-3.5 py-2 font-mono text-[11px] font-bold uppercase cursor-pointer disabled:opacity-50"
                     >
                       <FolderPlus className="w-3.5 h-3.5" />
                       Chọn cả thư mục
+                    </button>
+                    <button
+                      onClick={() => {
+                        setSvgTransferMode('export');
+                        setSvgTransferOpen(true);
+                      }}
+                      disabled={isIndexingAssets}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-emerald-400/60 bg-emerald-500/12 hover:bg-emerald-500/22 text-emerald-200 font-mono text-[11px] font-bold uppercase cursor-pointer disabled:opacity-50"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      Xuất gói SVG
+                    </button>
+                    <button
+                      onClick={() => {
+                        setSvgTransferMode('import');
+                        setSvgTransferOpen(true);
+                      }}
+                      disabled={isIndexingAssets}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-emerald-400/60 bg-emerald-500/12 hover:bg-emerald-500/22 text-emerald-200 font-mono text-[11px] font-bold uppercase cursor-pointer disabled:opacity-50"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      Nhập gói SVG
                     </button>
                   </div>
                 </div>
@@ -5747,7 +7020,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                         Không có tài nguyên nào khớp với bộ lọc hiện tại.
                       </div>
                     ) : (
-                      <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
+                      <div className={isDesktopDockedSidebar ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-3 sm:grid-cols-5 gap-3'}>
                         {filteredCustomAssets.map((item) => (
                           <div
                             key={item.id}
@@ -5783,7 +7056,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                               </div>
                             )}
                             <img
-                              src={item.src}
+                              src={item.thumbnail || item.src}
                               alt={item.name}
                               className={`w-full h-24 object-contain mb-1.5 ${
                                 item.format === 'svg' ? '' : 'mix-blend-multiply'
@@ -5982,7 +7255,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                     )}
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3">
+                  <div className={isDesktopDockedSidebar ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3'}>
                     {filteredActiveCategoryAssets.map((item) => (
                       <div
                         key={item.id}
@@ -6010,7 +7283,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                         </div>
 
                         <img
-                          src={item.src}
+                          src={item.thumbnail || item.src}
                           alt={item.name}
                           className={`w-full h-24 mb-1.5 ${
                             activeCustomCategory.placement === 'background'
@@ -6052,7 +7325,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
 
             {/* BUILT-IN TAB: Chữ & Thoại */}
             {libraryTab === 'shapes' && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div className={isDesktopDockedSidebar ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-2 sm:grid-cols-3 gap-3'}>
                 <QuickToolBtn icon={<Type className="w-6 h-6" />} label="Hộp văn bản" onClick={addText} large />
                 <QuickToolBtn icon={<MessageSquare className="w-6 h-6" />} label="Bóng thoại vuông" onClick={() => addBubble('speech-rect')} large />
                 <QuickToolBtn icon={<MessageCircle className="w-6 h-6" />} label="Bóng thoại tròn" onClick={() => addBubble('speech-oval')} large />
@@ -6062,196 +7335,658 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
             )}
           </div>
         </div>
-      )}
+        )}
 
-      {/* ELEMENTS / LAYERS DRAWER */}
-      {drawer === 'elements' && (
-        <LayersDrawer
-          elements={shot.elements}
-          selectedIds={selectedIds}
-          lookStroke={lookStroke}
-          onSelectElement={(id, toggleMulti) => {
-            if (toggleMulti) {
-              setSelectedIds((prev) =>
-                prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-              );
-            } else {
-              setSelectedIds(expandSelectionWithGroups(shot.elements, [id]));
+      {/* ELEMENTS / LAYERS DRAWER (Docked in Left/Right Sidebar on PC, Draggable Bottom Sheet on Mobile) */}
+      {isPanelVisible('elements') &&
+        maybeRenderDocked(
+          <div
+            style={isMobileViewport ? { height: `${mobileDrawerHeightPct}vh` } : undefined}
+            className={isDesktopDockedSidebar ? 'h-full flex-1 min-h-0 flex flex-col' : 'pointer-events-auto flex flex-col max-h-[88vh]'}
+          >
+            {isMobileViewport && (
+              <div
+                onPointerDown={(e) => {
+                  mobileDrawerDragRef.current = { startY: e.clientY, startPct: mobileDrawerHeightPct };
+                  (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+                }}
+                onPointerMove={(e) => {
+                  if (!mobileDrawerDragRef.current) return;
+                  const dy = mobileDrawerDragRef.current.startY - e.clientY;
+                  const pct = mobileDrawerDragRef.current.startPct + (dy / window.innerHeight) * 100;
+                  setMobileDrawerHeightPct(Math.max(32, Math.min(88, Math.round(pct))));
+                }}
+                onPointerUp={() => {
+                  mobileDrawerDragRef.current = null;
+                }}
+                className="bg-[#181820] border-t-2 border-[#363644] flex items-center justify-center py-1.5 touch-none cursor-grab active:cursor-grabbing shrink-0"
+              >
+                <div className="w-10 h-1 rounded-full bg-white/30" />
+              </div>
+            )}
+            <LayersDrawer
+              docked={isDesktopDockedSidebar}
+              elements={shot.elements}
+              selectedIds={selectedIds}
+              lookStroke={lookStroke}
+              onSelectElement={(id, toggleMulti) => {
+                if (toggleMulti) {
+                  setSelectedIds((prev) =>
+                    prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+                  );
+                } else {
+                  setSelectedIds(expandSelectionWithGroups(shot.elements, [id]));
+                }
+              }}
+              onMoveLayer={moveLayer}
+              onReorderLayer={reorderLayer}
+              onToggleHidden={(id) => updateElement(id, (x) => ({ ...x, hidden: !x.hidden }))}
+              onToggleLocked={(id) => updateElement(id, (x) => ({ ...x, locked: !x.locked }))}
+              onRenameElement={(id, name) => updateElement(id, (x) => ({ ...x, name }))}
+              onDeleteElement={deleteElement}
+              onGroupSelected={handleGroupSelected}
+              onUngroupSelected={handleUngroupSelected}
+              onContextMenuLayer={openElementContextMenu}
+              onClose={() => setDrawer('none')}
+            />
+          </div>
+        )}
+
+      {/* MORE ACTIONS DRAWER (Docked in Right Sidebar on PC, Bottom Sheet on Mobile) */}
+      {isPanelVisible('more') &&
+        maybeRenderDocked(
+          <div
+            className={
+              isDesktopDockedSidebar
+                ? 'h-full flex-1 min-h-0 px-3 pt-2.5 pb-4 overflow-y-auto studio-scroll text-white'
+                : 'pointer-events-auto bg-[#181820] border-t-2 border-[#363644] shadow-[0_-6px_0_rgba(0,0,0,0.45)] px-4 pt-2 pb-4 text-white'
             }
-          }}
-          onMoveLayer={moveLayer}
-          onToggleHidden={(id) => updateElement(id, (x) => ({ ...x, hidden: !x.hidden }))}
-          onToggleLocked={(id) => updateElement(id, (x) => ({ ...x, locked: !x.locked }))}
-          onRenameElement={(id, name) => updateElement(id, (x) => ({ ...x, name }))}
-          onDeleteElement={deleteElement}
-          onGroupSelected={handleGroupSelected}
-          onUngroupSelected={handleUngroupSelected}
-          onClose={() => setDrawer('none')}
+          >
+            {!isDesktopDockedSidebar && <div className="w-10 h-1 bg-white/25 mx-auto mb-2.5" />}
+            <div className={isDesktopDockedSidebar ? 'w-full' : 'max-w-2xl mx-auto'}>
+              <div className={isDesktopDockedSidebar ? 'grid grid-cols-2 gap-2 mb-3' : 'grid grid-cols-2 sm:grid-cols-6 gap-2 mb-3'}>
+                <button
+                  onClick={handleExportStoryboardPro}
+                  disabled={exportingSvg}
+                  className="flex flex-col items-center gap-1.5 p-2.5 border-2 border-white bg-white text-[#121214] shadow-[2px_2px_0_#000000] font-mono text-[10px] font-bold uppercase text-center disabled:opacity-50 cursor-pointer"
+                >
+                  <Package className="w-4 h-4" />
+                  Gói Storyboard Pro
+                </button>
+                <button
+                  onClick={handleExportProjectSvg}
+                  disabled={exportingSvg}
+                  className="flex flex-col items-center gap-1.5 p-2.5 border-[1.5px] border-[#363644] bg-[#1c1c24] text-white hover:border-white shadow-[2px_2px_0_#000000] font-mono text-[10px] font-bold uppercase text-center disabled:opacity-50 cursor-pointer"
+                >
+                  <FileCode2 className="w-4 h-4" />
+                  Xuất hình vẽ (.svg)
+                </button>
+                <button
+                  onClick={() => {
+                    const next = !perspectiveGrid.enabled;
+                    updatePerspectiveGrid({ enabled: next });
+                    setPerspectiveToolActive(next);
+                    if (isMobileViewport) setDrawer('none');
+                  }}
+                  className={`flex flex-col items-center gap-1.5 p-2.5 border-[1.5px] font-mono text-[10px] font-bold uppercase text-center cursor-pointer ${
+                    perspectiveGrid.enabled
+                      ? 'border-sky-300 bg-sky-400 text-[#121214]'
+                      : 'border-[#363644] bg-[#1c1c24] text-white/85 hover:bg-[#252530] hover:border-white'
+                  }`}
+                >
+                  <Box className="w-4 h-4" />
+                  {perspectiveGrid.enabled ? 'Ẩn phối cảnh' : 'Lưới phối cảnh'}
+                </button>
+                <button
+                  onClick={() => {
+                    setSmartSnapEnabled((v) => !v);
+                    if (isMobileViewport) setDrawer('none');
+                  }}
+                  className={`flex flex-col items-center gap-1.5 p-2.5 border-[1.5px] font-mono text-[10px] font-bold uppercase text-center cursor-pointer ${
+                    smartSnapEnabled
+                      ? 'border-pink-300 bg-pink-400 text-[#121214]'
+                      : 'border-[#363644] bg-[#1c1c24] text-white/85 hover:bg-[#252530] hover:border-white'
+                  }`}
+                >
+                  <Magnet className="w-4 h-4" />
+                  {smartSnapEnabled ? 'Tắt Hít lề' : 'Bật Hít lề'}
+                </button>
+                <button
+                  onClick={() => {
+                    setShowRulers((v) => !v);
+                    if (isMobileViewport) setDrawer('none');
+                  }}
+                  className={`flex flex-col items-center gap-1.5 p-2.5 border-[1.5px] font-mono text-[10px] font-bold uppercase text-center cursor-pointer ${
+                    showRulers
+                      ? 'border-cyan-300 bg-cyan-400 text-[#121214]'
+                      : 'border-[#363644] bg-[#1c1c24] text-white/85 hover:bg-[#252530] hover:border-white'
+                  }`}
+                >
+                  <Ruler className="w-4 h-4" />
+                  {showRulers ? 'Ẩn thước đo' : 'Thước & Đường gióng'}
+                </button>
+                {clipboardAvailable && (
+                  <button
+                    onClick={() => {
+                      handlePasteElements();
+                      if (isMobileViewport) setDrawer('none');
+                    }}
+                    className="flex flex-col items-center gap-1.5 p-2.5 border-[1.5px] border-white bg-white text-[#121214] font-mono text-[10px] font-bold uppercase text-center cursor-pointer"
+                  >
+                    <Copy className="w-4 h-4" />
+                    Dán vào cảnh này
+                  </button>
+                )}
+                <button
+                  onClick={() => {
+                    setShowGrid((v) => !v);
+                    if (isMobileViewport) setDrawer('none');
+                  }}
+                  className={`flex flex-col items-center gap-1.5 p-2.5 border-[1.5px] font-mono text-[10px] font-bold uppercase text-center cursor-pointer ${
+                    showGrid
+                      ? 'border-white bg-white text-[#121214]'
+                      : 'border-[#363644] bg-[#1c1c24] text-white/85 hover:bg-[#252530] hover:border-white'
+                  }`}
+                >
+                  <Grid3x3 className="w-4 h-4" />
+                  {showGrid ? 'Ẩn lưới 3×3' : 'Hiện lưới 3×3'}
+                </button>
+                <button
+                  onClick={() => {
+                    setShowSafeGuides((v) => !v);
+                    if (isMobileViewport) setDrawer('none');
+                  }}
+                  className={`flex flex-col items-center gap-1.5 p-2.5 border-[1.5px] font-mono text-[10px] font-bold uppercase text-center cursor-pointer ${
+                    showSafeGuides
+                      ? 'border-white bg-white text-[#121214]'
+                      : 'border-[#363644] bg-[#1c1c24] text-white/85 hover:bg-[#252530] hover:border-white'
+                  }`}
+                >
+                  <Maximize2 className="w-4 h-4" />
+                  {showSafeGuides ? 'Ẩn khung 16:9 / 9:16' : 'Khung 16:9 & 9:16'}
+                </button>
+                <button
+                  onClick={() => {
+                    setShowOnionSkin((v) => !v);
+                    if (isMobileViewport) setDrawer('none');
+                  }}
+                  disabled={!previousShot}
+                  className={`flex flex-col items-center gap-1.5 p-2.5 border-[1.5px] text-xs font-medium text-center disabled:opacity-35 cursor-pointer ${
+                    showOnionSkin
+                      ? 'border-white bg-white text-[#121214] font-bold'
+                      : 'border-[#363644] bg-[#1c1c24] text-white/85 hover:bg-[#252530]'
+                  }`}
+                >
+                  <Layers className="w-4 h-4" />
+                  Bóng mờ cảnh trước
+                </button>
+                <button
+                  onClick={() => {
+                    setZoomMultiplier(1);
+                    if (isMobileViewport) setDrawer('none');
+                  }}
+                  className="flex flex-col items-center gap-1.5 p-2.5 border-[1.5px] border-[#363644] bg-[#1c1c24] text-white/85 hover:bg-[#252530] text-xs font-medium text-center cursor-pointer"
+                >
+                  <Maximize2 className="w-4 h-4" />
+                  Vừa màn hình (100%)
+                </button>
+                <button
+                  onClick={() => {
+                    onUpdateShot((prev) => ({ ...prev, elements: [] }), true);
+                    setSelectedId(null);
+                    if (isMobileViewport) setDrawer('none');
+                  }}
+                  className="flex flex-col items-center gap-1.5 p-2.5 border-[1.5px] border-red-500/40 bg-red-950/30 text-red-400 hover:bg-red-950/60 text-xs font-medium text-center cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  Xóa sạch khung
+                </button>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-[#2b2b36]">
+                <span className="text-xs text-white/55">Nền:</span>
+                {['#FFFFFF', '#F8F9FA', '#FEF9C3', '#E0F2FE', '#FCE7F3', '#1E293B'].map((bg) => (
+                  <button
+                    key={bg}
+                    onClick={() => onUpdateShot((prev) => ({ ...prev, background: bg }), true)}
+                    className={`w-7 h-7 rounded-full border cursor-pointer ${
+                      shot.background === bg ? 'ring-2 ring-offset-2 ring-offset-[#181820] ring-white border-white' : 'border-white/25'
+                    }`}
+                    style={{ backgroundColor: bg }}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Desktop Floating Quick Action Bar */}
+        {!isCharMobileSheetOpen && (
+          <FloatingQuickBar
+            handPanActive={handPanActive}
+            zoomPct={Math.round(scale * 100)}
+            filmstripOpen={workspaceLayout.filmstripOpen}
+            showLeftRestore={isWideDesktop && workspaceLayout.leftCollapsed}
+            showRightRestore={rightSidebarCollapsed}
+            onSelectTool={() => setHandPanActive(false)}
+            onToggleHand={() => setHandPanActive((v) => !v)}
+            onAddText={addText}
+            onAddSpeechBubble={() => addBubble('speech-rect')}
+            onZoomOut={() => applyZoomAtPoint(zoomMultiplier / 1.2)}
+            onZoomIn={() => applyZoomAtPoint(zoomMultiplier * 1.2)}
+            onZoomFit={() => setZoomMultiplier(1)}
+            onToggleFilmstrip={() => toggleFilmstrip()}
+            onOpenShortcuts={() => setShortcutsOpen(true)}
+            onRestoreLeft={() => toggleLeftCollapsed(false)}
+            onRestoreRight={() => toggleRightSidebar(false)}
+          />
+        )}
+      </div>
+
+      {/* Collapsible Desktop Shot Filmstrip */}
+      {workspaceLayout.filmstripOpen && shots && shots.length > 0 && (
+        <ShotFilmstrip
+          project={project}
+          shots={shots}
+          activeShotIndex={shotIndex}
+          onSelectShotByIndex={onSelectShotByIndex}
+          onAddNewShot={onAddNewShot}
+          onClose={() => toggleFilmstrip(false)}
+        />
+      )}
+      </div>
+
+      {/* Right Resizable Splitter (Desktop >=768px) */}
+      {!rightSidebarCollapsed && (
+        <div
+          onPointerDown={(e) => startResize('right', e)}
+          onDoubleClick={() => resetWidth('right')}
+          title="Kéo để chỉnh độ rộng bảng phải · Nhấp đúp để đặt lại"
+          className={`hidden md:flex w-[5px] -mx-[2px] h-full z-40 cursor-col-resize items-center justify-center shrink-0 transition-colors ${
+            resizingSide === 'right' ? 'bg-sky-400/70' : 'hover:bg-sky-400/40'
+          }`}
         />
       )}
 
-      {/* MORE ACTIONS DRAWER */}
-      {drawer === 'more' && (
-        <div className="pointer-events-auto bg-[#181820] border-t-2 border-[#363644] shadow-[0_-6px_0_rgba(0,0,0,0.45)] px-4 pt-2 pb-4 text-white">
-          <div className="w-10 h-1 bg-white/25 mx-auto mb-2.5" />
-          <div className="max-w-2xl mx-auto">
-            <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 mb-3">
-              <button
-                onClick={handleExportStoryboardPro}
-                disabled={exportingSvg}
-                className="flex flex-col items-center gap-1.5 p-3 border-2 border-white bg-white text-[#121214] shadow-[3px_3px_0_#000000] font-mono text-[11px] font-bold uppercase disabled:opacity-50 cursor-pointer"
-              >
-                <Package className="w-5 h-5" />
-                Gói Storyboard Pro
-              </button>
-              <button
-                onClick={handleExportProjectSvg}
-                disabled={exportingSvg}
-                className="flex flex-col items-center gap-1.5 p-3 border-[1.5px] border-[#363644] bg-[#1c1c24] text-white hover:border-white shadow-[2px_2px_0_#000000] font-mono text-[11px] font-bold uppercase disabled:opacity-50 cursor-pointer"
-              >
-                <FileCode2 className="w-5 h-5" />
-                Xuất hình vẽ (.svg)
-              </button>
-              <button
-                onClick={() => {
-                  const next = !perspectiveGrid.enabled;
-                  updatePerspectiveGrid({ enabled: next });
-                  setPerspectiveToolActive(next);
-                  setDrawer('none');
-                }}
-                className={`flex flex-col items-center gap-1.5 p-3 border-[1.5px] font-mono text-[11px] font-bold uppercase cursor-pointer ${
-                  perspectiveGrid.enabled
-                    ? 'border-sky-300 bg-sky-400 text-[#121214]'
-                    : 'border-[#363644] bg-[#1c1c24] text-white/85 hover:bg-[#252530] hover:border-white'
-                }`}
-              >
-                <Box className="w-5 h-5" />
-                {perspectiveGrid.enabled ? 'Ẩn phối cảnh' : 'Lưới phối cảnh'}
-              </button>
-              <button
-                onClick={() => {
-                  setSmartSnapEnabled((v) => !v);
-                  setDrawer('none');
-                }}
-                className={`flex flex-col items-center gap-1.5 p-3 border-[1.5px] font-mono text-[11px] font-bold uppercase cursor-pointer ${
-                  smartSnapEnabled
-                    ? 'border-pink-300 bg-pink-400 text-[#121214]'
-                    : 'border-[#363644] bg-[#1c1c24] text-white/85 hover:bg-[#252530] hover:border-white'
-                }`}
-              >
-                <Magnet className="w-5 h-5" />
-                {smartSnapEnabled ? 'Tắt Hít lề' : 'Bật Hít lề'}
-              </button>
-              <button
-                onClick={() => {
-                  setShowRulers((v) => !v);
-                  setDrawer('none');
-                }}
-                className={`flex flex-col items-center gap-1.5 p-3 border-[1.5px] font-mono text-[11px] font-bold uppercase cursor-pointer ${
-                  showRulers
-                    ? 'border-cyan-300 bg-cyan-400 text-[#121214]'
-                    : 'border-[#363644] bg-[#1c1c24] text-white/85 hover:bg-[#252530] hover:border-white'
-                }`}
-              >
-                <Ruler className="w-5 h-5" />
-                {showRulers ? 'Ẩn thước đo' : 'Thước & Đường gióng'}
-              </button>
-              {clipboardAvailable && (
-                <button
-                  onClick={() => {
-                    handlePasteElements();
-                    setDrawer('none');
-                  }}
-                  className="flex flex-col items-center gap-1.5 p-3 border-[1.5px] border-white bg-white text-[#121214] font-mono text-[11px] font-bold uppercase cursor-pointer"
-                >
-                  <Copy className="w-5 h-5" />
-                  Dán vào cảnh này
-                </button>
-              )}
-              <button
-                onClick={() => {
-                  setShowGrid((v) => !v);
-                  setDrawer('none');
-                }}
-                className={`flex flex-col items-center gap-1.5 p-3 border-[1.5px] font-mono text-[11px] font-bold uppercase cursor-pointer ${
-                  showGrid
-                    ? 'border-white bg-white text-[#121214]'
-                    : 'border-[#363644] bg-[#1c1c24] text-white/85 hover:bg-[#252530] hover:border-white'
-                }`}
-              >
-                <Grid3x3 className="w-5 h-5" />
-                {showGrid ? 'Ẩn lưới 3×3' : 'Hiện lưới 3×3'}
-              </button>
-              <button
-                onClick={() => {
-                  setShowSafeGuides((v) => !v);
-                  setDrawer('none');
-                }}
-                className={`flex flex-col items-center gap-1.5 p-3 border-[1.5px] font-mono text-[11px] font-bold uppercase cursor-pointer ${
-                  showSafeGuides
-                    ? 'border-white bg-white text-[#121214]'
-                    : 'border-[#363644] bg-[#1c1c24] text-white/85 hover:bg-[#252530] hover:border-white'
-                }`}
-              >
-                <Maximize2 className="w-5 h-5" />
-                {showSafeGuides ? 'Ẩn khung 16:9 / 9:16' : 'Khung 16:9 & 9:16'}
-              </button>
-              <button
-                onClick={() => {
-                  setShowOnionSkin((v) => !v);
-                  setDrawer('none');
-                }}
-                disabled={!previousShot}
-                className="flex flex-col items-center gap-1.5 p-3 border-[1.5px] border-[#363644] bg-[#1c1c24] text-white/85 hover:bg-[#252530] text-xs font-medium disabled:opacity-35 cursor-pointer"
-              >
-                <Layers className="w-5 h-5" />
-                Bóng mờ cảnh trước
-              </button>
-              <button
-                onClick={() => {
-                  setZoomMultiplier(1);
-                  setDrawer('none');
-                }}
-                className="flex flex-col items-center gap-1.5 p-3 border-[1.5px] border-[#363644] bg-[#1c1c24] text-white/85 hover:bg-[#252530] text-xs font-medium cursor-pointer"
-              >
-                <Maximize2 className="w-5 h-5" />
-                Vừa màn hình (100%)
-              </button>
-              <button
-                onClick={() => {
-                  onUpdateShot((prev) => ({ ...prev, elements: [] }), true);
-                  setSelectedId(null);
-                  setDrawer('none');
-                }}
-                className="flex flex-col items-center gap-1.5 p-3 border-[1.5px] border-red-500/40 bg-red-950/30 text-red-400 hover:bg-red-950/60 text-xs font-medium cursor-pointer"
-              >
-                <Trash2 className="w-5 h-5" />
-                Xóa sạch khung
-              </button>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-white/55">Nền:</span>
-              {['#FFFFFF', '#F8F9FA', '#FEF9C3', '#E0F2FE', '#FCE7F3', '#1E293B'].map((bg) => (
-                <button
-                  key={bg}
-                  onClick={() => onUpdateShot((prev) => ({ ...prev, background: bg }), true)}
-                  className={`w-7 h-7 rounded-full border cursor-pointer ${
-                    shot.background === bg ? 'ring-2 ring-offset-2 ring-offset-[#181820] ring-white border-white' : 'border-white/25'
-                  }`}
-                  style={{ backgroundColor: bg }}
-                />
-              ))}
-            </div>
-          </div>
-        </div>
+      {/* Floating Expand Tabs when Left/Right Sidebars are Collapsed on PC */}
+      {isWideDesktop && workspaceLayout.leftCollapsed && (
+        <button
+          onClick={() => toggleLeftCollapsed(false)}
+          className="hidden xl:flex absolute left-0 top-1/2 -translate-y-1/2 z-30 w-6 h-14 items-center justify-center bg-[#181820]/95 border border-l-0 border-[#363644] shadow-[2px_2px_0_#000000] text-white/80 hover:bg-white hover:text-[#121214] cursor-pointer transition-colors"
+          title="Mở bảng Thư viện & Lớp bên trái"
+          aria-label="Mở bảng bên trái"
+        >
+          <PanelLeftOpen className="w-3.5 h-3.5" />
+        </button>
+      )}
+      {rightSidebarCollapsed && (
+        <button
+          onClick={() => toggleRightSidebar(false)}
+          className="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 z-30 w-6 h-14 items-center justify-center bg-[#181820]/95 border border-r-0 border-[#363644] shadow-[-2px_2px_0_#000000] text-white/80 hover:bg-white hover:text-[#121214] cursor-pointer transition-colors"
+          title={
+            selectedElement?.type === 'character' && drawer === 'none'
+              ? 'Mở bảng tùy chỉnh nhân vật'
+              : 'Mở bảng Thuộc tính bên phải'
+          }
+          aria-label="Mở bảng bên phải"
+        >
+          <PanelRightOpen className="w-3.5 h-3.5" />
+        </button>
       )}
 
-      </div>
+      {/* Fixed Right-Side Inspector/Sidebar on PC (>=768px) / Split Bottom Sheet on Mobile (<768px) */}
+      {isCharCustomizerOpen ? (
+        <div
+          style={!isMobileViewport && !rightSidebarCollapsed ? { width: `${workspaceLayout.rightWidth}px` } : undefined}
+          className={
+            rightSidebarCollapsed
+              ? 'contents md:hidden'
+              : 'contents md:flex md:flex-col md:h-full md:shrink-0 md:border-l md:border-[#2e2e3a] md:bg-[#16161d] md:overflow-hidden'
+          }
+        >
+          {/* Compact PC (768–1279px) Top Switcher Bar: jump straight from Character Editor to Library/Add/Layers/More */}
+          {!isWideDesktop && (
+            <div className="hidden md:flex items-center border-b border-[#2b2b36] bg-[#121217] shrink-0">
+              <button
+                onClick={() => setDrawer('none')}
+                className="flex-1 h-9 inline-flex items-center justify-center gap-1 px-1.5 font-mono text-[10px] font-bold uppercase whitespace-nowrap border-b-2 border-white bg-[#1a1a22] text-white cursor-pointer"
+                title="Tùy chỉnh nhân vật"
+              >
+                <UserRound className="w-3.5 h-3.5 shrink-0" />
+                Nhân vật
+              </button>
+              {(
+                [
+                  { id: 'search', label: 'Thư viện', icon: <Search className="w-3.5 h-3.5 shrink-0" /> },
+                  { id: 'add', label: 'Thêm', icon: <Plus className="w-3.5 h-3.5 shrink-0" /> },
+                  { id: 'elements', label: 'Lớp', icon: <Layers className="w-3.5 h-3.5 shrink-0" /> },
+                  { id: 'more', label: 'Khác', icon: <MoreHorizontal className="w-3.5 h-3.5 shrink-0" /> },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => selectDesktopSidebarTab(tab.id)}
+                  title={tab.label}
+                  className="flex-1 h-9 inline-flex items-center justify-center gap-1 px-1 font-mono text-[10px] font-bold uppercase whitespace-nowrap border-b-2 border-transparent text-white/60 hover:text-white hover:bg-[#1c1c26] cursor-pointer transition-colors"
+                >
+                  {tab.icon}
+                  <span className="sr-only lg:not-sr-only truncate">{tab.label === 'Thư viện' ? 'Kho' : tab.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <CharacterCustomizerSidebar
+            character={selectedElement!}
+            activeTab={charSubTab === 'none' ? 'pose' : charSubTab}
+            rigDragMode={rigDragMode}
+            rigPartFocus={rigPartFocus}
+            poseComposerTab={poseComposerTab}
+            onChangeTab={(tab) => {
+              setCharSubTab(tab);
+              setMobileTransformMode(tab === 'crop' ? 'crop' : 'move');
+            }}
+            onChangeRigDragMode={setRigDragMode}
+            onChangeRigPartFocus={setRigPartFocus}
+            onChangePoseComposerTab={setPoseComposerTab}
+            onUpdateCharacter={(updater, recordHistory = true) =>
+              updateElement<CharacterElement>(selectedElement!.id, updater, recordHistory)
+            }
+            onChangeCrop={(crop, cropBox) => handleCropChange(selectedElement!, crop, cropBox)}
+            onDone={() => {
+              setSelectedId(null);
+              setCharSubTab('none');
+              setMobileTransformMode('move');
+            }}
+            fitCharacterToBounds={fitCharacterToBounds}
+            isMobile={isMobileViewport}
+            mobileTransformMode={mobileTransformMode}
+            onChangeMobileTransformMode={(mode) => {
+              setMobileTransformMode(mode);
+              setImageCropActive(false);
+            }}
+            onScaleByFactor={(factor) => scaleElementByFactor(selectedElement!, factor)}
+            onRotateByDeg={(deg) => rotateElementByDeg(selectedElement!, deg)}
+            onCollapse={() => toggleRightSidebar(true)}
+          />
+        </div>
+      ) : isWideDesktop ? (
+        !rightSidebarCollapsed && (
+          <aside
+            style={{ width: `${workspaceLayout.rightWidth}px` }}
+            className="hidden xl:flex flex-col h-full shrink-0 bg-[#16161d] border-l border-[#2b2b36] z-30 overflow-hidden"
+            aria-label="Bảng thuộc tính đối tượng"
+          >
+            <RightPropertyInspector
+              shot={shot}
+              canvasWidth={project.canvasWidth}
+              canvasHeight={project.canvasHeight}
+              selectedElements={selectedElements}
+              selectedElement={selectedElement}
+              imageCropActive={imageCropActive}
+              isGeneratingSvgFill={isGeneratingSvgFill}
+              findMasterAssetForImage={findMasterAssetForImage}
+              onUpdateElement={updateElement}
+              onUpdateShotBackground={(bg) =>
+                onUpdateShot((prev) => ({ ...prev, background: bg }), true)
+              }
+              onAlign={handleAlignSelected}
+              onMoveLayer={moveLayer}
+              onDuplicate={duplicateSelectedElements}
+              onDelete={deleteSelectedElements}
+              onGroup={handleGroupSelected}
+              onUngroup={handleUngroupSelected}
+              onToggleCrop={() =>
+                setImageCropActive((v) => {
+                  const next = !v;
+                  setMobileTransformMode(next ? 'crop' : 'move');
+                  return next;
+                })
+              }
+              onResetCrop={resetImageCrop}
+              onOpenPerspective={() => setPerspectivePanelOpen((v) => !v)}
+              onOpenTextEdit={(id) => setEditingTextId(id)}
+              onOpenSheetImport={() => setSheetImportOpen(true)}
+              onChangeSvgFill={handleChangeSvgFill}
+              onChangeSvgStroke={handleChangeSvgStroke}
+              onGenerateSvgSilhouette={(el) => void handleGenerateSvgSilhouette(el)}
+              onApplySvgColorsToMaster={(el) => handleApplySvgColorsToMaster(el)}
+              hasInkRigMatch={
+                selectedElement?.type === 'image' && !selectedElement.isBackground
+                  ? Boolean(matchInkCharacter(selectedElement))
+                  : false
+              }
+              onSwitchInkToRig={(el) => {
+                const matched = matchInkCharacter(el);
+                if (matched) switchInkToRig(el, matched.rigId);
+              }}
+              onCollapse={() => toggleRightSidebar(true)}
+            />
+          </aside>
+        )
+      ) : (
+        !rightSidebarCollapsed && (
+          <aside
+            style={{ width: `${workspaceLayout.rightWidth}px` }}
+            className="hidden md:flex flex-col h-full shrink-0 bg-[#16161d] border-l-2 border-[#282832] z-30 overflow-hidden"
+            aria-label="Thanh bên công cụ và thư viện"
+          >
+            {/* Unified Top Tab Bar: [Nhân vật?] [Thư viện] [Thêm] [Lớp] [Thêm nữa] [Collapse] */}
+            <div className="flex items-center border-b border-[#2b2b36] bg-[#121217] shrink-0">
+              {selectedElement?.type === 'character' && (
+                <button
+                  onClick={() => setDrawer('none')}
+                  title="Quay lại tùy chỉnh nhân vật"
+                  className="h-9 px-2 inline-flex items-center justify-center border-b-2 border-transparent text-amber-300 hover:bg-[#1c1c26] hover:text-amber-200 shrink-0 cursor-pointer transition-colors"
+                >
+                  <UserRound className="w-3.5 h-3.5" />
+                </button>
+              )}
+              {(
+                [
+                  { id: 'search', label: 'Thư viện', icon: <Search className="w-3.5 h-3.5 shrink-0" /> },
+                  { id: 'add', label: 'Thêm', icon: <Plus className="w-3.5 h-3.5 shrink-0" /> },
+                  { id: 'elements', label: 'Lớp', icon: <Layers className="w-3.5 h-3.5 shrink-0" /> },
+                  { id: 'more', label: 'Thêm nữa', icon: <MoreHorizontal className="w-3.5 h-3.5 shrink-0" /> },
+                ] as const
+              ).map((tab) => {
+                const active = activeDesktopTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => selectDesktopSidebarTab(tab.id)}
+                    title={tab.label}
+                    className={`flex-1 min-w-0 h-9 inline-flex items-center justify-center gap-1 px-1.5 font-mono text-[10px] font-bold uppercase whitespace-nowrap border-b-2 cursor-pointer transition-colors ${
+                      active
+                        ? 'border-white bg-[#1a1a22] text-white'
+                        : 'border-transparent text-white/60 hover:text-white hover:bg-[#1c1c26]'
+                    }`}
+                  >
+                    {tab.icon}
+                    <span className="truncate">{tab.label}</span>
+                  </button>
+                );
+              })}
+              <button
+                onClick={() => toggleRightSidebar(true)}
+                className="w-9 h-9 flex items-center justify-center border-l border-[#2b2b36] text-white/70 hover:bg-white hover:text-[#121214] cursor-pointer transition-colors shrink-0"
+                title="Thu gọn thanh bên phải để mở rộng khung vẽ"
+                aria-label="Thu gọn thanh bên phải"
+              >
+                <PanelRightClose className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Compact Contextual Action Strip when a non-character element is selected */}
+            {selectedElement && selectedElement.type !== 'character' && !selectedElement.locked && (
+              <div className="p-1.5 bg-[#121217] border-b border-[#2b2b36] shrink-0">
+                <div className="flex flex-wrap items-center gap-1">
+                  {selectedElement.type === 'image' && !selectedElement.isBackground ? (
+                    (() => {
+                      const matchedInk = matchInkCharacter(selectedElement);
+                      const isSvgEl = isSvgDataUrl(selectedElement.src);
+                      const hasCustomCrop =
+                        Boolean(selectedElement.cropInsets) ||
+                        (selectedElement.cropMode && selectedElement.cropMode !== 'full');
+                      return (
+                        <>
+                          {matchedInk && (
+                            <SidebarActionBtn
+                              icon={<RotateCw className="w-3.5 h-3.5" />}
+                              label="Xoay góc"
+                              onClick={() => switchInkToRig(selectedElement, matchedInk.rigId)}
+                            />
+                          )}
+                          {isSvgEl && (
+                            <SidebarActionBtn
+                              icon={<Palette className="w-3.5 h-3.5" />}
+                              label="Màu SVG"
+                              active={svgColorOpen}
+                              onClick={() => {
+                                setImageCropActive(false);
+                                setSvgColorOpen((v) => !v);
+                              }}
+                            />
+                          )}
+                          <SidebarActionBtn
+                            icon={<FlipHorizontal2 className="w-3.5 h-3.5" />}
+                            label="Lật ngang"
+                            active={Boolean(selectedElement.flipX)}
+                            onClick={() =>
+                              updateElement<ImageElement>(selectedElement.id, (im) => ({ ...im, flipX: !im.flipX }))
+                            }
+                          />
+                          <SidebarActionBtn
+                            icon={<FlipVertical2 className="w-3.5 h-3.5" />}
+                            label="Lật dọc"
+                            active={Boolean(selectedElement.flipY)}
+                            onClick={() =>
+                              updateElement<ImageElement>(selectedElement.id, (im) => ({ ...im, flipY: !im.flipY }))
+                            }
+                          />
+                          <SidebarActionBtn
+                            icon={<Crop className="w-3.5 h-3.5" />}
+                            label="Cắt khung"
+                            active={imageCropActive}
+                            onClick={() =>
+                              setImageCropActive((v) => {
+                                const next = !v;
+                                setMobileTransformMode(next ? 'crop' : 'move');
+                                return next;
+                              })
+                            }
+                          />
+                          <SidebarActionBtn
+                            icon={<RotateCcw className="w-3.5 h-3.5" />}
+                            label={hasCustomCrop ? 'Khung gốc' : 'Đầy đủ'}
+                            onClick={() => {
+                              updateElement<ImageElement>(selectedElement.id, (im) => {
+                                if (!im.cropInsets) {
+                                  return { ...im, cropMode: 'full', cropInsets: undefined };
+                                }
+                                const visW = Math.max(0.05, 1 - im.cropInsets.left - im.cropInsets.right);
+                                const visH = Math.max(0.05, 1 - im.cropInsets.top - im.cropInsets.bottom);
+                                const fullW = im.width / visW;
+                                const fullH = im.height / visH;
+                                return {
+                                  ...im,
+                                  x: Math.round(im.x - im.cropInsets.left * fullW),
+                                  y: Math.round(im.y - im.cropInsets.top * fullH),
+                                  width: Math.round(fullW),
+                                  height: Math.round(fullH),
+                                  cropMode: 'full',
+                                  cropInsets: undefined,
+                                };
+                              });
+                              setImageCropActive(false);
+                              setMobileTransformMode('move');
+                            }}
+                          />
+                          <SidebarActionBtn
+                            icon={<X className="w-3.5 h-3.5" />}
+                            label="Xong"
+                            onClick={() => {
+                              setImageCropActive(false);
+                              setSvgColorOpen(false);
+                              setMobileTransformMode('move');
+                              setSelectedId(null);
+                            }}
+                          />
+                        </>
+                      );
+                    })()
+                  ) : (
+                    <>
+                      {selectedElement.type === 'text' || selectedElement.type === 'bubble' ? (
+                        <SidebarActionBtn
+                          icon={<Pencil className="w-3.5 h-3.5" />}
+                          label="Sửa chữ"
+                          onClick={() => setEditingTextId(selectedElement.id)}
+                        />
+                      ) : (
+                        <>
+                          <SidebarActionBtn
+                            icon={<FlipHorizontal2 className="w-3.5 h-3.5" />}
+                            label="Lật ngang"
+                            active={Boolean(selectedElement.flipX)}
+                            onClick={() =>
+                              updateElement(selectedElement.id, (el) => ({ ...el, flipX: !el.flipX }))
+                            }
+                          />
+                          <SidebarActionBtn
+                            icon={<FlipVertical2 className="w-3.5 h-3.5" />}
+                            label="Lật dọc"
+                            active={Boolean(selectedElement.flipY)}
+                            onClick={() =>
+                              updateElement(selectedElement.id, (el) => ({ ...el, flipY: !el.flipY }))
+                            }
+                          />
+                        </>
+                      )}
+                      <SidebarActionBtn
+                        icon={<ArrowUp className="w-3.5 h-3.5" />}
+                        label="Lên lớp"
+                        onClick={() => moveLayer(selectedElement.id, 'up')}
+                      />
+                      <SidebarActionBtn
+                        icon={<Copy className="w-3.5 h-3.5" />}
+                        label="Nhân bản"
+                        onClick={() => duplicateElement(selectedElement.id)}
+                      />
+                      <SidebarActionBtn
+                        icon={<Trash2 className="w-3.5 h-3.5" />}
+                        label="Xóa"
+                        danger
+                        onClick={() => deleteElement(selectedElement.id)}
+                      />
+                      <SidebarActionBtn
+                        icon={<X className="w-3.5 h-3.5" />}
+                        label="Xong"
+                        onClick={() => {
+                          setSelectedId(null);
+                          setMobileTransformMode('move');
+                        }}
+                      />
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Docked Portal Target for Library / Add / Layers / More tab body */}
+            <div
+              ref={setRightSidebarBodyEl}
+              className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#16161d]"
+            />
+          </aside>
+        )
+      )}
       </div>
 
-      {/* MOBILE TOUCH MODE SWITCHER BAR (Move vs Resize vs Crop + Quick Size/Rotate buttons) */}
-      {selectedElement && !selectedElement.locked && drawer === 'none' && (
-        <div className="sm:hidden bg-[#181820] border-t border-[#2e2e38] px-2 py-1.5 shrink-0 z-40">
+      {/* MOBILE TOUCH MODE SWITCHER BAR (hidden when editing character because merged into Bottom Sheet row) */}
+      {selectedElement &&
+        selectedElement.type !== 'character' &&
+        !selectedElement.locked &&
+        drawer === 'none' && (
+        <div className="md:hidden bg-[#181820] border-t border-[#2e2e38] px-2 py-1.5 shrink-0 z-40">
           <div className="flex items-center justify-between gap-1.5 flex-wrap">
             <div className="flex items-center gap-1">
               <button
@@ -6284,19 +8019,14 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                 <Maximize2 className="w-3.5 h-3.5" />
                 Thu phóng
               </button>
-              {(selectedElement.type === 'character' ||
-                (selectedElement.type === 'image' && !selectedElement.isBackground)) && (
+              {selectedElement.type === 'image' && !selectedElement.isBackground && (
                 <button
                   onClick={() => {
                     setMobileTransformMode('crop');
-                    if (selectedElement.type === 'character') {
-                      setCharSubTab('crop');
-                    } else {
-                      setImageCropActive(true);
-                    }
+                    setImageCropActive(true);
                   }}
                   className={`inline-flex items-center gap-1 px-2.5 py-1.5 border font-mono text-[10px] font-bold uppercase cursor-pointer ${
-                    mobileTransformMode === 'crop' || charSubTab === 'crop' || imageCropActive
+                    mobileTransformMode === 'crop' || imageCropActive
                       ? 'bg-white text-[#121214] border-white'
                       : 'bg-[#1c1c24] text-white/75 border-[#363644]'
                   }`}
@@ -6343,77 +8073,59 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
         </div>
       )}
 
-      {/* CONTEXTUAL BOTTOM TOOLBAR (fixed height so canvas never jumps) */}
-      {selectedElement?.type === 'character' && drawer === 'none' ? (
-        <div className="relative bg-[#141418] border-t-2 border-[#282832] px-1 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 z-40">
-          <div className="max-w-2xl mx-auto grid grid-cols-7 gap-0.5">
-            <ToolbarBtn
-              icon={<Sparkles className="w-5 h-5" />}
-              label="Chỉnh khớp"
-              active={charSubTab === 'customize'}
-              onClick={() => setCharSubTab((t) => (t === 'customize' ? 'none' : 'customize'))}
-            />
-            <ToolbarBtn
-              icon={<UserRound className="w-5 h-5" />}
-              label="Dáng"
-              active={charSubTab === 'pose'}
-              onClick={() => setCharSubTab((t) => (t === 'pose' ? 'none' : 'pose'))}
-            />
-            <ToolbarBtn
-              icon={<Maximize2 className="w-5 h-5" />}
-              label="Xoay thân"
-              active={charSubTab === 'bodyTurn'}
-              onClick={() => setCharSubTab((t) => (t === 'bodyTurn' ? 'none' : 'bodyTurn'))}
-            />
-            <ToolbarBtn
-              icon={<RotateCw className="w-5 h-5" />}
-              label="Xoay đầu"
-              active={charSubTab === 'headTurn'}
-              onClick={() => setCharSubTab((t) => (t === 'headTurn' ? 'none' : 'headTurn'))}
-            />
-            <ToolbarBtn
-              icon={<Smile className="w-5 h-5" />}
-              label="Mặt"
-              active={charSubTab === 'expression'}
-              onClick={() => setCharSubTab((t) => (t === 'expression' ? 'none' : 'expression'))}
-            />
-            <ToolbarBtn
-              icon={<Crop className="w-5 h-5" />}
-              label="Khung"
-              active={charSubTab === 'crop'}
-              onClick={() =>
-                setCharSubTab((t) => {
-                  const next = t === 'crop' ? 'none' : 'crop';
-                  setMobileTransformMode(next === 'crop' ? 'crop' : 'move');
-                  return next;
-                })
-              }
-            />
-            <ToolbarBtn
-              icon={<X className="w-5 h-5" />}
-              label="Xong"
-              onClick={() => {
-                setSelectedId(null);
-                setCharSubTab('none');
-                setMobileTransformMode('move');
-              }}
-            />
-          </div>
-        </div>
-      ) : selectedElement?.type === 'image' && !selectedElement.isBackground && drawer === 'none' ? (
+      {/* MOBILE-ONLY CONTEXTUAL BOTTOM TOOLBAR (on PC >=768px this lives in the Right Sidebar) */}
+      {selectedElement?.type === 'character' && drawer === 'none' ? null : selectedElement?.type === 'image' && !selectedElement.isBackground && drawer === 'none' ? (
         (() => {
           const matchedInk = matchInkCharacter(selectedElement);
+          const isSvgEl = isSvgDataUrl(selectedElement.src);
+          const svgColors = isSvgEl ? inspectSvgColors(selectedElement.src) : null;
+          const svgMaster = isSvgEl ? findMasterAssetForImage(selectedElement) : null;
           const hasCustomCrop =
             Boolean(selectedElement.cropInsets) ||
             (selectedElement.cropMode && selectedElement.cropMode !== 'full');
+          const colCount = 5 + (matchedInk ? 1 : 0) + (isSvgEl ? 1 : 0);
+          const gridCls =
+            colCount >= 7 ? 'grid-cols-7' : colCount === 6 ? 'grid-cols-6' : 'grid-cols-5';
           return (
-            <div className="relative bg-[#141418] border-t-2 border-[#282832] px-1.5 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 z-40">
-              <div className={`max-w-2xl mx-auto grid ${matchedInk ? 'grid-cols-6' : 'grid-cols-5'} gap-0.5`}>
+            <div className="md:hidden relative bg-[#141418] border-t-2 border-[#282832] px-1.5 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 z-40">
+              {/* Mobile SVG Color Bottom Sheet Panel */}
+              {isSvgEl && svgColorOpen && svgColors && (
+                <div className="sm:hidden">
+                  <SvgColorPopover
+                    variant="sheet"
+                    hasFillLayer={svgColors.hasFillLayer}
+                    fillColor={selectedElement.svgFillColor || svgColors.fillColor}
+                    strokeColor={selectedElement.svgStrokeColor || svgColors.strokeColor}
+                    isGeneratingFill={isGeneratingSvgFill}
+                    canUpdateMaster={Boolean(svgMaster)}
+                    masterLabel={svgMaster?.name}
+                    onChangeFill={(c) => handleChangeSvgFill(selectedElement, c)}
+                    onChangeStroke={(c) => handleChangeSvgStroke(selectedElement, c)}
+                    onGenerateSilhouette={() => void handleGenerateSvgSilhouette(selectedElement)}
+                    onApplyToMaster={
+                      svgMaster ? () => handleApplySvgColorsToMaster(selectedElement) : undefined
+                    }
+                    onClose={() => setSvgColorOpen(false)}
+                  />
+                </div>
+              )}
+              <div className={`max-w-2xl mx-auto grid ${gridCls} gap-0.5`}>
                 {matchedInk && (
                   <ToolbarBtn
                     icon={<RotateCw className="w-5 h-5" />}
                     label="Xoay góc"
                     onClick={() => switchInkToRig(selectedElement, matchedInk.rigId)}
+                  />
+                )}
+                {isSvgEl && (
+                  <ToolbarBtn
+                    icon={<Palette className="w-5 h-5" />}
+                    label="Màu SVG"
+                    active={svgColorOpen}
+                    onClick={() => {
+                      setImageCropActive(false);
+                      setSvgColorOpen((v) => !v);
+                    }}
                   />
                 )}
                 <ToolbarBtn
@@ -6475,6 +8187,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                   label="Xong"
                   onClick={() => {
                     setImageCropActive(false);
+                    setSvgColorOpen(false);
                     setMobileTransformMode('move');
                     setSelectedId(null);
                   }}
@@ -6484,7 +8197,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
           );
         })()
       ) : selectedElement && !selectedElement.locked && drawer === 'none' ? (
-        <div className="relative bg-[#141418] border-t-2 border-[#282832] px-1.5 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 z-40">
+        <div className="md:hidden relative bg-[#141418] border-t-2 border-[#282832] px-1.5 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 z-40">
           <div
             className={`max-w-2xl mx-auto grid ${
               selectedElement.type === 'text' || selectedElement.type === 'bubble'
@@ -6544,7 +8257,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
           </div>
         </div>
       ) : (
-        <div className="relative bg-[#141418] border-t-2 border-[#282832] px-2 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 z-40">
+        <div className="md:hidden relative bg-[#141418] border-t-2 border-[#282832] px-2 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 z-40">
           <div className="max-w-2xl mx-auto grid grid-cols-4 gap-1">
             <ToolbarBtn
               icon={<Search className="w-5 h-5" />}
@@ -6574,29 +8287,132 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
         </div>
       )}
 
-      {/* STICK FIGURE CUSTOMIZER SHEET (overlays bottom without resizing canvas) */}
-      {selectedElement?.type === 'character' && charSubTab === 'customize' && drawer === 'none' && (
-        <div className="absolute inset-x-0 bottom-0 z-50">
-          <CharacterBuilderSheet
-            character={selectedElement}
-            onUpdateParts={(nextParts) =>
-              updateElement<CharacterElement>(selectedElement.id, (c) =>
-                fitCharacterToBounds(c, nextParts, c.crop, c.cropBox)
-              )
-            }
-            onToggleFlipX={() =>
-              updateElement<CharacterElement>(selectedElement.id, (c) => ({
-                ...c,
-                flipX: !c.flipX,
-              }))
-            }
-            onClose={() => setCharSubTab('none')}
-          />
-        </div>
+      <SheetImportStudio
+        open={sheetImportOpen}
+        defaultCategory={sheetImportCategory}
+        categoryOptions={[
+          { id: 'prop', label: 'Đạo cụ' },
+          { id: 'character', label: 'Nhân vật' },
+          { id: 'background', label: 'Bối cảnh' },
+          ...CATEGORY_META.map((m) => ({ id: m.id, label: m.label })),
+          ...customCategories.map((c) => ({ id: c.id, label: c.name })),
+        ]}
+        customCategoriesById={customCategoriesById}
+        makeId={() => createId('vec')}
+        onClose={() => setSheetImportOpen(false)}
+        onSaveAssets={async (items) => {
+          await addUploadedAssets(items);
+          setUploadedAssets((prev) => [...items, ...prev]);
+          setUploadNotice({
+            text: `Đã tách, vector hóa WASM và lưu ${items.length} tài sản SVG vào kho.`,
+            tone: 'ok',
+          });
+          setLibraryTab('all');
+          setAllFilter('uploaded');
+          selectDesktopSidebarTab('search');
+        }}
+      />
+
+      <SvgLibraryTransferModal
+        open={svgTransferOpen}
+        initialMode={svgTransferMode}
+        uploadedAssets={uploadedAssets}
+        customCategories={customCategories}
+        categoryOptions={[
+          { id: 'prop', label: 'Đạo cụ' },
+          { id: 'character', label: 'Nhân vật' },
+          { id: 'background', label: 'Bối cảnh' },
+          ...CATEGORY_META.map((m) => ({ id: m.id, label: m.label })),
+          ...customCategories.map((c) => ({ id: c.id, label: c.name })),
+        ]}
+        makeId={() => createId('imp')}
+        onClose={() => setSvgTransferOpen(false)}
+        onExportSuccess={({ count, fileName, format, skippedCount }) => {
+          const skipText =
+            format === 'zip' && skippedCount && skippedCount > 0
+              ? ` (bỏ qua ${skippedCount} ảnh không phải SVG)`
+              : '';
+          setUploadNotice({
+            text:
+              format === 'zip'
+                ? `Đã đóng gói ${count} file SVG chuẩn Illustrator vào "${fileName}"${skipText}.`
+                : `Đã xuất ${count} tài sản ra tệp "${fileName}".`,
+            tone: 'ok',
+          });
+        }}
+        onCommitImport={async ({
+          assetsToSave,
+          categoriesToSave,
+          addedCount,
+          overwrittenCount,
+          skippedCount,
+          createdCategoriesCount,
+        }) => {
+          if (createdCategoriesCount > 0) {
+            saveCustomCategories(categoriesToSave);
+            setCustomCategories(categoriesToSave);
+          }
+          if (assetsToSave.length > 0) {
+            await addUploadedAssets(assetsToSave);
+            setUploadedAssets((prev) => {
+              const incomingMap = new Map(assetsToSave.map((a) => [a.id, a]));
+              const kept = prev.map((p) => incomingMap.get(p.id) || p);
+              const existingIds = new Set(prev.map((p) => p.id));
+              const newlyAdded = assetsToSave.filter((a) => !existingIds.has(a.id));
+              return [...newlyAdded, ...kept];
+            });
+          }
+          const parts: string[] = [];
+          if (addedCount > 0) parts.push(`thêm ${addedCount}`);
+          if (overwrittenCount > 0) parts.push(`ghi đè ${overwrittenCount}`);
+          if (skippedCount > 0) parts.push(`bỏ qua ${skippedCount}`);
+          if (createdCategoriesCount > 0) parts.push(`tạo ${createdCategoriesCount} danh mục mới`);
+          setUploadNotice({
+            text: `Đã nhập thư viện SVG (${parts.join(', ') || 'không có thay đổi'}).`,
+            tone: 'ok',
+          });
+          setLibraryTab('all');
+          setAllFilter('uploaded');
+          selectDesktopSidebarTab('search');
+        }}
+      />
+
+      {contextMenu && (
+        <ContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          items={contextMenu.items}
+          onClose={() => setContextMenu(null)}
+        />
       )}
+
+      <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </div>
   );
 };
+
+const SidebarActionBtn: React.FC<{
+  icon: React.ReactNode;
+  label: string;
+  active?: boolean;
+  danger?: boolean;
+  onClick: () => void;
+}> = ({ icon, label, active, danger, onClick }) => (
+  <button
+    onClick={onClick}
+    title={label}
+    className={`inline-flex items-center gap-1 px-2 h-7 border font-mono text-[10px] font-bold uppercase whitespace-nowrap shrink-0 transition-colors active:scale-95 cursor-pointer ${
+      active
+        ? 'text-[#121214] bg-white border-white shadow-[1px_1px_0_#000000]'
+        : danger
+          ? 'text-red-300 bg-[#1c1c24] border-[#363644] hover:bg-red-500/20 hover:border-red-400/60 hover:text-red-200'
+          : 'text-white/80 bg-[#1c1c24] border-[#363644] hover:bg-[#252530] hover:border-white/70 hover:text-white'
+    }`}
+  >
+    {icon}
+    <span>{label}</span>
+  </button>
+);
 
 const ToolbarBtn: React.FC<{
   icon: React.ReactNode;
@@ -6606,7 +8422,7 @@ const ToolbarBtn: React.FC<{
 }> = ({ icon, label, active, onClick }) => (
   <button
     onClick={onClick}
-    className={`flex flex-col items-center justify-center gap-0.5 min-h-[48px] py-1 px-1 border-[1.5px] transition-colors active:scale-95 cursor-pointer ${
+    className={`flex flex-col items-center justify-center gap-0.5 min-h-[48px] min-w-[60px] sm:min-w-0 shrink-0 py-1 px-1.5 sm:px-1 border-[1.5px] transition-colors active:scale-95 cursor-pointer ${
       active
         ? 'text-[#121214] bg-white border-white shadow-[2px_2px_0_#000000] font-bold'
         : 'text-white/75 border-transparent hover:bg-[#252530] hover:text-white'

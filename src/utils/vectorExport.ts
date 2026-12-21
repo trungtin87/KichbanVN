@@ -4,6 +4,8 @@ import {
   BubbleElement,
   CanvasElement,
   CharacterElement,
+  CharacterMouthConfig,
+  MouthPack,
   Project,
   ShapeElement,
   Shot,
@@ -15,6 +17,13 @@ import { resolveCharacterParts } from '../data/characterParts';
 import { fitBubbleTextLines } from '../components/vector/bubbleLayout';
 import { VectorCharacter } from '../components/vector/VectorCharacter';
 import { VectorPropSvg, VectorTemplateSvg } from '../components/vector/VectorAssets';
+import { MouthGraphic } from '../components/vector/MouthGraphic';
+import {
+  findMouthPack,
+  getCharacterMouthAnchor,
+  mapHeadTurnToMouthAngle,
+  resolveMouthVariant,
+} from './mouthPacks';
 import { slugify } from './export';
 import { buildElementSvgPerspectiveTransforms } from './perspective';
 
@@ -22,6 +31,8 @@ const XML_HEADER = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>';
 
 function esc(str: string): string {
   return String(str || '')
+    // Strip illegal XML 1.0 control characters that break SVG blob parsing
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -59,32 +70,55 @@ function wrapText(text: string, maxChars: number): string[] {
   return out;
 }
 
-/** Converts relative/remote image URLs to base64 data URLs for standalone .svg files */
-async function toDataUrl(src: string): Promise<string> {
+/** Converts relative/remote image URLs to base64 data URLs for standalone .svg files (with optional cache). */
+async function toDataUrl(src: string, cache?: Map<string, string>): Promise<string> {
   if (!src || src.startsWith('data:')) return src;
+  if (cache?.has(src)) return cache.get(src)!;
   try {
     const res = await fetch(src);
     if (!res.ok) return src;
     const blob = await res.blob();
-    return await new Promise<string>((resolve) => {
+    const encoded = await new Promise<string>((resolve) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result || src));
       reader.onerror = () => resolve(src);
       reader.readAsDataURL(blob);
     });
+    cache?.set(src, encoded);
+    return encoded;
   } catch {
     return src;
   }
 }
 
+/** Strips attributes we control on a root <svg> tag so duplicate XML attributes can never occur. */
+function cleanRootSvgAttrs(rawAttrs: string): string {
+  return rawAttrs
+    .replace(/\s(?:width|height|x|y|class|xmlns|xmlns:xlink|overflow|style)=(?:"[^"]*"|'[^']*')/gi, '')
+    .replace(/\s+/g, ' ')
+    .trimEnd();
+}
+
 /** Injects explicit x/y/width/height/overflow onto a rendered root <svg> markup */
 function sizeRootSvg(markup: string, width: number, height: number, keepOverflowVisible = false): string {
   return markup.replace(/^<svg\b([^>]*)>/, (_match, rawAttrs: string) => {
-    const cleaned = rawAttrs
-      .replace(/\s(width|height|x|y|class|xmlns)="[^"]*"/g, '')
-      .replace(/\sstyle="[^"]*"/g, '');
+    const cleaned = cleanRootSvgAttrs(rawAttrs);
     const overflowAttr = keepOverflowVisible ? ' overflow="visible"' : '';
-    return `<svg x="0" y="0" width="${width}" height="${height}"${overflowAttr}${cleaned}>`;
+    return `<svg x="0" y="0" width="${width}" height="${height}"${overflowAttr}${cleaned ? (cleaned.startsWith(' ') ? cleaned : ` ${cleaned}`) : ''}>`;
+  });
+}
+
+/** Ensures a standalone SVG markup has xmlns, xmlns:xlink, explicit width/height, and zero duplicate attributes. */
+export function normalizeStandaloneSvg(
+  markup: string,
+  width: number,
+  height: number,
+  keepOverflowVisible = false
+): string {
+  return markup.replace(/^<svg\b([^>]*)>/, (_match, rawAttrs: string) => {
+    const cleaned = cleanRootSvgAttrs(rawAttrs);
+    const overflowAttr = keepOverflowVisible ? ' overflow="visible"' : '';
+    return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}"${overflowAttr}${cleaned ? (cleaned.startsWith(' ') ? cleaned : ` ${cleaned}`) : ''}>`;
   });
 }
 
@@ -172,7 +206,11 @@ async function serializeElement(
   el: CanvasElement,
   lookStroke: string,
   clipPrefix: string,
-  lipSyncVisemes?: Record<string, StickMouthViseme>
+  lipSyncVisemes?: Record<string, StickMouthViseme>,
+  mouthPacks?: MouthPack[],
+  characterMouthConfigs?: Record<string, CharacterMouthConfig>,
+  packOverrides?: Record<string, string>,
+  dataUrlCache?: Map<string, string>
 ): Promise<string> {
   if (el.hidden) return '';
 
@@ -193,6 +231,16 @@ async function serializeElement(
   let inner = '';
   switch (el.type) {
     case 'character': {
+      const cfg =
+        characterMouthConfigs?.[el.id] || characterMouthConfigs?.[el.characterId];
+      const activePackId = packOverrides?.[el.id] || cfg?.mouthPackId;
+      const mouthPack = activePackId ? findMouthPack(activePackId, mouthPacks) : undefined;
+      const angle = mapHeadTurnToMouthAngle(
+        el.headTurn,
+        Math.abs(el.headTurn) >= 3 || Math.abs(el.bodyTurn) >= 90
+      );
+      const mouthAnchor = cfg ? getCharacterMouthAnchor(cfg, angle, false) : undefined;
+
       const markup = renderToStaticMarkup(
         React.createElement(VectorCharacter, {
           characterId: el.characterId,
@@ -201,6 +249,9 @@ async function serializeElement(
           headTurn: el.headTurn,
           expression: el.expression,
           mouthViseme: lipSyncVisemes?.[el.id],
+          mouthPack,
+          mouthAnchor,
+          mouthAngleOverride: angle,
           crop: el.crop,
           cropBox: el.cropBox,
           shirtColor: el.shirtColor,
@@ -248,7 +299,7 @@ async function serializeElement(
       break;
     }
     case 'image': {
-      const dataUrl = await toDataUrl(el.src);
+      const dataUrl = await toDataUrl(el.src, dataUrlCache);
       const preserve = el.objectFit === 'cover' ? 'xMidYMid slice' : 'xMidYMid meet';
       const insets = el.cropInsets;
       const cid = `${clipPrefix}_img_${sanitizeId(el.id)}`;
@@ -279,6 +330,38 @@ async function serializeElement(
         const oy = -(imgH - el.height) * 0.04;
         inner = `<defs><clipPath id="${cid}"><rect x="0" y="0" width="${el.width}" height="${el.height}" /></clipPath></defs><g clip-path="url(#${cid})"><image x="${ox.toFixed(1)}" y="${oy.toFixed(1)}" width="${imgW.toFixed(1)}" height="${imgH.toFixed(1)}" href="${esc(dataUrl)}" xlink:href="${esc(dataUrl)}" preserveAspectRatio="${preserve}" /></g>`;
       }
+
+      const imgCfg = characterMouthConfigs?.[el.id];
+      if (imgCfg) {
+        const activePackId = packOverrides?.[el.id] || imgCfg.mouthPackId;
+        const mouthPack = findMouthPack(activePackId, mouthPacks);
+        const anchor = getCharacterMouthAnchor(imgCfg, 'front', true);
+        const viseme = lipSyncVisemes?.[el.id] || 'closed';
+        const variant = resolveMouthVariant(mouthPack, 'front', viseme);
+        if (variant) {
+          const mw = el.width * Math.max(0.04, Math.min(0.8, 0.18 * Math.max(0.2, Math.min(4, anchor.scale || 1))));
+          const mh = mw * (16 / 24);
+          const cx = (anchor.x / 100) * el.width;
+          const cy = (anchor.y / 100) * el.height;
+          const rawMouth = renderToStaticMarkup(
+            React.createElement(MouthGraphic, {
+              variant,
+              anchor: {
+                patchShape: anchor.patchShape,
+                patchColor: anchor.patchColor,
+                patchScaleX: anchor.patchScaleX,
+                patchScaleY: anchor.patchScaleY,
+                rotation: 0,
+                scale: 1,
+              },
+              inkColor: lookStroke,
+            })
+          );
+          const mouthSvg = sizeRootSvg(rawMouth, mw, mh, true);
+          const mouthGroup = `<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${(anchor.rotation || 0).toFixed(1)}) translate(${(-mw / 2).toFixed(1)} ${(-mh / 2).toFixed(1)})">${mouthSvg}</g>`;
+          inner = anchor.zOrder === 'behind_overlay' ? `${mouthGroup}${inner}` : `${inner}${mouthGroup}`;
+        }
+      }
       break;
     }
   }
@@ -293,7 +376,11 @@ async function serializeShotContent(
   height: number,
   lookStroke: string,
   clipPrefix: string,
-  lipSyncVisemes?: Record<string, StickMouthViseme>
+  lipSyncVisemes?: Record<string, StickMouthViseme>,
+  mouthPacks?: MouthPack[],
+  characterMouthConfigs?: Record<string, CharacterMouthConfig>,
+  packOverrides?: Record<string, string>,
+  dataUrlCache?: Map<string, string>
 ): Promise<string> {
   const parts: string[] = [];
   parts.push(`<rect x="0" y="0" width="${width}" height="${height}" fill="${esc(shot.background || '#FFFFFF')}" />`);
@@ -303,7 +390,16 @@ async function serializeShotContent(
   const fgEls = shot.elements.filter((el) => !(el.type === 'template' || (el.type === 'image' && el.isBackground)));
 
   for (const el of [...bgEls, ...fgEls]) {
-    const g = await serializeElement(el, lookStroke, clipPrefix, lipSyncVisemes);
+    const g = await serializeElement(
+      el,
+      lookStroke,
+      clipPrefix,
+      lipSyncVisemes,
+      mouthPacks,
+      characterMouthConfigs,
+      packOverrides,
+      dataUrlCache
+    );
     if (g) parts.push(g);
   }
   return parts.join('\n');
@@ -328,13 +424,26 @@ export async function buildShotSvgString(
   project: Project,
   shot: Shot,
   shotIndex: number,
-  lipSyncVisemes?: Record<string, StickMouthViseme>
+  lipSyncVisemes?: Record<string, StickMouthViseme>,
+  packOverrides?: Record<string, string>,
+  dataUrlCache?: Map<string, string>
 ): Promise<string> {
   const w = project.canvasWidth;
   const h = project.canvasHeight;
   const lookStroke = LOOK_STYLES.find((s) => s.id === project.style)?.stroke || '#14171A';
   const shotClip = `shot_${shotIndex + 1}_clip`;
-  const inner = await serializeShotContent(shot, w, h, lookStroke, `s${shotIndex + 1}`, lipSyncVisemes);
+  const inner = await serializeShotContent(
+    shot,
+    w,
+    h,
+    lookStroke,
+    `s${shotIndex + 1}`,
+    lipSyncVisemes,
+    project.customMouthPacks,
+    project.characterMouthConfigs,
+    packOverrides,
+    dataUrlCache
+  );
 
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
   <title>${esc(`${project.title} - Cảnh ${shotIndex + 1}`)}</title>
@@ -380,7 +489,7 @@ export async function exportShotToPng(
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const el = new Image();
       el.onload = () => resolve(el);
-      el.onerror = (err) => reject(err);
+      el.onerror = () => reject(new Error(`Không thể kết xuất SVG của cảnh ${shotIndex + 1} thành ảnh PNG.`));
       el.src = url;
     });
 

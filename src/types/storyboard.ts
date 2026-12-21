@@ -1,3 +1,13 @@
+import type {
+  CharacterMouthConfig,
+  MouthAngleKey,
+  MouthAnchor,
+  MouthPack,
+  MouthVariant,
+  NarratorAvatarConfig,
+  VisemeKey,
+} from './mouthRig';
+
 export type AppRoute = 'home' | 'editor';
 
 export type EditorView = 'bible' | 'screenplay' | 'script' | 'storyboard' | 'canvas' | 'video';
@@ -101,7 +111,13 @@ export type CharacterPose =
   | 'swim'
   | 'balance'
   | 'dance'
-  | 'lift-weights';
+  | 'lift-weights'
+  | 'push-up'
+  | 'plank'
+  | 'squat-barbell'
+  | 'sit-up'
+  | 'pull-up'
+  | 'deadlift';
 
 export type CharacterExpression =
   | 'none'
@@ -126,7 +142,17 @@ export type CharacterExpression =
   | 'dizzy'
   | 'talk';
 
-export type StickMouthViseme = 'closed' | 'slight' | 'open' | 'wide' | 'round';
+export type {
+  CharacterMouthConfig,
+  MouthAngleKey,
+  MouthAnchor,
+  MouthPack,
+  MouthVariant,
+  NarratorAvatarConfig,
+  VisemeKey,
+};
+
+export type StickMouthViseme = VisemeKey;
 
 export type CharacterCrop = 'full' | 'medium' | 'closeup';
 
@@ -264,6 +290,105 @@ export type GlassesId =
   | 'sunglassesDark'
   | 'aviator';
 
+export type CharacterLimbStyle = 'curved' | 'angled';
+
+export type CharacterEyewearId =
+  | 'none'
+  | 'glasses-rect'
+  | 'browline'
+  | 'glasses-round'
+  | 'sunglasses'
+  | 'aviator'
+  | 'visor'
+  | 'cat-eye'
+  | 'oval-chic'
+  | 'oversized-shades'
+  | 'heart-glasses';
+
+export type CharacterHeadwearId =
+  | 'none'
+  | 'cap'
+  | 'fedora'
+  | 'cowboy'
+  | 'newsboy'
+  | 'beanie'
+  | 'helmet'
+  | 'sunhat'
+  | 'beret'
+  | 'cloche'
+  | 'nonla'
+  | 'crown'
+  | 'chef';
+
+export type ModularPosePartKind = 'head' | 'arms' | 'legs' | 'torso';
+
+export interface SavedHeadPoseData {
+  headDx: number;
+  headDy: number;
+  headTurn: HeadTurnValue;
+}
+
+export interface SavedArmsPoseData {
+  /** Offsets relative to resolved shoulder */
+  lElbowOffset: StickJointPoint;
+  lHandOffset: StickJointPoint;
+  rElbowOffset: StickJointPoint;
+  rHandOffset: StickJointPoint;
+  limbStyle?: CharacterLimbStyle;
+}
+
+export interface SavedLegsPoseData {
+  /** Offsets relative to resolved hip */
+  lKneeOffset: StickJointPoint;
+  lFootOffset: StickJointPoint;
+  rKneeOffset: StickJointPoint;
+  rFootOffset: StickJointPoint;
+  lToe: -1 | 0 | 1;
+  rToe: -1 | 0 | 1;
+  limbStyle?: CharacterLimbStyle;
+}
+
+export interface SavedTorsoPoseData {
+  hip: StickJointPoint;
+  shoulder: StickJointPoint;
+  spineBend: number;
+  bodyTurn: number;
+  limbStyle: CharacterLimbStyle;
+  isKid: boolean;
+  hasBow: boolean;
+}
+
+export interface SavedModularPose {
+  id: string;
+  kind: ModularPosePartKind;
+  name: string;
+  createdAt: number;
+  head?: SavedHeadPoseData;
+  arms?: SavedArmsPoseData;
+  legs?: SavedLegsPoseData;
+  torso?: SavedTorsoPoseData;
+}
+
+export type CharacterHandPropId =
+  | 'none'
+  | 'phone'
+  | 'umbrella'
+  | 'cane'
+  | 'baton'
+  | 'sword'
+  | 'gun'
+  | 'rifle'
+  | 'shield'
+  | 'briefcase'
+  | 'bag'
+  | 'cup'
+  | 'mic'
+  | 'book'
+  | 'camera'
+  | 'flashlight'
+  | 'dumbbell'
+  | 'barbell';
+
 export interface CharacterParts {
   hair?: HairStyleId;
   face?: FaceStyleId;
@@ -281,6 +406,18 @@ export interface CharacterParts {
   bowColor?: string;
   /** Stroke thickness multiplier (0.75 = thin, 1 = normal, 1.35 = bold) */
   strokeWeight?: number;
+  /** Limb rendering style: curved (soft Bezier) vs angled (straight bones + crisp joint bend) */
+  limbStyle?: CharacterLimbStyle;
+  /** Head/face wearable accessories anchored to head rig */
+  eyewear?: CharacterEyewearId;
+  headwear?: CharacterHeadwearId;
+  /** Handheld props anchored to right and left hand/forearm rigs */
+  rightHandProp?: CharacterHandPropId;
+  leftHandProp?: CharacterHandPropId;
+  /** Accent color for hats, lenses, props */
+  accessoryColor?: string;
+  /** Scale multiplier for handheld props (0.75..1.4) */
+  propScale?: number;
   /** Custom joint positions edited directly on canvas or via sliders */
   customRig?: Partial<StickRigPose>;
   hairTone?: 'dark' | 'light';
@@ -460,6 +597,11 @@ export interface ImageElement extends BaseCanvasElement {
   isBackground?: boolean;
   cropMode?: CharacterCrop;
   cropInsets?: ImageCropInsets;
+  /** Optional link back to local library asset for updating master colors */
+  sourceAssetId?: string;
+  /** Custom SVG recolor metadata */
+  svgFillColor?: string;
+  svgStrokeColor?: string;
 }
 
 export type BuiltInAssetCategory = 'character' | 'background' | 'prop';
@@ -493,6 +635,15 @@ export interface CustomAssetItem {
   tags?: string[];
   searchIndex?: string;
   indexedAt?: number;
+  /** Vectorization & layout normalization metadata */
+  viewBox?: string;
+  anchor?: { x: number; y: number };
+  thumbnail?: string;
+  origin?: 'single' | 'sheet-split';
+  nodeCount?: number;
+  hasSilhouetteFill?: boolean;
+  svgFillColor?: string;
+  svgStrokeColor?: string;
 }
 
 export type CanvasElement =
@@ -508,21 +659,82 @@ export type CanvasElement =
 export type CueVoiceProfile = 'auto' | 'narration' | 'female' | 'male' | 'kid';
 export type NarrationTone = 'warm' | 'steady' | 'deep';
 
+export interface TtsInferenceParams {
+  /** Speed factor (>1 slower, <1 faster). Piper default: 1.0 */
+  length_scale: number;
+  /** Generator noise scale (expressiveness). Piper default: 0.667 */
+  noise_scale: number;
+  /** Phoneme width/duration noise. Piper default: 0.8 */
+  noise_w: number;
+}
+
 export interface ShotScriptLine {
   id: string;
   type: LineType;
   speaker?: string;
   text: string;
   characterElementId?: string;
+  /** Alias for explicit target character / image element ID for lip-sync. */
+  targetCharacterId?: string;
+  /** Per-line override of mouth pack ID (for dialogue or narrator avatar). */
+  mouthPackOverrideId?: string;
+  /** Allow disabling lip-sync animation on this specific line while keeping audio/subtitles. */
+  lipSyncEnabled?: boolean;
   speechRate?: number;
   voiceProfile?: CueVoiceProfile;
   voiceId?: PiperVietnameseVoiceId;
+  /** Optional speaker index for multi-speaker Piper/VITS models (e.g. 0..4 on VITS v3) */
+  speakerId?: number;
+}
+
+export type CameraMotionPreset =
+  | 'still'
+  | 'pan-left'
+  | 'pan-right'
+  | 'tilt-up'
+  | 'tilt-down'
+  | 'zoom-in'
+  | 'zoom-out'
+  | 'custom';
+
+export type CameraEasing = 'linear' | 'ease-in-out' | 'ease-out' | 'ease-in';
+
+export interface CameraKeyframeRect {
+  /** Normalized center X inside artboard (0..1, 0.5 = center) */
+  x: number;
+  /** Normalized center Y inside artboard (0..1, 0.5 = center) */
+  y: number;
+  /** Zoom factor >= 1.0 (1.0 = full artboard, 2.0 = 2x close-up) */
+  zoom: number;
+}
+
+export interface ShotCameraMotion {
+  preset: CameraMotionPreset;
+  start: CameraKeyframeRect;
+  end: CameraKeyframeRect;
+  easing?: CameraEasing;
+}
+
+export type ShotTransitionType =
+  | 'cut'
+  | 'dissolve'
+  | 'fade-black'
+  | 'fade-white'
+  | 'slide-left'
+  | 'slide-right'
+  | 'wipe-left';
+
+export interface ShotTransition {
+  type: ShotTransitionType;
+  durationSec: number;
 }
 
 export interface ShotProperties {
   shotSize?: string; // Toàn cảnh, Trung cảnh, Cận cảnh...
   cameraAngle?: string; // Ngang tầm mắt, Góc cao, Góc thấp...
   movement?: string; // Tĩnh, Pan, Tilt, Zoom, Tracking...
+  cameraMotion?: ShotCameraMotion;
+  transitionOut?: ShotTransition;
   duration: number; // seconds
   lens?: string;
   notes?: string;
@@ -597,6 +809,7 @@ export interface ScreenplayBlock {
   type: ScreenplayElementType;
   text: string;
   sceneNumber?: string;
+  synopsis?: string;
 }
 
 export interface ScreenplayMeta {
@@ -608,6 +821,7 @@ export interface ScreenplayMeta {
 }
 
 export type PiperVietnameseVoiceId =
+  | 'vi_VN-csa-voice-piper-v3-medium'
   | 'vi_VN-vais1000-medium'
   | 'vi_VN-25hours_single-low'
   | 'vi_VN-vivos-x_low';
@@ -625,6 +839,8 @@ export interface Project {
   scriptDetails: ScriptDetails;
   screenplay?: ScreenplayBlock[];
   screenplayMeta?: ScreenplayMeta;
+  sourceUrl?: string;
+  attribution?: string;
   scenes: Scene[];
   shots: Shot[];
   bibleEntries: BibleEntry[];
@@ -637,10 +853,25 @@ export interface Project {
   ttsFemaleVoiceId?: PiperVietnameseVoiceId;
   ttsMaleVoiceId?: PiperVietnameseVoiceId;
   ttsNarrationVoiceId?: PiperVietnameseVoiceId;
+  /** Default speaker_id for multi-speaker models (e.g. VITS v3: 0..4) */
+  ttsFemaleSpeakerId?: number;
+  ttsMaleSpeakerId?: number;
+  ttsNarrationSpeakerId?: number;
+  /** Per-role Piper/VITS inference overrides (length_scale, noise_scale, noise_w) */
+  ttsNarrationInference?: TtsInferenceParams;
+  ttsDialogueInference?: TtsInferenceParams;
+  /** Normalize numbers/dates/currency into Vietnamese words before phonemization */
+  ttsNormalizeNumbers?: boolean;
   ttsNarrationTone?: NarrationTone;
   ttsReadNarration?: boolean;
   ttsReadDialogue?: boolean;
   ttsVolume?: number;
+  /** Imaginary narrator avatar/mascot displayed & animated during narration lines. */
+  narratorAvatar?: NarratorAvatarConfig;
+  /** User-imported or custom-created SVG/PNG mouth packs stored offline with project. */
+  customMouthPacks?: MouthPack[];
+  /** Per-character / per-uploaded-image mouth rig configurations keyed by element.id or characterId. */
+  characterMouthConfigs?: Record<string, CharacterMouthConfig>;
   createdAt: number;
   updatedAt: number;
 }

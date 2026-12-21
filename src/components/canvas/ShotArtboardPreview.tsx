@@ -1,7 +1,19 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { Shot, StickMouthViseme } from '../../types/storyboard';
+import {
+  CameraKeyframeRect,
+  CharacterMouthConfig,
+  MouthPack,
+  Shot,
+  StickMouthViseme,
+} from '../../types/storyboard';
 import { ElementVisual } from '../vector/ElementRenderer';
 import { buildElementTransformCss } from '../../utils/perspective';
+import { cameraRectToViewportBox } from '../../utils/cameraMotion';
+import {
+  findMouthPack,
+  getCharacterMouthAnchor,
+  mapHeadTurnToMouthAngle,
+} from '../../utils/mouthPacks';
 
 interface ShotArtboardPreviewProps {
   shot: Shot;
@@ -9,6 +21,10 @@ interface ShotArtboardPreviewProps {
   canvasHeight: number;
   strokeColor?: string;
   lipSyncVisemes?: Record<string, StickMouthViseme>;
+  lipSyncPackOverrides?: Record<string, string>;
+  mouthPacks?: MouthPack[];
+  characterMouthConfigs?: Record<string, CharacterMouthConfig>;
+  cameraRect?: CameraKeyframeRect;
   className?: string;
 }
 
@@ -16,12 +32,16 @@ interface ShotArtboardPreviewProps {
  * Renders a Shot's exact full-resolution artboard and uniformly scales it with CSS transform
  * so text, speech bubbles, font sizes, wrapping, and vector strokes stay 100% faithful at any preview size.
  */
-export const ShotArtboardPreview: React.FC<ShotArtboardPreviewProps> = ({
+export const ShotArtboardPreview: React.FC<ShotArtboardPreviewProps> = React.memo(({
   shot,
   canvasWidth,
   canvasHeight,
   strokeColor,
   lipSyncVisemes,
+  lipSyncPackOverrides,
+  mouthPacks,
+  characterMouthConfigs,
+  cameraRect,
   className = '',
 }) => {
   const outerRef = useRef<HTMLDivElement>(null);
@@ -42,6 +62,15 @@ export const ShotArtboardPreview: React.FC<ShotArtboardPreviewProps> = ({
     return () => ro.disconnect();
   }, [canvasWidth]);
 
+  const baseScale = scale || 0.25;
+  const camBox = cameraRect
+    ? cameraRectToViewportBox(cameraRect, canvasWidth, canvasHeight)
+    : null;
+  const camZoom = cameraRect ? Math.max(1, cameraRect.zoom) : 1;
+  const artboardTransform = camBox
+    ? `scale(${baseScale * camZoom}) translate(${-camBox.left}px, ${-camBox.top}px)`
+    : `scale(${baseScale})`;
+
   return (
     <div
       ref={outerRef}
@@ -56,7 +85,7 @@ export const ShotArtboardPreview: React.FC<ShotArtboardPreviewProps> = ({
         style={{
           width: `${canvasWidth}px`,
           height: `${canvasHeight}px`,
-          transform: `scale(${scale || 0.25})`,
+          transform: artboardTransform,
           opacity: scale > 0 ? 1 : 0,
         }}
       >
@@ -65,6 +94,36 @@ export const ShotArtboardPreview: React.FC<ShotArtboardPreviewProps> = ({
           .map((el) => {
             const isBg = el.type === 'template' || (el.type === 'image' && el.isBackground);
             const flip = `${el.flipX ? 'scaleX(-1)' : ''} ${el.flipY ? 'scaleY(-1)' : ''}`.trim();
+
+            const cfg =
+              el.type === 'character'
+                ? characterMouthConfigs?.[el.id] || characterMouthConfigs?.[el.characterId]
+                : el.type === 'image'
+                  ? characterMouthConfigs?.[el.id]
+                  : undefined;
+
+            const activeOverridePackId = lipSyncPackOverrides?.[el.id];
+            const packId = activeOverridePackId || cfg?.mouthPackId;
+            const resolvedPack =
+              el.type === 'character'
+                ? packId
+                  ? findMouthPack(packId, mouthPacks)
+                  : undefined
+                : el.type === 'image' && cfg
+                  ? findMouthPack(packId, mouthPacks)
+                  : undefined;
+
+            const angle =
+              el.type === 'character'
+                ? mapHeadTurnToMouthAngle(el.headTurn, Math.abs(el.headTurn) >= 3 || Math.abs(el.bodyTurn) >= 90)
+                : 'front';
+            const anchor = cfg
+              ? getCharacterMouthAnchor(cfg, angle, el.type === 'image')
+              : undefined;
+            const viseme =
+              el.type === 'character' || (el.type === 'image' && cfg)
+                ? lipSyncVisemes?.[el.id]
+                : undefined;
 
             return (
               <div
@@ -84,7 +143,10 @@ export const ShotArtboardPreview: React.FC<ShotArtboardPreviewProps> = ({
                   <ElementVisual
                     element={el}
                     strokeColor={strokeColor}
-                    mouthViseme={el.type === 'character' ? lipSyncVisemes?.[el.id] : undefined}
+                    mouthViseme={viseme}
+                    mouthPack={resolvedPack}
+                    mouthAnchor={anchor}
+                    mouthAngle={angle}
                   />
                 </div>
               </div>
@@ -93,5 +155,5 @@ export const ShotArtboardPreview: React.FC<ShotArtboardPreviewProps> = ({
       </div>
     </div>
   );
-};
-
+});
+ShotArtboardPreview.displayName = 'ShotArtboardPreview';

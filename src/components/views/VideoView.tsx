@@ -15,36 +15,69 @@ import {
   Repeat,
   SkipBack,
   SkipForward,
+  SlidersHorizontal,
   Sparkles,
   Subtitles,
   Trash2,
   Upload,
   UserRound,
+  Video,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
 import {
+  CameraEasing,
+  CameraMotionPreset,
   CharacterElement,
+  CharacterMouthConfig,
   CueVoiceProfile,
+  MouthPack,
   NarrationTone,
+  NarratorAvatarConfig,
   PiperVietnameseVoiceId,
   Project,
   Shot,
+  ShotTransitionType,
 } from '../../types/storyboard';
+import {
+  DEFAULT_NARRATOR_AVATAR_CONFIG,
+  NARRATOR_AVATAR_TARGET_ID,
+} from '../../types/mouthRig';
+import {
+  buildCameraMotionFromPreset,
+  CAMERA_EASING_OPTIONS,
+  CAMERA_MOTION_PRESETS,
+  evaluateCameraAtRatio,
+  getMovementLabelForPreset,
+  isCameraMotionAnimated,
+  resolveShotCameraMotion,
+  resolveShotTransition,
+  SHOT_TRANSITION_OPTIONS,
+} from '../../utils/cameraMotion';
 import { LOOK_STYLES } from '../../data/presets';
 import { ShotArtboardPreview } from '../canvas/ShotArtboardPreview';
 import { getShotPrimaryText } from '../../utils/export';
 import { exportProjectToVideo, VideoRenderProgress } from '../../utils/videoExport';
 import { exportStoryboardPdf, PRINT_LAYOUT_META, PrintColumns } from '../../utils/pdfExport';
 import {
+  AudioRmsEnvelope,
   buildShotLipSyncPlan,
+  computeAudioRmsEnvelope,
   getActiveDialogueSubtitle,
+  getLipSyncEligibleElements,
+  getMouthPackOverridesAtTime,
   getVisemesAtTime,
   LipSyncCue,
   NARRATION_TO_DIALOGUE_PAUSE_MS,
   ShotLipSyncPlan,
 } from '../../utils/lipSync';
+import {
+  getAllMouthPacks,
+  loadCustomMouthPacksFromDb,
+  saveCharacterMouthConfigsToDb,
+  saveCustomMouthPacksToDb,
+} from '../../utils/mouthPacks';
 import {
   deleteAudioTrack,
   loadAudioTrack,
@@ -52,18 +85,25 @@ import {
   trackToBlob,
 } from '../../utils/audioAssetStore';
 import {
+  clearCachedTtsClipsForVoice,
   downloadPiperVoice,
   getCachedTtsClip,
   getProjectVoiceSettings,
   getStoredPiperVoices,
+  getStoredVoiceDetails,
+  getVoiceManifestById,
   makeTtsClipKey,
   normalizeSpeechText,
   removePiperVoice,
   resolveCueVoiceConfig,
+  StoredVoiceDetail,
   synthesizeVietnameseLine,
   TtsProgressInfo,
   VIETNAMESE_PIPER_VOICES,
 } from '../../utils/piperTtsEngine';
+import { TtsAdvancedPanel } from './TtsAdvancedPanel';
+import { LipSyncRigPanel } from './LipSyncRigPanel';
+import { NarratorAvatarOverlay } from '../vector/NarratorAvatarOverlay';
 
 interface VideoViewProps {
   project: Project;
@@ -102,6 +142,19 @@ export const VideoView: React.FC<VideoViewProps> = ({
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [audioError, setAudioError] = useState<string | null>(null);
   const [storedVoices, setStoredVoices] = useState<PiperVietnameseVoiceId[]>([]);
+  const [voiceDetails, setVoiceDetails] = useState<StoredVoiceDetail[]>([]);
+  const [showTtsAdvanced, setShowTtsAdvanced] = useState(false);
+  const [showMouthRigPanel, setShowMouthRigPanel] = useState(false);
+  const [rmsEnvelopes, setRmsEnvelopes] = useState<Record<string, AudioRmsEnvelope>>({});
+  const [lastFallbackInfo, setLastFallbackInfo] = useState<{
+    voiceId: PiperVietnameseVoiceId;
+    reason: string;
+  } | null>(null);
+  const [lastTimingInfo, setLastTimingInfo] = useState<{
+    voiceId: PiperVietnameseVoiceId;
+    loadTimeMs?: number;
+    synthTimeMs?: number;
+  } | null>(null);
   const [ttsBusy, setTtsBusy] = useState(false);
   const [ttsProgress, setTtsProgress] = useState<TtsProgressInfo | null>(null);
   const [ttsNotice, setTtsNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -128,14 +181,120 @@ export const VideoView: React.FC<VideoViewProps> = ({
   const lastPrintSignalRef = useRef<number>(openPrintSignal || 0);
 
   const ttsEnabled = Boolean(project.ttsEnabled);
-  const voiceSettings = getProjectVoiceSettings(project);
+  const voiceSettings = useMemo(() => getProjectVoiceSettings(project), [project]);
   const ttsFemaleVoiceId = voiceSettings.femaleVoiceId;
   const ttsMaleVoiceId = voiceSettings.maleVoiceId;
   const ttsNarrationVoiceId = voiceSettings.narrationVoiceId;
+  const ttsFemaleSpeakerId = voiceSettings.femaleSpeakerId;
+  const ttsMaleSpeakerId = voiceSettings.maleSpeakerId;
+  const ttsNarrationSpeakerId = voiceSettings.narrationSpeakerId;
+  const ttsNarrationInference = voiceSettings.narrationInference;
+  const ttsDialogueInference = voiceSettings.dialogueInference;
+  const narrInfKey = `${ttsNarrationInference.length_scale}:${ttsNarrationInference.noise_scale}:${ttsNarrationInference.noise_w}`;
+  const dialInfKey = `${ttsDialogueInference.length_scale}:${ttsDialogueInference.noise_scale}:${ttsDialogueInference.noise_w}`;
+  const ttsNormalizeNumbers = voiceSettings.normalizeNumbers;
   const ttsNarrationTone = voiceSettings.narrationTone;
   const ttsReadNarration = project.ttsReadNarration ?? true;
   const ttsReadDialogue = project.ttsReadDialogue ?? true;
   const ttsVolume = project.ttsVolume ?? 0.95;
+
+  const customMouthPacks = useMemo(
+    () => project.customMouthPacks || [],
+    [project.customMouthPacks]
+  );
+  const allMouthPacks = useMemo(
+    () => getAllMouthPacks(customMouthPacks),
+    [customMouthPacks]
+  );
+  const characterMouthConfigs = useMemo(
+    () => project.characterMouthConfigs || {},
+    [project.characterMouthConfigs]
+  );
+  const narratorAvatar: NarratorAvatarConfig = useMemo(
+    () => project.narratorAvatar || DEFAULT_NARRATOR_AVATAR_CONFIG,
+    [project.narratorAvatar]
+  );
+
+  // Hydrate offline custom mouth packs from IndexedDB once on mount
+  const hydratedPacksRef = useRef(false);
+  useEffect(() => {
+    if (hydratedPacksRef.current) return;
+    hydratedPacksRef.current = true;
+    loadCustomMouthPacksFromDb()
+      .then((dbPacks) => {
+        if (!dbPacks || dbPacks.length === 0) return;
+        onUpdateProject((prev) => {
+          const existing = prev.customMouthPacks || [];
+          const existingIds = new Set(existing.map((p) => p.id));
+          const missing = dbPacks.filter((p) => !existingIds.has(p.id));
+          if (missing.length === 0) return prev;
+          return { ...prev, customMouthPacks: [...existing, ...missing] };
+        });
+      })
+      .catch(() => {});
+  }, [onUpdateProject]);
+
+  const handleChangeCustomPacks = (next: MouthPack[]) => {
+    saveCustomMouthPacksToDb(next).catch(() => {});
+    onUpdateProject((prev) => ({ ...prev, customMouthPacks: next }));
+  };
+
+  const handleUpdateCharacterConfig = (
+    targetKey: string,
+    next: CharacterMouthConfig | null
+  ) => {
+    onUpdateProject((prev) => {
+      const merged: Record<string, CharacterMouthConfig> = {
+        ...(prev.characterMouthConfigs || {}),
+      };
+      if (next === null) {
+        delete merged[targetKey];
+      } else {
+        merged[targetKey] = next;
+      }
+      saveCharacterMouthConfigsToDb(merged).catch(() => {});
+      return { ...prev, characterMouthConfigs: merged };
+    });
+  };
+
+  const handleChangeNarratorAvatar = (next: NarratorAvatarConfig) => {
+    onUpdateProject((prev) => ({ ...prev, narratorAvatar: next }));
+  };
+
+  const mergeRmsEnvelopes = (updates: Record<string, AudioRmsEnvelope>) => {
+    const keys = Object.keys(updates);
+    if (keys.length === 0) return;
+    setRmsEnvelopes((prev) => {
+      let changed = false;
+      const merged = { ...prev };
+      for (const k of keys) {
+        const nextEnv = updates[k];
+        const prevEnv = prev[k];
+        if (
+          !prevEnv ||
+          prevEnv.values.length !== nextEnv.values.length ||
+          prevEnv.peak !== nextEnv.peak
+        ) {
+          merged[k] = nextEnv;
+          changed = true;
+        }
+      }
+      return changed ? merged : prev;
+    });
+  };
+
+  const narrationManifest = useMemo(
+    () => getVoiceManifestById(ttsNarrationVoiceId),
+    [ttsNarrationVoiceId]
+  );
+  const femaleManifest = useMemo(
+    () => getVoiceManifestById(ttsFemaleVoiceId),
+    [ttsFemaleVoiceId]
+  );
+  const maleManifest = useMemo(
+    () => getVoiceManifestById(ttsMaleVoiceId),
+    [ttsMaleVoiceId]
+  );
 
   const selectedModelIds = useMemo(() => {
     const ids = new Set<PiperVietnameseVoiceId>();
@@ -165,6 +324,28 @@ export const VideoView: React.FC<VideoViewProps> = ({
     [selectedModelIds, storedVoices]
   );
 
+  const missingModelEstMb = useMemo(
+    () =>
+      Math.round(
+        missingModelIds.reduce((sum, id) => sum + getVoiceManifestById(id).estimatedBytes, 0) /
+          (1024 * 1024)
+      ),
+    [missingModelIds]
+  );
+
+  const refreshVoiceStorage = async () => {
+    try {
+      const [ids, details] = await Promise.all([
+        getStoredPiperVoices(),
+        getStoredVoiceDetails(),
+      ]);
+      setStoredVoices(ids);
+      setVoiceDetails(details);
+    } catch {
+      // ignore storage probe errors
+    }
+  };
+
   const stopAllVoicePlayback = (invalidateSession = true) => {
     if (invalidateSession) {
       playbackSessionRef.current += 1;
@@ -186,7 +367,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
   };
 
   useEffect(() => {
-    getStoredPiperVoices().then(setStoredVoices).catch(() => {});
+    refreshVoiceStorage();
     return () => {
       abortRef.current?.abort();
       stopAllVoicePlayback();
@@ -258,14 +439,25 @@ export const VideoView: React.FC<VideoViewProps> = ({
         });
         for (const cue of basePlan.cues) {
           const resolved = resolveCueVoiceConfig(cue, s, project);
-          const cached = await getCachedTtsClip(resolved.voiceId, cue.text);
+          const cached = await getCachedTtsClip(resolved.voiceId, cue.text, {
+            speakerId: resolved.speakerId,
+            inference: resolved.inference,
+            normalizeNumbers: resolved.normalizeNumbers,
+          });
           if (cached) {
             nextOverrides[cue.id] = cached.durationMs;
           }
         }
       }
       if (active) {
-        setLineDurationOverrides(nextOverrides);
+        setLineDurationOverrides((prev) => {
+          const nextKeys = Object.keys(nextOverrides);
+          const prevKeys = Object.keys(prev);
+          if (nextKeys.length === prevKeys.length && nextKeys.every((k) => prev[k] === nextOverrides[k])) {
+            return prev;
+          }
+          return nextOverrides;
+        });
       }
     };
     loadCachedDurations().catch(() => {});
@@ -278,6 +470,12 @@ export const VideoView: React.FC<VideoViewProps> = ({
     ttsFemaleVoiceId,
     ttsMaleVoiceId,
     ttsNarrationVoiceId,
+    ttsFemaleSpeakerId,
+    ttsMaleSpeakerId,
+    ttsNarrationSpeakerId,
+    narrInfKey,
+    dialInfKey,
+    ttsNormalizeNumbers,
     ttsNarrationTone,
     ttsReadNarration,
     ttsReadDialogue,
@@ -290,6 +488,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
           includeNarration: ttsEnabled && ttsReadNarration,
           includeDialogue: ttsReadDialogue,
           lineDurationOverrides,
+          rmsEnvelopes,
         })
       ),
     [
@@ -298,6 +497,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
       ttsReadNarration,
       ttsReadDialogue,
       lineDurationOverrides,
+      rmsEnvelopes,
     ]
   );
 
@@ -442,7 +642,11 @@ export const VideoView: React.FC<VideoViewProps> = ({
     for (const cue of plan.cues) {
       if (!isSpeakableCueText(cue.text)) continue;
       const resolved = resolveCueVoiceConfig(cue, shot, project);
-      const clipKey = makeTtsClipKey(resolved.voiceId, cue.text);
+      const clipKey = makeTtsClipKey(resolved.voiceId, cue.text, {
+        speakerId: resolved.speakerId,
+        inference: resolved.inference,
+        normalizeNumbers: resolved.normalizeNumbers,
+      });
       if (!decodedBuffersRef.current.has(clipKey)) {
         return false;
       }
@@ -462,8 +666,8 @@ export const VideoView: React.FC<VideoViewProps> = ({
       return;
     }
 
-    const prepKey = `${safeIdx}:${ttsFemaleVoiceId}:${ttsMaleVoiceId}:${ttsNarrationVoiceId}:${activePlan.cues
-      .map((c) => `${c.id}:${c.voiceProfile || ''}:${c.voiceId || ''}:${c.text}`)
+    const prepKey = `${safeIdx}:${ttsFemaleVoiceId}#${ttsFemaleSpeakerId}:${ttsMaleVoiceId}#${ttsMaleSpeakerId}:${ttsNarrationVoiceId}#${ttsNarrationSpeakerId}:${ttsNormalizeNumbers}:${activePlan.cues
+      .map((c) => `${c.id}:${c.voiceProfile || ''}:${c.voiceId || ''}:${c.speakerId ?? ''}:${c.text}`)
       .join('|')}`;
     if (failedPrepShotKeyRef.current === prepKey) {
       setIsPreparingVoice(false);
@@ -485,17 +689,35 @@ export const VideoView: React.FC<VideoViewProps> = ({
           if (!isSpeakableCueText(cue.text)) continue;
 
           const resolved = resolveCueVoiceConfig(cue, activeShot, project);
-          const clipKey = makeTtsClipKey(resolved.voiceId, cue.text);
+          const synthOpts = {
+            speakerId: resolved.speakerId,
+            inference: resolved.inference,
+            normalizeNumbers: resolved.normalizeNumbers,
+          };
+          const clipKey = makeTtsClipKey(resolved.voiceId, cue.text, synthOpts);
           let buf = decodedBuffersRef.current.get(clipKey);
 
           if (!buf) {
-            const clip = await synthesizeVietnameseLine(cue.text, resolved.voiceId, (p) => {
-              if (!cancelled && playbackSessionRef.current === sessionId) {
-                setTtsProgress(p);
-              }
-            });
+            const clip = await synthesizeVietnameseLine(
+              cue.text,
+              resolved.voiceId,
+              (p) => {
+                if (!cancelled && playbackSessionRef.current === sessionId) {
+                  setTtsProgress(p);
+                }
+              },
+              synthOpts
+            );
             if (cancelled || playbackSessionRef.current !== sessionId) return;
             if (clip) {
+              setLastTimingInfo({
+                voiceId: clip.voiceId,
+                loadTimeMs: clip.loadTimeMs,
+                synthTimeMs: clip.synthTimeMs,
+              });
+              if (clip.fallbackUsed && clip.fallbackReason) {
+                setLastFallbackInfo({ voiceId: resolved.voiceId, reason: clip.fallbackReason });
+              }
               buf = await ctx.decodeAudioData(clip.wavBuffer.slice(0));
               if (cancelled || playbackSessionRef.current !== sessionId) return;
               decodedBuffersRef.current.set(clipKey, buf);
@@ -504,6 +726,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
 
           if (buf) {
             nextBatch[cue.id] = Math.max(200, Math.round(buf.duration * 1000));
+            mergeRmsEnvelopes({ [cue.id]: computeAudioRmsEnvelope(buf, 33) });
           }
         }
 
@@ -521,7 +744,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
             return changed ? merged : prev;
           });
         }
-        getStoredPiperVoices().then(setStoredVoices).catch(() => {});
+        refreshVoiceStorage();
       } catch (err) {
         if (!cancelled && playbackSessionRef.current === sessionId) {
           failedPrepShotKeyRef.current = prepKey;
@@ -551,6 +774,10 @@ export const VideoView: React.FC<VideoViewProps> = ({
     ttsFemaleVoiceId,
     ttsMaleVoiceId,
     ttsNarrationVoiceId,
+    ttsFemaleSpeakerId,
+    ttsMaleSpeakerId,
+    ttsNarrationSpeakerId,
+    ttsNormalizeNumbers,
     ttsVolume,
   ]);
 
@@ -587,7 +814,11 @@ export const VideoView: React.FC<VideoViewProps> = ({
     }
 
     const resolved = resolveCueVoiceConfig(candidate, activeShot, project);
-    const clipKey = makeTtsClipKey(resolved.voiceId, candidate.text);
+    const clipKey = makeTtsClipKey(resolved.voiceId, candidate.text, {
+      speakerId: resolved.speakerId,
+      inference: resolved.inference,
+      normalizeNumbers: resolved.normalizeNumbers,
+    });
     const audioBuf = decodedBuffersRef.current.get(clipKey);
     if (!audioBuf) return;
 
@@ -732,8 +963,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
           })
         );
       }
-      const updated = await getStoredPiperVoices();
-      setStoredVoices(updated);
+      await refreshVoiceStorage();
       setTtsNotice({
         type: 'ok',
         text: `Đã tải xong ${voiceIds.length} mô hình giọng đọc vào trình duyệt để chạy ngoại tuyến!`,
@@ -754,9 +984,29 @@ export const VideoView: React.FC<VideoViewProps> = ({
     for (const vId of storedVoices) {
       await removePiperVoice(vId);
     }
-    const updated = await getStoredPiperVoices();
-    setStoredVoices(updated);
+    await refreshVoiceStorage();
     setTtsNotice({ type: 'ok', text: 'Đã xóa toàn bộ file mô hình giọng đọc khỏi bộ nhớ trình duyệt.' });
+  };
+
+  const handleRemoveSingleVoice = async (voiceId: PiperVietnameseVoiceId) => {
+    if (ttsBusy) return;
+    await removePiperVoice(voiceId);
+    await refreshVoiceStorage();
+    setTtsNotice({
+      type: 'ok',
+      text: `Đã xóa cache model ${getVoiceManifestById(voiceId).shortLabel}.`,
+    });
+  };
+
+  const handleClearSingleVoiceClips = async (voiceId: PiperVietnameseVoiceId) => {
+    if (ttsBusy) return;
+    const removedCount = await clearCachedTtsClipsForVoice(voiceId);
+    decodedBuffersRef.current.clear();
+    await refreshVoiceStorage();
+    setTtsNotice({
+      type: 'ok',
+      text: `Đã xóa ${removedCount} file WAV đệm của ${getVoiceManifestById(voiceId).shortLabel}.`,
+    });
   };
 
   const handleSynthesizeAllProjectCues = async () => {
@@ -765,9 +1015,19 @@ export const VideoView: React.FC<VideoViewProps> = ({
     stopAllVoicePlayback();
     setTtsBusy(true);
     setTtsNotice(null);
+    setLastFallbackInfo(null);
     try {
       const ctx = await ensureVoiceAudioCtx();
-      const jobs: { cue: LipSyncCue; voiceId: PiperVietnameseVoiceId }[] = [];
+      const jobs: {
+        cue: LipSyncCue;
+        voiceId: PiperVietnameseVoiceId;
+        clipKey: string;
+        synthOpts: {
+          speakerId: number;
+          inference: typeof ttsDialogueInference;
+          normalizeNumbers: boolean;
+        };
+      }[] = [];
       for (const s of project.shots) {
         const plan = buildShotLipSyncPlan(s, project, {
           includeNarration: ttsReadNarration,
@@ -775,7 +1035,17 @@ export const VideoView: React.FC<VideoViewProps> = ({
         });
         for (const cue of plan.cues) {
           const resolved = resolveCueVoiceConfig(cue, s, project);
-          jobs.push({ cue, voiceId: resolved.voiceId });
+          const synthOpts = {
+            speakerId: resolved.speakerId,
+            inference: resolved.inference,
+            normalizeNumbers: resolved.normalizeNumbers,
+          };
+          jobs.push({
+            cue,
+            voiceId: resolved.voiceId,
+            clipKey: makeTtsClipKey(resolved.voiceId, cue.text, synthOpts),
+            synthOpts,
+          });
         }
       }
 
@@ -787,35 +1057,55 @@ export const VideoView: React.FC<VideoViewProps> = ({
         return;
       }
 
+      let fallbackCount = 0;
       const nextOverrides: Record<string, number> = { ...lineDurationOverrides };
       for (let i = 0; i < jobs.length; i++) {
-        const { cue, voiceId } = jobs[i];
+        const { cue, voiceId, clipKey, synthOpts } = jobs[i];
         setTtsProgress({
           phase: 'synthesizing',
           percent: Math.round(((i + 1) / jobs.length) * 100),
           detail: `Đang tạo giọng WASM (${i + 1}/${jobs.length}): "${cue.text.slice(0, 32)}..."`,
         });
-        const clip = await synthesizeVietnameseLine(cue.text, voiceId, (p) => {
-          if (p.phase === 'downloading') setTtsProgress(p);
-        });
+        const clip = await synthesizeVietnameseLine(
+          cue.text,
+          voiceId,
+          (p) => {
+            if (p.phase === 'downloading' || p.phase === 'validating') setTtsProgress(p);
+          },
+          synthOpts
+        );
         if (clip) {
+          setLastTimingInfo({
+            voiceId: clip.voiceId,
+            loadTimeMs: clip.loadTimeMs,
+            synthTimeMs: clip.synthTimeMs,
+          });
+          if (clip.fallbackUsed && clip.fallbackReason) {
+            fallbackCount += 1;
+            setLastFallbackInfo({ voiceId, reason: clip.fallbackReason });
+          }
           nextOverrides[cue.id] = clip.durationMs;
-          if (ctx) {
-            const k = makeTtsClipKey(voiceId, clip.text);
-            if (!decodedBuffersRef.current.has(k)) {
-              const decoded = await ctx.decodeAudioData(clip.wavBuffer.slice(0));
-              decodedBuffersRef.current.set(k, decoded);
+          if (ctx && !decodedBuffersRef.current.has(clipKey)) {
+            const decoded = await ctx.decodeAudioData(clip.wavBuffer.slice(0));
+            decodedBuffersRef.current.set(clipKey, decoded);
+            mergeRmsEnvelopes({ [cue.id]: computeAudioRmsEnvelope(decoded, 33) });
+          } else {
+            const existingBuf = decodedBuffersRef.current.get(clipKey);
+            if (existingBuf) {
+              mergeRmsEnvelopes({ [cue.id]: computeAudioRmsEnvelope(existingBuf, 33) });
             }
           }
         }
       }
       setLineDurationOverrides(nextOverrides);
-      const updated = await getStoredPiperVoices();
-      setStoredVoices(updated);
+      await refreshVoiceStorage();
       onUpdateProject((prev) => ({ ...prev, ttsEnabled: true }));
       setTtsNotice({
         type: 'ok',
-        text: `Đã tạo sẵn ${jobs.length} đoạn giọng đọc tiếng Việt cục bộ (WASM) và căn lại thời lượng thoại!`,
+        text:
+          fallbackCount > 0
+            ? `Đã tạo ${jobs.length} đoạn (có ${fallbackCount} đoạn tự chuyển về baseline VAIS-1000).`
+            : `Đã tạo sẵn ${jobs.length} đoạn giọng đọc tiếng Việt cục bộ (WASM) và căn lại thời lượng thoại!`,
       });
     } catch (err) {
       setTtsNotice({
@@ -839,18 +1129,37 @@ export const VideoView: React.FC<VideoViewProps> = ({
       const ctx = await ensureVoiceAudioCtx();
       if (!ctx || playbackSessionRef.current !== sessionId) return;
       const resolved = resolveCueVoiceConfig(cue, activeShot, project);
-      const clipKey = makeTtsClipKey(resolved.voiceId, cue.text);
+      const synthOpts = {
+        speakerId: resolved.speakerId,
+        inference: resolved.inference,
+        normalizeNumbers: resolved.normalizeNumbers,
+      };
+      const clipKey = makeTtsClipKey(resolved.voiceId, cue.text, synthOpts);
       let audioBuf = decodedBuffersRef.current.get(clipKey);
       if (!audioBuf) {
-        const clip = await synthesizeVietnameseLine(cue.text, resolved.voiceId, (p) => setTtsProgress(p));
+        const clip = await synthesizeVietnameseLine(
+          cue.text,
+          resolved.voiceId,
+          (p) => setTtsProgress(p),
+          synthOpts
+        );
         if (!clip || playbackSessionRef.current !== sessionId) return;
         setTtsProgress(null);
+        setLastTimingInfo({
+          voiceId: clip.voiceId,
+          loadTimeMs: clip.loadTimeMs,
+          synthTimeMs: clip.synthTimeMs,
+        });
+        if (clip.fallbackUsed && clip.fallbackReason) {
+          setLastFallbackInfo({ voiceId: resolved.voiceId, reason: clip.fallbackReason });
+        }
         audioBuf = await ctx.decodeAudioData(clip.wavBuffer.slice(0));
         if (playbackSessionRef.current !== sessionId) return;
         decodedBuffersRef.current.set(clipKey, audioBuf);
-        getStoredPiperVoices().then(setStoredVoices).catch(() => {});
+        refreshVoiceStorage();
       }
       const exactMs = Math.max(200, Math.round(audioBuf.duration * 1000));
+      mergeRmsEnvelopes({ [cue.id]: computeAudioRmsEnvelope(audioBuf, 33) });
       setLineDurationOverrides((prev) =>
         prev[cue.id] === exactMs ? prev : { ...prev, [cue.id]: exactMs }
       );
@@ -910,9 +1219,11 @@ export const VideoView: React.FC<VideoViewProps> = ({
       if (hasBg) features.push('nhạc nền');
       setRenderNotice({
         type: 'ok',
-        text: `Đã xuất tệp ${res.filename} (${res.ext.toUpperCase()})${features.length ? ` kèm ${features.join(', ')}` : ''}.`,
+        text: `Đã xuất tệp ${res.filename} (${res.ext.toUpperCase()})${features.length ? ` kèm ${features.join(', ')}` : ''}.${res.warning ? ` Lưu ý: ${res.warning}` : ''}`,
       });
+      setTimeout(() => setRenderProgress(null), 900);
     } catch (err) {
+      setRenderProgress(null);
       if (!controller.signal.aborted) {
         setRenderNotice({
           type: 'err',
@@ -922,7 +1233,6 @@ export const VideoView: React.FC<VideoViewProps> = ({
     } finally {
       setIsRendering(false);
       abortRef.current = null;
-      setTimeout(() => setRenderProgress(null), 1200);
     }
   };
 
@@ -1007,12 +1317,44 @@ export const VideoView: React.FC<VideoViewProps> = ({
     enableLipSync && activePlan
       ? getVisemesAtTime(activePlan, elapsedShotMs, activeEffectiveSec)
       : undefined;
+  const activePackOverrides =
+    enableLipSync && activePlan
+      ? getMouthPackOverridesAtTime(activePlan, elapsedShotMs, activeEffectiveSec)
+      : undefined;
 
   const activeDurationMs = Math.max(300, activeEffectiveSec * 1000);
   const shotProgressPct = Math.min(100, Math.max(0, (elapsedShotMs / activeDurationMs) * 100));
-  const shotCharacters = activeShot.elements.filter(
-    (el): el is CharacterElement => el.type === 'character' && !el.hidden
+  const shotEligibleSpeakers = getLipSyncEligibleElements(activeShot, project);
+  const shotCharacters = shotEligibleSpeakers.filter(
+    (el): el is CharacterElement => el.type === 'character'
   );
+
+  const activeMotion = resolveShotCameraMotion(activeShot);
+  const activeTransition = resolveShotTransition(activeShot);
+  const activeCameraRect = evaluateCameraAtRatio(
+    activeMotion,
+    elapsedShotMs / activeDurationMs
+  );
+  const nextShot = safeIdx < project.shots.length - 1 ? project.shots[safeIdx + 1] : null;
+  const nextEffectiveSec = nextShot ? effectiveDurations[safeIdx + 1] || 2 : 0;
+  const nextDurationMs = Math.max(300, nextEffectiveSec * 1000);
+  const transitionMs =
+    nextShot && activeTransition.type !== 'cut'
+      ? Math.min(
+          activeTransition.durationSec * 1000,
+          activeDurationMs * 0.45,
+          nextDurationMs * 0.45
+        )
+      : 0;
+  const inTransition = Boolean(
+    nextShot && transitionMs > 0 && elapsedShotMs >= activeDurationMs - transitionMs
+  );
+  const transProgress = inTransition
+    ? Math.max(0, Math.min(1, (elapsedShotMs - (activeDurationMs - transitionMs)) / transitionMs))
+    : 0;
+  const nextCameraRect = nextShot
+    ? evaluateCameraAtRatio(resolveShotCameraMotion(nextShot), 0)
+    : undefined;
 
   return (
     <div className="print-root flex-1 flex flex-col min-h-0 ledger-grid overflow-y-auto studio-scroll">
@@ -1021,18 +1363,91 @@ export const VideoView: React.FC<VideoViewProps> = ({
         <div className="relative bg-[#1a1a1f] border-2 border-[#363644] shadow-[5px_5px_0_#000000] overflow-hidden">
           <div className="mx-auto max-h-[42vh] sm:max-h-[54vh] flex items-center justify-center bg-[#09090B]">
             <div
-              className="relative w-full"
+              className="relative w-full overflow-hidden"
               style={{
                 maxWidth: `${Math.round((project.canvasWidth / project.canvasHeight) * 52)}vh`,
               }}
             >
-              <ShotArtboardPreview
-                shot={activeShot}
-                canvasWidth={project.canvasWidth}
-                canvasHeight={project.canvasHeight}
-                strokeColor={lookStroke}
-                lipSyncVisemes={activeVisemes}
-              />
+              {(() => {
+                const trType = inTransition ? activeTransition.type : 'cut';
+                const showFadeOverlay = trType === 'fade-black' || trType === 'fade-white';
+                const showNextInsteadOfCurr = showFadeOverlay && transProgress >= 0.5;
+                const fadeOverlayOpacity = showFadeOverlay
+                  ? transProgress < 0.5
+                    ? transProgress * 2
+                    : (1 - transProgress) * 2
+                  : 0;
+
+                const outgoingStyle: React.CSSProperties | undefined =
+                  trType === 'slide-left'
+                    ? { transform: `translateX(${-transProgress * 100}%)` }
+                    : trType === 'slide-right'
+                      ? { transform: `translateX(${transProgress * 100}%)` }
+                      : undefined;
+
+                const incomingStyle: React.CSSProperties | undefined =
+                  trType === 'dissolve'
+                    ? { opacity: transProgress }
+                    : trType === 'slide-left'
+                      ? { transform: `translateX(${(1 - transProgress) * 100}%)` }
+                      : trType === 'slide-right'
+                        ? { transform: `translateX(${-(1 - transProgress) * 100}%)` }
+                        : trType === 'wipe-left'
+                          ? { clipPath: `inset(0 0 0 ${(1 - transProgress) * 100}%)` }
+                          : undefined;
+
+                return (
+                  <>
+                    <div style={outgoingStyle}>
+                      <ShotArtboardPreview
+                        shot={showNextInsteadOfCurr && nextShot ? nextShot : activeShot}
+                        canvasWidth={project.canvasWidth}
+                        canvasHeight={project.canvasHeight}
+                        strokeColor={lookStroke}
+                        lipSyncVisemes={showNextInsteadOfCurr ? undefined : activeVisemes}
+                        lipSyncPackOverrides={showNextInsteadOfCurr ? undefined : activePackOverrides}
+                        mouthPacks={allMouthPacks}
+                        characterMouthConfigs={characterMouthConfigs}
+                        cameraRect={showNextInsteadOfCurr ? nextCameraRect : activeCameraRect}
+                      />
+                    </div>
+                    {inTransition && nextShot && !showFadeOverlay && (
+                      <div className="absolute inset-0 pointer-events-none" style={incomingStyle}>
+                        <ShotArtboardPreview
+                          shot={nextShot}
+                          canvasWidth={project.canvasWidth}
+                          canvasHeight={project.canvasHeight}
+                          strokeColor={lookStroke}
+                          mouthPacks={allMouthPacks}
+                          characterMouthConfigs={characterMouthConfigs}
+                          cameraRect={nextCameraRect}
+                        />
+                      </div>
+                    )}
+                    {showFadeOverlay && (
+                      <div
+                        className="absolute inset-0 pointer-events-none"
+                        style={{
+                          backgroundColor: trType === 'fade-white' ? '#FFFFFF' : '#000000',
+                          opacity: fadeOverlayOpacity,
+                        }}
+                      />
+                    )}
+                  </>
+                );
+              })()}
+              {narratorAvatar.enabled && (
+                <NarratorAvatarOverlay
+                  config={narratorAvatar}
+                  mouthPacks={allMouthPacks}
+                  activeViseme={activeVisemes?.[NARRATOR_AVATAR_TARGET_ID] || 'closed'}
+                  packOverrideId={activePackOverrides?.[NARRATOR_AVATAR_TARGET_ID]}
+                  isSpeaking={
+                    Boolean(activeVisemes?.[NARRATOR_AVATAR_TARGET_ID]) &&
+                    activeVisemes?.[NARRATOR_AVATAR_TARGET_ID] !== 'closed'
+                  }
+                />
+              )}
               {showSubtitles && activeSubtitle && (
                 <div className="absolute inset-x-2.5 sm:inset-x-4 bottom-2.5 sm:bottom-4 flex justify-center pointer-events-none">
                   <div className="px-3 sm:px-4 py-1.5 sm:py-2 bg-[#0c0c0e]/90 border border-white/25 text-white font-serif text-xs sm:text-base text-center max-w-[94%] sm:max-w-[90%] leading-snug line-clamp-2 sm:line-clamp-none">
@@ -1377,7 +1792,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
                   </span>
                 ) : (
                   <span className="px-1.5 py-0.5 bg-amber-500/15 border border-amber-500/40 text-amber-200 font-mono text-[9px] font-bold uppercase">
-                    Thiếu {missingModelIds.length} model (~{missingModelIds.length * 63}MB)
+                    Thiếu {missingModelIds.length} model (~{missingModelEstMb}MB)
                   </span>
                 )}
               </div>
@@ -1416,6 +1831,32 @@ export const VideoView: React.FC<VideoViewProps> = ({
                   </button>
                 )}
 
+                <button
+                  onClick={() => setShowTtsAdvanced((v) => !v)}
+                  className={`h-7 px-2 border font-mono text-[10px] font-bold uppercase inline-flex items-center gap-1 cursor-pointer ${
+                    showTtsAdvanced
+                      ? 'bg-white text-[#121214] border-white'
+                      : 'bg-[#1c1c24] text-white/80 border-[#363644] hover:text-white'
+                  }`}
+                  title="Cấu hình nâng cao VITS v3 (length_scale, noise_scale, noise_w) và quản lý cache từng voice"
+                >
+                  <SlidersHorizontal className="w-3 h-3" />
+                  <span>Cấu hình & Cache</span>
+                </button>
+
+                <button
+                  onClick={() => setShowMouthRigPanel((v) => !v)}
+                  className={`h-7 px-2 border font-mono text-[10px] font-bold uppercase inline-flex items-center gap-1 cursor-pointer ${
+                    showMouthRigPanel
+                      ? 'bg-emerald-300 text-[#121214] border-emerald-200'
+                      : 'bg-[#1c1c24] text-emerald-200/90 border-emerald-500/40 hover:border-emerald-300'
+                  }`}
+                  title="Chọn/nhập bộ miệng SVG/PNG, đặt điểm neo & miếng vá mặt, bật nhân vật lời dẫn"
+                >
+                  <Sparkles className="w-3 h-3" />
+                  <span>Bộ miệng & Lip-sync</span>
+                </button>
+
                 {storedVoices.length > 0 && (
                   <button
                     onClick={handleRemoveStoredModels}
@@ -1445,96 +1886,213 @@ export const VideoView: React.FC<VideoViewProps> = ({
 
             {/* Separate Voice Selection Row: Narration vs Female Dialogue vs Male Dialogue */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-dashed border-[#282832]">
-              <div className="flex items-center gap-1.5 bg-[#15151c] border border-[#2f2f3c] px-2 py-1">
-                <span className="font-mono text-[10px] font-bold uppercase text-sky-300 shrink-0">
-                  Lời dẫn:
-                </span>
-                <select
-                  aria-label="Chọn giọng lời dẫn"
-                  title="Mô hình Piper ONNX riêng cho Lời dẫn"
-                  value={ttsNarrationVoiceId}
-                  onChange={(e) =>
-                    onUpdateProject((prev) => ({
-                      ...prev,
-                      ttsNarrationVoiceId: e.target.value as PiperVietnameseVoiceId,
-                    }))
-                  }
-                  className="flex-1 min-w-0 h-6 px-1.5 font-mono text-[10px] bg-[#1c1c24] border border-[#363644] text-white outline-none focus:border-white"
-                >
-                  {VIETNAMESE_PIPER_VOICES.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.shortLabel} {storedVoices.includes(v.id) ? '✓' : ''}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  aria-label="Âm sắc giọng dẫn"
-                  title="Âm sắc giọng dẫn tách biệt với lời thoại"
-                  value={ttsNarrationTone}
-                  onChange={(e) =>
-                    onUpdateProject((prev) => ({
-                      ...prev,
-                      ttsNarrationTone: e.target.value as NarrationTone,
-                    }))
-                  }
-                  className="h-6 px-1 font-mono text-[10px] bg-[#1c1c24] border border-[#363644] text-white/85 outline-none focus:border-white"
-                >
-                  <option value="warm">Ấm</option>
-                  <option value="steady">Chuẩn</option>
-                  <option value="deep">Trầm</option>
-                </select>
+              <div className="flex flex-col gap-1 bg-[#15151c] border border-[#2f2f3c] px-2 py-1.5">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-mono text-[10px] font-bold uppercase text-sky-300 shrink-0">
+                    Lời dẫn:
+                  </span>
+                  <select
+                    aria-label="Chọn giọng lời dẫn"
+                    title="Mô hình Piper/VITS ONNX riêng cho Lời dẫn"
+                    value={ttsNarrationVoiceId}
+                    onChange={(e) => {
+                      const v = e.target.value as PiperVietnameseVoiceId;
+                      const m = getVoiceManifestById(v);
+                      const defSid = m.speakers.find((s) => s.gender === 'male')?.id ?? m.defaultSpeakerId;
+                      onUpdateProject((prev) => ({
+                        ...prev,
+                        ttsNarrationVoiceId: v,
+                        ttsNarrationSpeakerId: defSid,
+                      }));
+                    }}
+                    className="flex-1 min-w-0 h-6 px-1.5 font-mono text-[10px] bg-[#1c1c24] border border-[#363644] text-white outline-none focus:border-white"
+                  >
+                    {VIETNAMESE_PIPER_VOICES.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.shortLabel} {storedVoices.includes(v.id) ? '✓' : ''}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Âm sắc giọng dẫn"
+                    title="Âm sắc giọng dẫn tách biệt với lời thoại"
+                    value={ttsNarrationTone}
+                    onChange={(e) =>
+                      onUpdateProject((prev) => ({
+                        ...prev,
+                        ttsNarrationTone: e.target.value as NarrationTone,
+                      }))
+                    }
+                    className="h-6 px-1 font-mono text-[10px] bg-[#1c1c24] border border-[#363644] text-white/85 outline-none focus:border-white"
+                  >
+                    <option value="warm">Ấm</option>
+                    <option value="steady">Chuẩn</option>
+                    <option value="deep">Trầm</option>
+                  </select>
+                </div>
+                {narrationManifest.isMultiSpeaker && (
+                  <select
+                    aria-label="Chọn speaker lời dẫn"
+                    title="Chọn giọng (speaker_id) trong mô hình đa giọng cho Lời dẫn"
+                    value={ttsNarrationSpeakerId}
+                    onChange={(e) =>
+                      onUpdateProject((prev) => ({
+                        ...prev,
+                        ttsNarrationSpeakerId: Number(e.target.value),
+                      }))
+                    }
+                    className="w-full h-6 px-1.5 font-mono text-[9px] bg-[#101016] border border-sky-500/40 text-sky-200 outline-none focus:border-sky-300"
+                  >
+                    {narrationManifest.speakers.map((sp) => (
+                      <option key={sp.id} value={sp.id}>
+                        {sp.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
 
-              <div className="flex items-center gap-1.5 bg-[#15151c] border border-[#2f2f3c] px-2 py-1">
-                <span className="font-mono text-[10px] font-bold uppercase text-emerald-300 shrink-0">
-                  Thoại Nữ:
-                </span>
-                <select
-                  aria-label="Chọn giọng đọc nhân vật nữ"
-                  title="Mô hình Piper ONNX cho nhân vật Nữ"
-                  value={ttsFemaleVoiceId}
-                  onChange={(e) => {
-                    const v = e.target.value as PiperVietnameseVoiceId;
-                    onUpdateProject((prev) => ({
-                      ...prev,
-                      ttsFemaleVoiceId: v,
-                      ttsVoiceId: v,
-                    }));
-                  }}
-                  className="flex-1 min-w-0 h-6 px-1.5 font-mono text-[10px] bg-[#1c1c24] border border-[#363644] text-white outline-none focus:border-white"
-                >
-                  {VIETNAMESE_PIPER_VOICES.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.shortLabel} {storedVoices.includes(v.id) ? '✓' : ''}
-                    </option>
-                  ))}
-                </select>
+              <div className="flex flex-col gap-1 bg-[#15151c] border border-[#2f2f3c] px-2 py-1.5">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-mono text-[10px] font-bold uppercase text-emerald-300 shrink-0">
+                    Thoại Nữ:
+                  </span>
+                  <select
+                    aria-label="Chọn giọng đọc nhân vật nữ"
+                    title="Mô hình Piper/VITS ONNX cho nhân vật Nữ"
+                    value={ttsFemaleVoiceId}
+                    onChange={(e) => {
+                      const v = e.target.value as PiperVietnameseVoiceId;
+                      const m = getVoiceManifestById(v);
+                      const defSid = m.speakers.find((s) => s.gender === 'female')?.id ?? m.defaultSpeakerId;
+                      onUpdateProject((prev) => ({
+                        ...prev,
+                        ttsFemaleVoiceId: v,
+                        ttsVoiceId: v,
+                        ttsFemaleSpeakerId: defSid,
+                      }));
+                    }}
+                    className="flex-1 min-w-0 h-6 px-1.5 font-mono text-[10px] bg-[#1c1c24] border border-[#363644] text-white outline-none focus:border-white"
+                  >
+                    {VIETNAMESE_PIPER_VOICES.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.shortLabel} {storedVoices.includes(v.id) ? '✓' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {femaleManifest.isMultiSpeaker && (
+                  <select
+                    aria-label="Chọn speaker thoại nữ"
+                    title="Chọn giọng (speaker_id) trong mô hình đa giọng cho Thoại Nữ"
+                    value={ttsFemaleSpeakerId}
+                    onChange={(e) =>
+                      onUpdateProject((prev) => ({
+                        ...prev,
+                        ttsFemaleSpeakerId: Number(e.target.value),
+                      }))
+                    }
+                    className="w-full h-6 px-1.5 font-mono text-[9px] bg-[#101016] border border-emerald-500/40 text-emerald-200 outline-none focus:border-emerald-300"
+                  >
+                    {femaleManifest.speakers.map((sp) => (
+                      <option key={sp.id} value={sp.id}>
+                        {sp.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
 
-              <div className="flex items-center gap-1.5 bg-[#15151c] border border-[#2f2f3c] px-2 py-1">
-                <span className="font-mono text-[10px] font-bold uppercase text-amber-300 shrink-0">
-                  Thoại Nam:
-                </span>
-                <select
-                  aria-label="Chọn giọng đọc nhân vật nam"
-                  title="Mô hình Piper ONNX cho nhân vật Nam"
-                  value={ttsMaleVoiceId}
-                  onChange={(e) =>
-                    onUpdateProject((prev) => ({
-                      ...prev,
-                      ttsMaleVoiceId: e.target.value as PiperVietnameseVoiceId,
-                    }))
-                  }
-                  className="flex-1 min-w-0 h-6 px-1.5 font-mono text-[10px] bg-[#1c1c24] border border-[#363644] text-white outline-none focus:border-white"
-                >
-                  {VIETNAMESE_PIPER_VOICES.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.shortLabel} {storedVoices.includes(v.id) ? '✓' : ''}
-                    </option>
-                  ))}
-                </select>
+              <div className="flex flex-col gap-1 bg-[#15151c] border border-[#2f2f3c] px-2 py-1.5">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-mono text-[10px] font-bold uppercase text-amber-300 shrink-0">
+                    Thoại Nam:
+                  </span>
+                  <select
+                    aria-label="Chọn giọng đọc nhân vật nam"
+                    title="Mô hình Piper/VITS ONNX cho nhân vật Nam"
+                    value={ttsMaleVoiceId}
+                    onChange={(e) => {
+                      const v = e.target.value as PiperVietnameseVoiceId;
+                      const m = getVoiceManifestById(v);
+                      const defSid = m.speakers.find((s) => s.gender === 'male')?.id ?? m.defaultSpeakerId;
+                      onUpdateProject((prev) => ({
+                        ...prev,
+                        ttsMaleVoiceId: v,
+                        ttsMaleSpeakerId: defSid,
+                      }));
+                    }}
+                    className="flex-1 min-w-0 h-6 px-1.5 font-mono text-[10px] bg-[#1c1c24] border border-[#363644] text-white outline-none focus:border-white"
+                  >
+                    {VIETNAMESE_PIPER_VOICES.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.shortLabel} {storedVoices.includes(v.id) ? '✓' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {maleManifest.isMultiSpeaker && (
+                  <select
+                    aria-label="Chọn speaker thoại nam"
+                    title="Chọn giọng (speaker_id) trong mô hình đa giọng cho Thoại Nam"
+                    value={ttsMaleSpeakerId}
+                    onChange={(e) =>
+                      onUpdateProject((prev) => ({
+                        ...prev,
+                        ttsMaleSpeakerId: Number(e.target.value),
+                      }))
+                    }
+                    className="w-full h-6 px-1.5 font-mono text-[9px] bg-[#101016] border border-amber-500/40 text-amber-200 outline-none focus:border-amber-300"
+                  >
+                    {maleManifest.speakers.map((sp) => (
+                      <option key={sp.id} value={sp.id}>
+                        {sp.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
             </div>
+
+            {(showTtsAdvanced || lastFallbackInfo) && (
+              <TtsAdvancedPanel
+                narrationInference={ttsNarrationInference}
+                dialogueInference={ttsDialogueInference}
+                normalizeNumbers={ttsNormalizeNumbers}
+                voiceDetails={voiceDetails}
+                ttsBusy={ttsBusy}
+                lastFallbackInfo={lastFallbackInfo}
+                lastTimingInfo={lastTimingInfo}
+                onChangeNarrationInference={(next) =>
+                  onUpdateProject((prev) => ({ ...prev, ttsNarrationInference: next }))
+                }
+                onChangeDialogueInference={(next) =>
+                  onUpdateProject((prev) => ({ ...prev, ttsDialogueInference: next }))
+                }
+                onToggleNormalizeNumbers={(next) =>
+                  onUpdateProject((prev) => ({ ...prev, ttsNormalizeNumbers: next }))
+                }
+                onDownloadVoice={(vId) => handleDownloadModels([vId])}
+                onRemoveVoiceModel={handleRemoveSingleVoice}
+                onClearVoiceClips={handleClearSingleVoiceClips}
+                onClearFallbackBanner={() => setLastFallbackInfo(null)}
+              />
+            )}
+
+            {showMouthRigPanel && (
+              <LipSyncRigPanel
+                shot={activeShot}
+                allMouthPacks={allMouthPacks}
+                customMouthPacks={customMouthPacks}
+                characterMouthConfigs={characterMouthConfigs}
+                narratorAvatar={narratorAvatar}
+                strokeColor={lookStroke}
+                onChangeCustomPacks={handleChangeCustomPacks}
+                onUpdateCharacterConfig={handleUpdateCharacterConfig}
+                onChangeNarratorAvatar={handleChangeNarratorAvatar}
+                onClose={() => setShowMouthRigPanel(false)}
+              />
+            )}
 
             {(ttsProgress || ttsNotice) && (
               <div className="p-2 bg-[#16161d] border border-[#363644] space-y-1.5">
@@ -1620,6 +2178,135 @@ export const VideoView: React.FC<VideoViewProps> = ({
           )}
         </div>
 
+        {/* Active Shot Camera 2D & Transition Controls */}
+        <div className="bg-[#1a1a1f] border-2 border-[#363644] shadow-[4px_4px_0_#000000] p-3.5 sm:p-5 space-y-3">
+          <div className="flex items-center justify-between gap-2 flex-wrap border-b border-dashed border-[#363644] pb-2.5">
+            <div className="flex items-center gap-2">
+              <Video className="w-4 h-4 text-amber-400 shrink-0" />
+              <span className="font-mono text-xs font-bold uppercase tracking-[0.08em] text-white">
+                Camera 2D & Chuyển cảnh — Cảnh #{pad2(safeIdx + 1)}
+              </span>
+            </div>
+            <button
+              onClick={() => onEditShot(activeShot.id)}
+              className="font-mono text-[10px] font-bold uppercase text-sky-300 hover:text-white cursor-pointer"
+            >
+              Kéo khung A/B trực tiếp trên Canvas →
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+            <div className="md:col-span-6 flex items-center gap-1.5 flex-wrap">
+              {CAMERA_MOTION_PRESETS.filter((p) => p.id !== 'custom').map((preset) => {
+                const isSelected = activeMotion.preset === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    onClick={() =>
+                      onUpdateShot(activeShot.id, (prev) => ({
+                        ...prev,
+                        properties: {
+                          ...prev.properties,
+                          cameraMotion: buildCameraMotionFromPreset(preset.id),
+                          movement: getMovementLabelForPreset(preset.id),
+                        },
+                      }))
+                    }
+                    className={`h-7 px-2.5 border font-mono text-[10px] font-bold uppercase cursor-pointer transition-colors ${
+                      isSelected
+                        ? 'bg-white text-[#121214] border-white'
+                        : 'bg-[#121214] text-white/80 border-[#363644] hover:border-white/70 hover:text-white'
+                    }`}
+                  >
+                    {preset.shortLabel}
+                  </button>
+                );
+              })}
+              {activeMotion.preset === 'custom' && (
+                <span className="px-2 py-1 border border-amber-400/60 bg-amber-500/15 text-amber-200 font-mono text-[10px] font-bold uppercase">
+                  Khung A→B tùy chỉnh ({activeMotion.start.zoom.toFixed(1)}×→{activeMotion.end.zoom.toFixed(1)}×)
+                </span>
+              )}
+            </div>
+
+            <div className="md:col-span-6 flex items-center gap-2 flex-wrap md:justify-end">
+              <select
+                aria-label="Nhịp chuyển động camera"
+                value={activeMotion.easing || 'ease-in-out'}
+                onChange={(e) =>
+                  onUpdateShot(activeShot.id, (prev) => ({
+                    ...prev,
+                    properties: {
+                      ...prev.properties,
+                      cameraMotion: {
+                        ...resolveShotCameraMotion(prev),
+                        easing: e.target.value as CameraEasing,
+                      },
+                    },
+                  }))
+                }
+                className="h-8 px-2 font-mono text-[11px] bg-[#121214] border border-[#363644] text-white outline-none focus:border-white"
+              >
+                {CAMERA_EASING_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    Nhịp: {opt.label}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Chuyển cảnh sang cảnh sau"
+                value={activeTransition.type}
+                onChange={(e) =>
+                  onUpdateShot(activeShot.id, (prev) => ({
+                    ...prev,
+                    properties: {
+                      ...prev.properties,
+                      transitionOut: {
+                        ...resolveShotTransition(prev),
+                        type: e.target.value as ShotTransitionType,
+                      },
+                    },
+                  }))
+                }
+                className="h-8 px-2 font-mono text-[11px] bg-[#121214] border border-[#363644] text-white outline-none focus:border-white"
+              >
+                {SHOT_TRANSITION_OPTIONS.map((tr) => (
+                  <option key={tr.id} value={tr.id}>
+                    Chuyển: {tr.label}
+                  </option>
+                ))}
+              </select>
+
+              {activeTransition.type !== 'cut' && (
+                <select
+                  aria-label="Thời gian chuyển cảnh"
+                  value={activeTransition.durationSec}
+                  onChange={(e) =>
+                    onUpdateShot(activeShot.id, (prev) => ({
+                      ...prev,
+                      properties: {
+                        ...prev.properties,
+                        transitionOut: {
+                          ...resolveShotTransition(prev),
+                          durationSec: Number(e.target.value) || 0.5,
+                        },
+                      },
+                    }))
+                  }
+                  className="h-8 px-2 font-mono text-[11px] bg-[#121214] border border-[#363644] text-white outline-none tabular-nums focus:border-white"
+                >
+                  <option value={0.3}>0.3s</option>
+                  <option value={0.5}>0.5s</option>
+                  <option value={0.8}>0.8s</option>
+                  <option value={1.0}>1.0s</option>
+                  <option value={1.5}>1.5s</option>
+                </select>
+              )}
+            </div>
+          </div>
+        </div>
+
         {/* Horizontal Timeline Strip */}
         <div className="bg-[#1a1a1f] border-2 border-[#363644] shadow-[4px_4px_0_#000000] p-3.5 sm:p-5 space-y-3 sm:space-y-4">
           <div className="flex items-center justify-between gap-2 flex-wrap border-b border-dashed border-[#363644] pb-2.5">
@@ -1642,6 +2329,10 @@ export const VideoView: React.FC<VideoViewProps> = ({
               const extendDelta = plan?.needsExtend
                 ? plan.recommendedDurationSec - (shot.properties.duration || 2)
                 : 0;
+              const shotCam = resolveShotCameraMotion(shot);
+              const shotCamMeta = CAMERA_MOTION_PRESETS.find((p) => p.id === shotCam.preset);
+              const shotTr = resolveShotTransition(shot);
+              const shotTrMeta = SHOT_TRANSITION_OPTIONS.find((t) => t.id === shotTr.type);
               return (
                 <div
                   key={shot.id}
@@ -1663,9 +2354,19 @@ export const VideoView: React.FC<VideoViewProps> = ({
                       canvasHeight={project.canvasHeight}
                       strokeColor={lookStroke}
                     />
+                    {isCameraMotionAnimated(shotCam) && (
+                      <div className="absolute top-1 left-1 px-1 py-0.5 bg-amber-400 text-[#121214] font-mono text-[9px] font-bold uppercase">
+                        {shotCamMeta?.shortLabel || 'Cam'}
+                      </div>
+                    )}
                     {plan && plan.cues.length > 0 && (
                       <div className="absolute top-1 right-1 px-1 py-0.5 bg-[#121214]/90 border border-white/25 font-mono text-[9px] font-bold text-white uppercase">
                         {plan.cues.length} câu
+                      </div>
+                    )}
+                    {idx < project.shots.length - 1 && shotTr.type !== 'cut' && (
+                      <div className="absolute bottom-1 right-1 px-1 py-0.5 bg-[#121214]/90 border border-sky-400/50 font-mono text-[9px] font-bold text-sky-300 uppercase">
+                        {shotTrMeta?.shortLabel} · {shotTr.durationSec.toFixed(1)}s
                       </div>
                     )}
                   </div>
@@ -1913,7 +2614,9 @@ export const VideoView: React.FC<VideoViewProps> = ({
                               onUpdateShot(activeShot.id, (prev) => ({
                                 ...prev,
                                 scriptLines: prev.scriptLines.map((ln) =>
-                                  ln.id === cue.lineId ? { ...ln, voiceId: nextVoiceId } : ln
+                                  ln.id === cue.lineId
+                                    ? { ...ln, voiceId: nextVoiceId, speakerId: undefined }
+                                    : ln
                                 ),
                               }));
                             }}
@@ -1926,6 +2629,31 @@ export const VideoView: React.FC<VideoViewProps> = ({
                               </option>
                             ))}
                           </select>
+                          {getVoiceManifestById(resolvedVoice.voiceId).isMultiSpeaker && (
+                            <select
+                              aria-label="Chọn speaker riêng cho câu này"
+                              title="Chọn speaker_id trong mô hình đa giọng cho riêng câu này"
+                              value={cue.speakerId ?? ''}
+                              onChange={(e) => {
+                                const raw = e.target.value;
+                                const nextSpeakerId = raw === '' ? undefined : Number(raw);
+                                onUpdateShot(activeShot.id, (prev) => ({
+                                  ...prev,
+                                  scriptLines: prev.scriptLines.map((ln) =>
+                                    ln.id === cue.lineId ? { ...ln, speakerId: nextSpeakerId } : ln
+                                  ),
+                                }));
+                              }}
+                              className="h-8 px-1.5 font-mono text-[11px] bg-[#121214] border border-violet-500/40 text-violet-200 outline-none focus:border-violet-300"
+                            >
+                              <option value="">Giọng: Mặc định</option>
+                              {getVoiceManifestById(resolvedVoice.voiceId).speakers.map((sp) => (
+                                <option key={sp.id} value={sp.id}>
+                                  {sp.shortLabel}
+                                </option>
+                              ))}
+                            </select>
+                          )}
                           <select
                             aria-label="Tốc độ đọc câu thoại"
                             title="Tốc độ đọc & nhịp mấp máy môi"
@@ -1948,11 +2676,57 @@ export const VideoView: React.FC<VideoViewProps> = ({
                             <option value={1.25}>1.25x nhanh</option>
                             <option value={1.5}>1.5x gấp</option>
                           </select>
-                          {cue.role === 'dialogue' && shotCharacters.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nextEnabled = cue.lipSyncEnabled === false ? true : false;
+                              onUpdateShot(activeShot.id, (prev) => ({
+                                ...prev,
+                                scriptLines: prev.scriptLines.map((ln) =>
+                                  ln.id === cue.lineId ? { ...ln, lipSyncEnabled: nextEnabled } : ln
+                                ),
+                              }));
+                            }}
+                            className={`h-8 px-2 border font-mono text-[10px] font-bold uppercase cursor-pointer ${
+                              cue.lipSyncEnabled === false
+                                ? 'bg-[#18181f] border-[#363644] text-white/45 line-through'
+                                : 'bg-emerald-950/50 border-emerald-500/40 text-emerald-200 hover:border-emerald-300'
+                            }`}
+                            title="Bật hoặc tắt chuyển động miệng riêng cho câu này (vẫn giữ âm thanh & phụ đề)"
+                          >
+                            {cue.lipSyncEnabled === false ? 'Tắt môi' : 'Lip-sync'}
+                          </button>
+
+                          <select
+                            aria-label="Chọn bộ miệng riêng cho câu này"
+                            title="Chọn kiểu miệng riêng cho câu này"
+                            value={cue.mouthPackOverrideId || ''}
+                            onChange={(e) => {
+                              const nextPackId = e.target.value || undefined;
+                              onUpdateShot(activeShot.id, (prev) => ({
+                                ...prev,
+                                scriptLines: prev.scriptLines.map((ln) =>
+                                  ln.id === cue.lineId
+                                    ? { ...ln, mouthPackOverrideId: nextPackId }
+                                    : ln
+                                ),
+                              }));
+                            }}
+                            className="h-8 px-1.5 font-mono text-[11px] bg-[#121214] border border-emerald-500/35 text-emerald-200 outline-none focus:border-emerald-300"
+                          >
+                            <option value="">Miệng: Mặc định</option>
+                            {allMouthPacks.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.name}
+                              </option>
+                            ))}
+                          </select>
+
+                          {(shotEligibleSpeakers.length > 0 || narratorAvatar.enabled) && (
                             <>
                               <UserRound className="w-3.5 h-3.5 text-white/55 shrink-0" />
                               <select
-                                aria-label="Chọn nhân vật đọc lời thoại"
+                                aria-label="Chọn nhân vật cử động miệng cho câu này"
                                 value={cue.targetElementId || ''}
                                 onChange={(e) => {
                                   const nextCharId = e.target.value || undefined;
@@ -1960,16 +2734,33 @@ export const VideoView: React.FC<VideoViewProps> = ({
                                     ...prev,
                                     scriptLines: prev.scriptLines.map((ln) =>
                                       ln.id === cue.lineId
-                                        ? { ...ln, characterElementId: nextCharId }
+                                        ? {
+                                            ...ln,
+                                            characterElementId: nextCharId,
+                                            targetCharacterId: nextCharId,
+                                          }
                                         : ln
                                     ),
                                   }));
                                 }}
                                 className="h-8 px-2 font-mono text-[11px] bg-[#121214] border border-[#363644] text-white outline-none focus:border-white"
                               >
-                                {shotCharacters.map((ch, cIdx) => (
-                                  <option key={ch.id} value={ch.id}>
-                                    {ch.name || `Nhân vật #${cIdx + 1}`}
+                                <option value="">
+                                  {cue.role === 'narration'
+                                    ? narratorAvatar.enabled
+                                      ? `Lời dẫn: ${narratorAvatar.label || 'Người dẫn'}`
+                                      : 'Không cử động miệng'
+                                    : 'Tự động khớp nhân vật'}
+                                </option>
+                                {narratorAvatar.enabled && (
+                                  <option value={NARRATOR_AVATAR_TARGET_ID}>
+                                    [Người dẫn] {narratorAvatar.label || 'Nhân vật lời dẫn'}
+                                  </option>
+                                )}
+                                {shotEligibleSpeakers.map((el, cIdx) => (
+                                  <option key={el.id} value={el.id}>
+                                    {el.name || `Nhân vật #${cIdx + 1}`}
+                                    {el.type === 'image' ? ' (Ảnh)' : ''}
                                   </option>
                                 ))}
                               </select>

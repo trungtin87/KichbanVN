@@ -2,12 +2,17 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import {
   BubbleElement,
   CanvasElement,
+  MouthAnchor,
+  MouthAngleKey,
+  MouthPack,
   PathElement,
   ShapeElement,
   StickMouthViseme,
 } from '../../types/storyboard';
 import { VectorCharacter } from './VectorCharacter';
 import { VectorPropSvg, VectorTemplateSvg } from './VectorAssets';
+import { MouthGraphic } from './MouthGraphic';
+import { resolveMouthVariant } from '../../utils/mouthPacks';
 import { fitBubbleTextLines, getBubbleSafeBox } from './bubbleLayout';
 
 export const renderBubbleSvg = (el: BubbleElement) => {
@@ -213,9 +218,19 @@ interface ElementVisualProps {
   element: CanvasElement;
   strokeColor?: string;
   mouthViseme?: StickMouthViseme;
+  mouthPack?: MouthPack;
+  mouthAnchor?: MouthAnchor;
+  mouthAngle?: MouthAngleKey;
 }
 
-export const ElementVisual: React.FC<ElementVisualProps> = ({ element, strokeColor, mouthViseme }) => {
+export const ElementVisual: React.FC<ElementVisualProps> = React.memo(({
+  element,
+  strokeColor,
+  mouthViseme,
+  mouthPack,
+  mouthAnchor,
+  mouthAngle,
+}) => {
   switch (element.type) {
     case 'character':
       return (
@@ -226,6 +241,9 @@ export const ElementVisual: React.FC<ElementVisualProps> = ({ element, strokeCol
           headTurn={element.headTurn}
           expression={element.expression}
           mouthViseme={mouthViseme}
+          mouthPack={mouthPack}
+          mouthAnchor={mouthAnchor}
+          mouthAngleOverride={mouthAngle}
           crop={element.crop}
           cropBox={element.cropBox}
           shirtColor={element.shirtColor}
@@ -284,6 +302,41 @@ export const ElementVisual: React.FC<ElementVisualProps> = ({ element, strokeCol
     case 'path':
       return <div className="w-full h-full pointer-events-none">{renderPathSvg(element)}</div>;
     case 'image': {
+      const effectiveAngle: MouthAngleKey = mouthAngle || 'front';
+      const hasMouthOverlay =
+        Boolean(mouthPack && mouthAnchor) && effectiveAngle !== 'back';
+      const mouthVariant =
+        hasMouthOverlay && mouthPack
+          ? resolveMouthVariant(mouthPack, effectiveAngle, mouthViseme || 'closed')
+          : null;
+      const mouthOverlayNode =
+        hasMouthOverlay && mouthAnchor && mouthVariant ? (
+          <div
+            className="absolute pointer-events-none select-none"
+            style={{
+              left: `${mouthAnchor.x}%`,
+              top: `${mouthAnchor.y}%`,
+              width: `${Math.max(4, Math.min(80, 18 * Math.max(0.2, Math.min(4, mouthAnchor.scale || 1))))}%`,
+              transform: `translate(-50%, -50%) rotate(${mouthAnchor.rotation || 0}deg)`,
+              zIndex: mouthAnchor.zOrder === 'behind_overlay' ? 0 : 10,
+            }}
+          >
+            <MouthGraphic
+              variant={mouthVariant}
+              anchor={{
+                patchShape: mouthAnchor.patchShape,
+                patchColor: mouthAnchor.patchColor,
+                patchScaleX: mouthAnchor.patchScaleX,
+                patchScaleY: mouthAnchor.patchScaleY,
+                rotation: 0,
+                scale: 1,
+              }}
+              inkColor={strokeColor || '#14171A'}
+              className="w-full h-auto block"
+            />
+          </div>
+        ) : null;
+
       const insets = element.cropInsets;
       if (
         insets &&
@@ -295,7 +348,10 @@ export const ElementVisual: React.FC<ElementVisualProps> = ({ element, strokeCol
         const visW = Math.max(0.05, 1 - insets.left - insets.right);
         const visH = Math.max(0.05, 1 - insets.top - insets.bottom);
         return (
-          <div className="relative w-full h-full overflow-hidden pointer-events-none select-none">
+          <div
+            className="relative w-full h-full pointer-events-none select-none"
+            style={{ overflow: mouthAnchor?.clipToFace ? 'hidden' : 'hidden' }}
+          >
             <img
               src={element.src}
               alt={element.name}
@@ -308,8 +364,10 @@ export const ElementVisual: React.FC<ElementVisualProps> = ({ element, strokeCol
                 left: `${(-(insets.left / visW) * 100).toFixed(3)}%`,
                 top: `${(-(insets.top / visH) * 100).toFixed(3)}%`,
                 objectFit: element.objectFit === 'cover' ? 'cover' : 'contain',
+                zIndex: 2,
               }}
             />
+            {mouthOverlayNode}
           </div>
         );
       }
@@ -324,25 +382,33 @@ export const ElementVisual: React.FC<ElementVisualProps> = ({ element, strokeCol
             : 'none';
 
       return (
-        <div className="w-full h-full overflow-hidden pointer-events-none select-none">
+        <div
+          className="relative w-full h-full pointer-events-none select-none"
+          style={{
+            overflow: hasMouthOverlay && mouthAnchor?.clipToFace ? 'hidden' : 'hidden',
+          }}
+        >
           <img
             src={element.src}
             alt={element.name}
             draggable={false}
             referrerPolicy="no-referrer"
-            className="w-full h-full pointer-events-none select-none"
+            className="relative w-full h-full pointer-events-none select-none"
             style={{
               objectFit: element.objectFit === 'cover' ? 'cover' : 'contain',
               objectPosition: '50% 4%',
               transform: cropTransform,
               transformOrigin: '50% 4%',
+              zIndex: 2,
             }}
           />
+          {mouthOverlayNode}
         </div>
       );
     }
   }
-};
+});
+ElementVisual.displayName = 'ElementVisual';
 
 const BubbleAutoFitText: React.FC<{ element: BubbleElement }> = ({ element }) => {
   const containerRef = useRef<HTMLDivElement>(null);

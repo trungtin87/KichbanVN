@@ -114,6 +114,15 @@
   background: rgba(255, 255, 255, 0.32);
 }
 
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 /* Artboard grid overlay (subtle thirds over white drawing sheet) */
 .artboard-grid {
   background-image:
@@ -125,6 +134,38 @@
 /* Authentic Final Draft screenplay font stack */
 .font-screenplay {
   font-family: "Courier Prime", "Courier New", Courier, "Space Mono", monospace;
+}
+
+/* Force light paper surface for the screenplay editor so dark studio theme cannot bleed through */
+.screenplay-paper-sheet {
+  background-color: #ffffff !important;
+  color: #111827 !important;
+  border: 1px solid #e5e7eb;
+  color-scheme: light;
+  forced-color-adjust: none;
+}
+
+.screenplay-paper-sheet input,
+.screenplay-paper-sheet textarea {
+  color: #111827 !important;
+  background-color: transparent !important;
+  caret-color: #111827;
+  color-scheme: light;
+}
+
+.screenplay-paper-sheet input:focus,
+.screenplay-paper-sheet textarea:focus {
+  background-color: rgba(243, 244, 246, 0.85) !important;
+}
+
+.screenplay-paper-sheet input::placeholder,
+.screenplay-paper-sheet textarea::placeholder {
+  color: rgba(17, 24, 39, 0.35) !important;
+}
+
+.screenplay-paper-sheet ::selection {
+  background-color: #dbeafe;
+  color: #111827;
 }
 
 .screenplay-print-only {

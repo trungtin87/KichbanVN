@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import {
   AppRoute,
+  BibleEntry,
   EditorView,
   LookStyle,
   Project,
@@ -32,6 +33,10 @@ import {
 } from './types/storyboard';
 import { createBlankProject, createId, createSeedProject } from './data/presets';
 import { ParsedScript, parseScriptText } from './utils/scriptParser';
+import {
+  convertExternalBackupToProject,
+  isExternalStudioBackup,
+} from './utils/externalProjectImporter';
 import { exportProjectJson } from './utils/export';
 import { exportProjectToVectorSvg } from './utils/vectorExport';
 import { exportStoryboardProPackage } from './utils/storyboardProExport';
@@ -43,12 +48,13 @@ import { ScriptView } from './components/views/ScriptView';
 import { ScreenplayView } from './components/views/ScreenplayView';
 import { StoryBibleView } from './components/views/StoryBibleView';
 import { VideoView } from './components/views/VideoView';
-import { ImportScriptModal } from './components/modals/ImportScriptModal';
+import { ImportScriptModal, ImportTargetMode } from './components/modals/ImportScriptModal';
 import { ProjectSettingsModal } from './components/modals/ProjectSettingsModal';
 import { PWAInstallButton } from './components/pwa/PWAInstallButton';
 import {
   cloneSnapshot,
   loadProjectsFromStore,
+  migrateLegacyDemoInList,
   readLegacyLocalProjects,
   saveProjectsToStore,
 } from './utils/projectStore';
@@ -76,17 +82,26 @@ const VIEW_META: { id: EditorView; label: string; icon: React.ReactNode }[] = [
 
 function loadInitialProjects(): Project[] {
   const legacy = readLegacyLocalProjects();
-  if (legacy.length > 0) return legacy;
+  if (legacy.length > 0) {
+    try {
+      if (localStorage.getItem('official_template_sintel_v1') === '1') {
+        return legacy;
+      }
+    } catch {
+      // ignore
+    }
+    return migrateLegacyDemoInList(legacy).projects;
+  }
   return [createSeedProject()];
 }
 
 export default function App() {
   const [projects, setProjects] = useState<Project[]>(loadInitialProjects);
   const [route, setRoute] = useState<AppRoute>('editor');
-  const [activeProjectId, setActiveProjectId] = useState<string>(() => loadInitialProjects()[0].id);
+  const [activeProjectId, setActiveProjectId] = useState<string>(() => projects[0]?.id || 'proj_sintel_official');
   const [view, setView] = useState<EditorView>('storyboard');
   const [storyboardLayout, setStoryboardLayout] = useState<StoryboardLayout>('tiles');
-  const [activeShotId, setActiveShotId] = useState<string>(() => loadInitialProjects()[0].shots[0]?.id || '');
+  const [activeShotId, setActiveShotId] = useState<string>(() => projects[0]?.shots[0]?.id || '');
 
   // Dropdowns & modals
   const [showViewMenu, setShowViewMenu] = useState(false);
@@ -95,6 +110,7 @@ export default function App() {
   const [showImportModal, setShowImportModal] = useState(false);
   const [exportProgress, setExportProgress] = useState<string | null>(null);
   const [printRequestNonce, setPrintRequestNonce] = useState(0);
+  const [canvasHeaderSlotEl, setCanvasHeaderSlotEl] = useState<HTMLDivElement | null>(null);
   const importJsonRef = useRef<HTMLInputElement>(null);
   const importBackupZipRef = useRef<HTMLInputElement>(null);
 
@@ -312,30 +328,57 @@ export default function App() {
     setRoute('editor');
   };
 
-  const handleCreateFromText = (text: string, style: LookStyle) => {
-    const parsed = parseScriptText(text);
-    const base = createBlankProject(parsed.detectedTitle || 'Phân cảnh mới', 1920, 1080, style);
-    const proj: Project = {
+  const mergeBibleEntries = (existing: BibleEntry[], incoming?: BibleEntry[]): BibleEntry[] => {
+    if (!incoming || incoming.length === 0) return existing;
+    const seen = new Set(
+      existing.map((e) => `${e.kind}:${e.name.trim().toLowerCase()}`)
+    );
+    const merged = [...existing];
+    for (const entry of incoming) {
+      const key = `${entry.kind}:${entry.name.trim().toLowerCase()}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        merged.push(entry);
+      }
+    }
+    return merged;
+  };
+
+  const buildProjectFromParsedScript = (data: ParsedScript, style: LookStyle = 'ink'): Project => {
+    const base = createBlankProject(data.detectedTitle || 'Kịch bản đã nhập', 1920, 1080, style);
+    return {
       ...base,
-      scenes: parsed.scenes,
-      shots: parsed.shots,
-      ...(parsed.blocks ? { screenplay: parsed.blocks } : {}),
+      title: data.detectedTitle || base.title,
+      info: data.detectedInfo || base.info,
+      synopsis: data.detectedSynopsis || base.synopsis,
+      scenes: data.scenes,
+      shots: data.shots,
+      ...(data.blocks ? { screenplay: data.blocks } : {}),
+      ...(data.bibleEntries && data.bibleEntries.length > 0
+        ? { bibleEntries: data.bibleEntries }
+        : {}),
       scriptDetails: {
         ...base.scriptDetails,
-        scriptTitle: parsed.detectedTitle || base.scriptDetails.scriptTitle,
-        authors: parsed.metadata?.authors || base.scriptDetails.authors,
-        version: parsed.metadata?.version || base.scriptDetails.version,
-        draftDate: parsed.metadata?.draftDate || base.scriptDetails.draftDate,
-        contact: parsed.metadata?.contact || base.scriptDetails.contact,
+        scriptTitle: data.detectedTitle || base.scriptDetails.scriptTitle,
+        authors: data.metadata?.authors || base.scriptDetails.authors,
+        version: data.metadata?.version || base.scriptDetails.version,
+        draftDate: data.metadata?.draftDate || base.scriptDetails.draftDate,
+        contact: data.metadata?.contact || base.scriptDetails.contact,
       },
       screenplayMeta: {
         ...base.screenplayMeta,
-        ...(parsed.metadata?.subtitle ? { subtitle: parsed.metadata.subtitle } : {}),
-        ...(parsed.metadata?.credit ? { credit: parsed.metadata.credit } : {}),
-        ...(parsed.metadata?.source ? { source: parsed.metadata.source } : {}),
-        ...(parsed.metadata?.copyright ? { copyright: parsed.metadata.copyright } : {}),
+        showSceneNumbers: true,
+        ...(data.metadata?.subtitle ? { subtitle: data.metadata.subtitle } : {}),
+        ...(data.metadata?.credit ? { credit: data.metadata.credit } : {}),
+        ...(data.metadata?.source ? { source: data.metadata.source } : {}),
+        ...(data.metadata?.copyright ? { copyright: data.metadata.copyright } : {}),
       },
     };
+  };
+
+  const handleCreateFromText = (text: string, style: LookStyle) => {
+    const parsed = parseScriptText(text);
+    const proj = buildProjectFromParsedScript(parsed, style);
     setProjects((prev) => [proj, ...prev]);
     setActiveProjectId(proj.id);
     setActiveShotId(proj.shots[0]?.id || '');
@@ -344,44 +387,58 @@ export default function App() {
     setRoute('editor');
   };
 
-  const handleImportIntoProject = (data: ParsedScript) => {
-    if (route === 'home') {
-      const base = createBlankProject(data.detectedTitle || 'Kịch bản đã nhập', 1920, 1080, 'ink');
-      const proj: Project = {
-        ...base,
-        scenes: data.scenes,
-        shots: data.shots,
-        ...(data.blocks ? { screenplay: data.blocks } : {}),
-        scriptDetails: {
-          ...base.scriptDetails,
-          scriptTitle: data.detectedTitle || base.scriptDetails.scriptTitle,
-          authors: data.metadata?.authors || base.scriptDetails.authors,
-          version: data.metadata?.version || base.scriptDetails.version,
-          draftDate: data.metadata?.draftDate || base.scriptDetails.draftDate,
-          contact: data.metadata?.contact || base.scriptDetails.contact,
-        },
-        screenplayMeta: {
-          ...base.screenplayMeta,
-          ...(data.metadata?.subtitle ? { subtitle: data.metadata.subtitle } : {}),
-          ...(data.metadata?.credit ? { credit: data.metadata.credit } : {}),
-          ...(data.metadata?.source ? { source: data.metadata.source } : {}),
-          ...(data.metadata?.copyright ? { copyright: data.metadata.copyright } : {}),
-        },
-      };
+  const handleImportIntoProject = (data: ParsedScript, mode: ImportTargetMode = 'new_project') => {
+    if (route === 'home' || mode === 'new_project') {
+      const proj = buildProjectFromParsedScript(data, 'ink');
       setProjects((prev) => [proj, ...prev]);
       setActiveProjectId(proj.id);
       setActiveShotId(proj.shots[0]?.id || '');
       resetHistory();
       setView('storyboard');
       setRoute('editor');
+      setExportProgress(`Đã tạo dự án mới: ${data.scenes.length} phân cảnh · ${data.shots.length} cảnh quay`);
+      window.setTimeout(() => setExportProgress(null), 2800);
+    } else if (mode === 'append') {
+      updateActiveProject(
+        (proj) => {
+          const existingBlocks =
+            proj.screenplay && proj.screenplay.length > 0
+              ? proj.screenplay
+              : buildScreenplayFromProject(proj);
+          const nextScreenplay =
+            data.blocks && data.blocks.length > 0
+              ? [...existingBlocks, ...data.blocks]
+              : proj.screenplay;
+          return {
+            ...proj,
+            scenes: [...proj.scenes, ...data.scenes],
+            shots: [...proj.shots, ...data.shots],
+            ...(nextScreenplay ? { screenplay: nextScreenplay } : {}),
+            bibleEntries: mergeBibleEntries(proj.bibleEntries, data.bibleEntries),
+          };
+        },
+        true
+      );
+      if (data.shots[0]?.id) {
+        setActiveShotId(data.shots[0].id);
+      }
+      setView('storyboard');
+      setExportProgress(`Đã chèn ${data.scenes.length} phân cảnh · ${data.shots.length} cảnh quay`);
+      window.setTimeout(() => setExportProgress(null), 2800);
     } else {
       updateActiveProject(
         (proj) => ({
           ...proj,
           title: data.detectedTitle || proj.title,
+          info: data.detectedInfo || proj.info,
+          synopsis: data.detectedSynopsis || proj.synopsis,
           scenes: data.scenes,
           shots: data.shots,
           ...(data.blocks ? { screenplay: data.blocks } : {}),
+          bibleEntries:
+            data.bibleEntries && data.bibleEntries.length > 0
+              ? data.bibleEntries
+              : proj.bibleEntries,
           scriptDetails: {
             ...proj.scriptDetails,
             scriptTitle: data.detectedTitle || proj.scriptDetails.scriptTitle,
@@ -402,6 +459,8 @@ export default function App() {
       );
       setActiveShotId(data.shots[0]?.id || '');
       setView('storyboard');
+      setExportProgress(`Đã nạp ${data.scenes.length} phân cảnh · ${data.shots.length} cảnh quay`);
+      window.setTimeout(() => setExportProgress(null), 2800);
     }
     setShowImportModal(false);
   };
@@ -525,20 +584,52 @@ export default function App() {
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = JSON.parse(String(reader.result || '')) as Project;
-        if (parsed && Array.isArray(parsed.shots) && parsed.shots.length > 0) {
-          const imported: Project = { ...parsed, id: createId('proj'), updatedAt: Date.now() };
+        const parsed = JSON.parse(String(reader.result || '')) as unknown;
+        if (
+          parsed &&
+          typeof parsed === 'object' &&
+          Array.isArray((parsed as Project).shots) &&
+          (parsed as Project).shots.length > 0
+        ) {
+          const nativeProj = parsed as Project;
+          const imported: Project = { ...nativeProj, id: createId('proj'), updatedAt: Date.now() };
           setProjects((prev) => [imported, ...prev]);
           setActiveProjectId(imported.id);
           setActiveShotId(imported.shots[0].id);
+          resetHistory();
           setView('storyboard');
           setRoute('editor');
+          setExportProgress(
+            `Đã mở dự án "${imported.title}": ${imported.scenes.length} phân cảnh · ${imported.shots.length} cảnh quay`
+          );
+          window.setTimeout(() => setExportProgress(null), 2800);
+          return;
         }
+
+        if (isExternalStudioBackup(parsed)) {
+          const imported = convertExternalBackupToProject(parsed);
+          setProjects((prev) => [imported, ...prev]);
+          setActiveProjectId(imported.id);
+          setActiveShotId(imported.shots[0]?.id || '');
+          resetHistory();
+          setView('storyboard');
+          setRoute('editor');
+          const modeLabel = parsed.mode === 'novel' ? 'Tiểu thuyết' : 'Biên kịch';
+          setExportProgress(
+            `Đã nhận dạng ${modeLabel}: ${imported.scenes.length} phân cảnh · ${imported.shots.length} cảnh quay · ${imported.bibleEntries.length} hồ sơ`
+          );
+          window.setTimeout(() => setExportProgress(null), 3200);
+          return;
+        }
+
+        setExportProgress('Tệp .json chưa đúng cấu trúc dự án hoặc mẫu biên kịch / tiểu thuyết.');
+        window.setTimeout(() => setExportProgress(null), 3200);
       } catch {
-        // invalid json silently ignored
+        setExportProgress('Không thể đọc tệp .json này (lỗi cú pháp JSON).');
+        window.setTimeout(() => setExportProgress(null), 3200);
       }
     };
-    reader.readAsText(file);
+    reader.readAsText(file, 'utf-8');
     e.target.value = '';
   };
 
@@ -629,20 +720,32 @@ export default function App() {
         }}
       />
 
-      {/* TOP STUDIO DECK (Variation 4 dark architectural style) */}
-      <header className="no-print relative z-40 h-[56px] sm:h-[60px] px-3 sm:px-7 bg-[#141418] border-b-2 border-[#282832] flex items-center justify-between gap-2 sm:gap-4 shrink-0">
+      {/* TOP STUDIO DECK (merged single-row compact bar on canvas view) */}
+      <header
+        className={`no-print relative z-40 bg-[#141418] border-b-2 border-[#282832] flex items-center justify-between shrink-0 flex-nowrap ${
+          view === 'canvas'
+            ? 'h-[46px] px-1.5 sm:px-3 gap-1 sm:gap-2'
+            : 'h-[56px] sm:h-[60px] px-3 sm:px-7 gap-2 sm:gap-4'
+        }`}
+      >
         {/* Left: Home button + Mode switcher */}
-        <div className="flex items-center gap-2 sm:gap-3.5 min-w-0 flex-1">
+        <div
+          className={`flex items-center min-w-0 ${
+            view === 'canvas' ? 'gap-1 sm:gap-1.5 shrink-0' : 'gap-2 sm:gap-3.5 flex-1'
+          }`}
+        >
           <button
             onClick={() => {
               setShowViewMenu(false);
               setShowRightMenu(false);
               setRoute('home');
             }}
-            className="w-[38px] h-[38px] bg-[#1c1c24] border-[1.5px] border-[#363644] text-white/75 hover:bg-[#252530] hover:text-white hover:border-[#555566] shadow-[2px_2px_0_#000000] inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            className={`${
+              view === 'canvas' ? 'w-8 h-8' : 'w-[38px] h-[38px]'
+            } bg-[#1c1c24] border-[1.5px] border-[#363644] text-white/75 hover:bg-[#252530] hover:text-white hover:border-[#555566] shadow-[2px_2px_0_#000000] inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer`}
             title="Về trang tạo dự án"
           >
-            <Home className="w-[18px] h-[18px]" />
+            <Home className={view === 'canvas' ? 'w-4 h-4' : 'w-[18px] h-[18px]'} />
           </button>
 
           <div className="relative min-w-0 max-w-full">
@@ -651,10 +754,28 @@ export default function App() {
                 setShowViewMenu((v) => !v);
                 setShowRightMenu(false);
               }}
-              className="h-[38px] inline-flex items-center gap-2 px-2.5 sm:px-3.5 bg-[#1c1c24] border-[1.5px] border-[#363644] shadow-[2px_2px_0_#000000] hover:bg-[#252530] hover:border-[#555566] font-mono text-[11px] font-bold tracking-[0.06em] sm:tracking-[0.08em] uppercase text-white transition-colors max-w-full cursor-pointer"
+              title={currentViewMeta.label}
+              className={`${
+                view === 'canvas'
+                  ? 'h-8 px-2 lg:px-2.5 gap-1.5'
+                  : 'h-[38px] px-2.5 sm:px-3.5 gap-2'
+              } inline-flex items-center bg-[#1c1c24] border-[1.5px] border-[#363644] shadow-[2px_2px_0_#000000] hover:bg-[#252530] hover:border-[#555566] font-mono text-[11px] font-bold tracking-[0.06em] uppercase text-white transition-colors max-w-full whitespace-nowrap cursor-pointer`}
             >
               <span className="shrink-0 text-white/80">{currentViewMeta.icon}</span>
-              <span className="truncate">{currentViewMeta.label}</span>
+              <span
+                className={
+                  view === 'canvas'
+                    ? 'hidden xl:inline truncate max-w-[168px]'
+                    : 'truncate'
+                }
+              >
+                {currentViewMeta.label}
+              </span>
+              {view === 'canvas' && (
+                <span className="hidden lg:inline xl:hidden truncate max-w-[92px]">
+                  Bàn dựng
+                </span>
+              )}
               {showViewMenu ? (
                 <ChevronUp className="w-3.5 h-3.5 text-white/70 shrink-0" />
               ) : (
@@ -668,7 +789,11 @@ export default function App() {
                   className="fixed inset-0 z-40"
                   onClick={() => setShowViewMenu(false)}
                 />
-                <div className="absolute left-0 top-12 w-60 bg-[#181820] border-2 border-[#363644] shadow-[5px_5px_0_#000000] py-1.5 z-50">
+                <div
+                  className={`absolute left-0 ${
+                    view === 'canvas' ? 'top-10' : 'top-12'
+                  } w-60 bg-[#181820] border-2 border-[#363644] shadow-[5px_5px_0_#000000] py-1.5 z-50`}
+                >
                   {VIEW_META.map((item) => {
                     const active = item.id === view;
                     return (
@@ -708,26 +833,42 @@ export default function App() {
           </div>
         </div>
 
+        {/* Center/Right Canvas Merged Sub-Toolbar Portal Slot (only when view === 'canvas') */}
+        {view === 'canvas' && (
+          <div
+            ref={setCanvasHeaderSlotEl}
+            className="flex-1 min-w-0 flex items-center justify-between gap-1 flex-nowrap"
+          />
+        )}
+
         {/* Right: Global Undo/Redo + Overflow menu */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <div className="inline-flex items-center h-[38px] shadow-[2px_2px_0_#000000] shrink-0">
+        <div className={`flex items-center shrink-0 ${view === 'canvas' ? 'gap-1' : 'gap-2 sm:gap-3'}`}>
+          <div
+            className={`${
+              view === 'canvas' ? 'hidden sm:inline-flex h-8' : 'inline-flex h-[38px]'
+            } items-center shadow-[2px_2px_0_#000000] shrink-0`}
+          >
             <button
               onClick={handleUndo}
               disabled={history.past.length === 0}
-              className="w-[34px] sm:w-[38px] h-full bg-[#1c1c24] border-[1.5px] border-[#363644] border-r-0 inline-flex items-center justify-center text-white/75 hover:bg-[#252530] hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className={`${
+                view === 'canvas' ? 'w-7 h-full' : 'w-[34px] sm:w-[38px] h-full'
+              } bg-[#1c1c24] border-[1.5px] border-[#363644] border-r-0 inline-flex items-center justify-center text-white/75 hover:bg-[#252530] hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer`}
               title="Hoàn tác (Ctrl+Z)"
               aria-label="Hoàn tác"
             >
-              <Undo2 className="w-4 h-4" />
+              <Undo2 className={view === 'canvas' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
             </button>
             <button
               onClick={handleRedo}
               disabled={history.future.length === 0}
-              className="w-[34px] sm:w-[38px] h-full bg-[#1c1c24] border-[1.5px] border-[#363644] inline-flex items-center justify-center text-white/75 hover:bg-[#252530] hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className={`${
+                view === 'canvas' ? 'w-7 h-full' : 'w-[34px] sm:w-[38px] h-full'
+              } bg-[#1c1c24] border-[1.5px] border-[#363644] inline-flex items-center justify-center text-white/75 hover:bg-[#252530] hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer`}
               title="Làm lại (Ctrl+Shift+Z)"
               aria-label="Làm lại"
             >
-              <Redo2 className="w-4 h-4" />
+              <Redo2 className={view === 'canvas' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
             </button>
           </div>
 
@@ -737,10 +878,12 @@ export default function App() {
                 setShowRightMenu((v) => !v);
                 setShowViewMenu(false);
               }}
-              className="w-[38px] h-[38px] bg-[#1c1c24] border-[1.5px] border-[#363644] text-white/75 hover:bg-[#252530] hover:text-white hover:border-[#555566] shadow-[2px_2px_0_#000000] inline-flex items-center justify-center transition-colors cursor-pointer"
+              className={`${
+                view === 'canvas' ? 'w-8 h-8' : 'w-[38px] h-[38px]'
+              } bg-[#1c1c24] border-[1.5px] border-[#363644] text-white/75 hover:bg-[#252530] hover:text-white hover:border-[#555566] shadow-[2px_2px_0_#000000] inline-flex items-center justify-center transition-colors cursor-pointer`}
               title="Tùy chọn dự án"
             >
-              <MoreVertical className="w-[18px] h-[18px]" />
+              <MoreVertical className={view === 'canvas' ? 'w-4 h-4' : 'w-[18px] h-[18px]'} />
             </button>
 
             {showRightMenu && (
@@ -929,6 +1072,7 @@ export default function App() {
           <CanvasEditor
             project={activeProject}
             shot={activeShot}
+            shots={activeProject.shots}
             previousShot={previousShot}
             shotIndex={activeShotIndex}
             totalShots={activeProject.shots.length}
@@ -952,6 +1096,7 @@ export default function App() {
               if (target) setActiveShotId(target.id);
             }}
             onAddNewShot={() => handleAddShot(activeShot.sceneId)}
+            headerToolsSlot={canvasHeaderSlotEl}
           />
         )}
 
@@ -1113,6 +1258,8 @@ export default function App() {
         <ImportScriptModal
           onClose={() => setShowImportModal(false)}
           onImport={handleImportIntoProject}
+          allowInsertIntoActiveProject={route === 'editor'}
+          activeProjectTitle={activeProject?.title}
         />
       )}
 

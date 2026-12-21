@@ -153,7 +153,7 @@ export const CreateHomeView: React.FC<CreateHomeViewProps> = ({
               rows={4}
               value={storyIdea}
               onChange={(e) => setStoryIdea(e.target.value)}
-              placeholder="Bắt đầu với ý tưởng câu chuyện, từng phân cảnh hoặc dán toàn bộ kịch bản vào đây. Các đoạn cách dòng sẽ được tách thành từng cảnh quay..."
+              placeholder="Bắt đầu với ý tưởng câu chuyện, dán kịch bản, chương tiểu thuyết (Phần/Chương, thoại gạch đầu dòng —) hoặc dán nội dung tệp .json từ ứng dụng biên kịch..."
               className="w-full font-serif text-lg sm:text-[1.15rem] text-white placeholder:text-white/30 bg-transparent outline-none resize-none leading-relaxed"
             />
             <div className="flex items-center justify-between gap-3 flex-wrap pt-3 border-t border-dashed border-[#363644]">
@@ -162,7 +162,7 @@ export const CreateHomeView: React.FC<CreateHomeViewProps> = ({
                 className="btn-ink-outline inline-flex items-center gap-2 px-4 h-[38px] font-mono text-[11px] font-bold uppercase tracking-[0.06em] cursor-pointer"
               >
                 <FileUp className="w-3.5 h-3.5" />
-                Tải kịch bản lên
+                Tải kịch bản / tiểu thuyết (.json, .fdx)
               </button>
               <button
                 onClick={handleBreakdown}

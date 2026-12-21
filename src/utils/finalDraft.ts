@@ -272,7 +272,11 @@ export function buildScreenplayFromProject(project: Project): ScreenplayBlock[] 
   project.scenes.forEach((scene, scIdx) => {
     const rawTitle = (scene.title || `PHÂN CẢNH ${scIdx + 1}`).trim().toUpperCase();
     const headingText = rawTitle || `TRONG NHÀ. CẢNH ${scIdx + 1} - BAN NGÀY`;
-    blocks.push(createScreenplayBlock('scene-heading', headingText, String(scIdx + 1)));
+    const headingBlock = createScreenplayBlock('scene-heading', headingText, String(scIdx + 1));
+    if (scene.synopsis?.trim()) {
+      headingBlock.synopsis = scene.synopsis.trim();
+    }
+    blocks.push(headingBlock);
 
     const sceneShots = project.shots.filter((sh) => sh.sceneId === scene.id);
     for (const shot of sceneShots) {
@@ -619,13 +623,13 @@ export interface ParsedFinalDraftResult {
 }
 
 const VIET_SCENE_HEADING_RE =
-  /^(INT\.?\/EXT\.?|I\/E\.?|INT\.|EXT\.|EST\.|TRONG\/NGOÀI\s+NHÀ\.|TRONG\s+NHÀ\.|NGOÀI\s+TRỜI\.|NỘI\/NGOẠI\.|NỘI\s+CẢNH\.|NGOẠI\s+CẢNH\.|NỘI\.|NGOẠI\.|SCENE\s+\d+|PHÂN\s+CẢNH\s+\d+|CẢNH\s+\d+)/i;
+  /^(INT\.?\s*\/\s*EXT\.?|EXT\.?\s*\/\s*INT\.?|I\s*\/\s*E\.?|INT\.|EXT\.|EST\.|TRONG\s*\/\s*NGOÀI(?:\s+NHÀ)?\.|TRONG\s+NHÀ\.|NGOÀI\s+TRỜI\.|NỘI\s*\/\s*NGOẠI(?:\s+CẢNH)?\.|NGOẠI\s*\/\s*NỘI(?:\s+CẢNH)?\.|NỘI\s+CẢNH\.|NGOẠI\s+CẢNH\.|NỘI\.|NGOẠI\.|SCENE\s+\d+|PHÂN\s+CẢNH\s+\d+|CẢNH\s+\d+)/i;
 
 const VIET_CREDIT_RE =
   /^(by|written\s+by|screenplay\s+by|script\s+by|kịch\s+bản(?:\s+của)?|viết\s+bởi|biên\s+kịch|tác\s+giả|tạo\s+bởi)$/i;
 
 const VIET_TRANSITION_SUFFIX_RE =
-  /^(CẮT\s+SANG:|CHUYỂN\s+CẢNH.*:|HÒA\s+HÌNH.*:|TAN\s+DẦN.*:|HIỆN\s+DẦN.*:|MỜ\s+DẦN.*:|CUT\s+TO:|FADE\s+(?:IN|OUT|TO).*|DISSOLVE\s+TO:|SMASH\s+CUT\s+TO:)$/i;
+  /^(CẮT\s+SANG:|CHUYỂN\s+CẢNH.*[:.]|HÒA\s+HÌNH.*[:.]|TAN\s+DẦN.*[:.]|HIỆN\s+DẦN.*[:.]|MỜ\s+DẦN.*[:.]|CUT\s+TO:|FADE\s+(?:IN|OUT|TO\s+\w+)[:.]?|DISSOLVE\s+TO:|SMASH\s+CUT\s+TO:)$/i;
 
 const VN_TITLE_META_KEY_MAP: Record<string, keyof Pick<ParsedFinalDraftResult, 'title' | 'subtitle' | 'credit' | 'authors' | 'source' | 'version' | 'draftDate' | 'contact' | 'copyright'>> = {
   'title': 'title',
@@ -1127,19 +1131,48 @@ export function parseScreenplayAuto(raw: string): ParsedFinalDraftResult {
   return parseFountainText(raw);
 }
 
+function estimateShotDurationFromLines(lines: ShotScriptLine[]): number {
+  const totalWords = lines.reduce((acc, ln) => {
+    const words = ln.text.trim().split(/\s+/).filter(Boolean).length;
+    return acc + words;
+  }, 0);
+  if (totalWords === 0) return 3;
+  const sec = totalWords / 2.6 + 1.0;
+  return Math.max(2.5, Math.min(12, Math.round(sec * 10) / 10));
+}
+
+function mapTransitionTextToShotTransition(text: string): NonNullable<Shot['properties']['transitionOut']> {
+  if (/mờ\s*dần|tối\s*dần|fade\s*(?:out|to\s*black)/i.test(text)) {
+    return { type: 'fade-black', durationSec: 0.8 };
+  }
+  if (/hiện\s*dần|mờ\s*trắng|fade\s*(?:in|to\s*white)/i.test(text)) {
+    return { type: 'fade-white', durationSec: 0.7 };
+  }
+  if (/hòa\s*hình|tan\s*dần|dissolve/i.test(text)) {
+    return { type: 'dissolve', durationSec: 0.7 };
+  }
+  return { type: 'cut', durationSec: 0.4 };
+}
+
+export interface ConvertScreenplayOptions {
+  characterVoiceMap?: Record<string, 'female' | 'male' | 'kid'>;
+}
+
 /**
  * Converts screenplay blocks (and optional per-scene synopses) into Storyboard scenes and shots
  * so users can immediately start boarding scenes on the Phân Cảnh VN canvas.
  */
 export function convertScreenplayToScenesAndShots(
   blocks: ScreenplayBlock[],
-  sceneSynopses?: Record<string, string>
+  sceneSynopses?: Record<string, string>,
+  options?: ConvertScreenplayOptions
 ): {
   scenes: Scene[];
   shots: Shot[];
 } {
   const scenes: Scene[] = [];
   const shots: Shot[] = [];
+  const voiceMap = options?.characterVoiceMap;
 
   let currentScene: Scene | null = null;
   let sceneCounter = 0;
@@ -1164,7 +1197,7 @@ export function convertScreenplayToScenesAndShots(
       background: '#FFFFFF',
       updatedAt: Date.now(),
       properties: {
-        duration: Math.max(2, Math.min(8, Math.round(pendingLines.length * 1.8))),
+        duration: estimateShotDurationFromLines(pendingLines),
         shotSize: 'Trung cảnh (từ thắt lưng trở lên)',
         cameraAngle: 'Ngang tầm mắt',
       },
@@ -1183,7 +1216,10 @@ export function convertScreenplayToScenesAndShots(
       currentSpeaker = '';
       sceneCounter += 1;
       const scKey = block.sceneNumber?.trim() || String(sceneCounter);
-      const syn = sceneSynopses?.[scKey] || sceneSynopses?.[String(sceneCounter)];
+      const syn =
+        sceneSynopses?.[scKey] ||
+        sceneSynopses?.[String(sceneCounter)] ||
+        block.synopsis?.trim();
       currentScene = {
         id: createId('scene'),
         title: text.toUpperCase(),
@@ -1208,20 +1244,40 @@ export function convertScreenplayToScenesAndShots(
         text: formatParentheticalForExport(text),
       });
     } else if (block.type === 'dialogue') {
+      const speakerName = currentSpeaker || 'NHÂN VẬT';
+      const cleanKey = speakerName.replace(/\s*\([^)]*\)\s*/g, '').trim().toUpperCase();
+      const matchedVoice = voiceMap?.[cleanKey];
       pendingLines.push({
         id: createId('line'),
         type: 'dialogue',
-        speaker: currentSpeaker || 'NHÂN VẬT',
+        speaker: speakerName,
         text,
+        ...(matchedVoice ? { voiceProfile: matchedVoice } : {}),
       });
       flushShot();
     } else if (block.type === 'transition') {
-      pendingLines.push({
-        id: createId('line'),
-        type: 'caption',
-        text: text.toUpperCase(),
-      });
-      flushShot();
+      const transObj = mapTransitionTextToShotTransition(text);
+      const lastShot =
+        currentScene && shots.length > 0 && shots[shots.length - 1].sceneId === currentScene.id
+          ? shots[shots.length - 1]
+          : null;
+      if (pendingLines.length === 0 && lastShot) {
+        lastShot.properties.transitionOut = transObj;
+        const noteTag = `Chuyển cảnh: ${text.toUpperCase()}`;
+        lastShot.properties.notes = lastShot.properties.notes
+          ? `${lastShot.properties.notes} · ${noteTag}`
+          : noteTag;
+      } else {
+        pendingLines.push({
+          id: createId('line'),
+          type: 'caption',
+          text: text.toUpperCase(),
+        });
+        flushShot();
+        if (shots.length > 0) {
+          shots[shots.length - 1].properties.transitionOut = transObj;
+        }
+      }
     } else {
       // Director notes / general notes attach to the most recent shot if in the same scene, else queue
       const lastShot =

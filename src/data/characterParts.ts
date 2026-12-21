@@ -6,6 +6,7 @@ import {
   CharacterPose,
   FaceStyleId,
 } from '../types/storyboard';
+import { getStickPoseMeta } from './stickPoses';
 
 export interface PartFilterOption {
   id: string;
@@ -66,7 +67,7 @@ export const DEFAULT_PARTS_BY_CHARACTER: Record<CharacterId, CharacterParts> = {
 
 export function resolveCharacterParts(
   characterId: CharacterId,
-  _pose?: CharacterPose,
+  pose?: CharacterPose,
   _expression?: CharacterExpression,
   overrideParts?: CharacterParts
 ): CharacterParts {
@@ -85,18 +86,24 @@ export function resolveCharacterParts(
   if (overrideParts && overrideParts.hasBow === undefined) {
     merged.hasBow = base.hasBow;
   }
+  if (merged.limbStyle === undefined && pose) {
+    merged.limbStyle = getStickPoseMeta(pose).defaultLimbStyle || 'curved';
+  }
 
   return merged;
 }
 
 export function poseToParts(
-  _pose: CharacterPose,
+  pose: CharacterPose,
   current: CharacterParts
 ): Partial<CharacterParts> {
-  // Switching pose clears custom joint drag overrides so the new pose applies cleanly
+  // Switching pose clears custom joint drag overrides and aligns limb style with pose default,
+  // while keeping all equipped accessories (glasses, hats, hand props) intact.
+  const meta = getStickPoseMeta(pose);
   return {
     ...current,
     customRig: undefined,
+    limbStyle: meta.defaultLimbStyle || 'curved',
   };
 }
 

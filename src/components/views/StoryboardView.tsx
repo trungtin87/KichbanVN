@@ -3,21 +3,36 @@ import {
   ChevronDown,
   ChevronRight,
   Copy,
+  ExternalLink,
   FilePlus2,
   GripVertical,
+  Heart,
   LayoutGrid,
   PenSquare,
   Plus,
   ScrollText,
   Trash2,
 } from 'lucide-react';
-import { Project, Shot, StoryboardLayout } from '../../types/storyboard';
+import {
+  CameraMotionPreset,
+  Project,
+  Shot,
+  ShotTransitionType,
+  StoryboardLayout,
+} from '../../types/storyboard';
 import {
   CAMERA_ANGLES,
-  CAMERA_MOVEMENTS,
   LOOK_STYLES,
   SHOT_SIZES,
 } from '../../data/presets';
+import {
+  CAMERA_MOTION_PRESETS,
+  SHOT_TRANSITION_OPTIONS,
+  buildCameraMotionFromPreset,
+  getMovementLabelForPreset,
+  resolveShotCameraMotion,
+  resolveShotTransition,
+} from '../../utils/cameraMotion';
 import { ShotArtboardPreview } from '../canvas/ShotArtboardPreview';
 
 interface StoryboardViewProps {
@@ -56,6 +71,12 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
   const [dragShotId, setDragShotId] = useState<string | null>(null);
   const [openPropShotId, setOpenPropShotId] = useState<string | null>(null);
   const lookStroke = LOOK_STYLES.find((s) => s.id === project.style)?.stroke || '#1B1814';
+  const sourceUrl =
+    project.sourceUrl ||
+    (project.screenplayMeta?.source && /^https?:\/\//i.test(project.screenplayMeta.source)
+      ? project.screenplayMeta.source
+      : undefined);
+  const hasAttribution = Boolean(sourceUrl || project.attribution);
 
   return (
     <div className="relative flex flex-col flex-1 min-h-0 ledger-grid">
@@ -137,6 +158,16 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
                       <span className="font-mono text-[12px] text-white/70 tabular-nums truncate">
                         {shot.properties.duration.toFixed(1)} giây
                         {shot.properties.shotSize ? ` · ${shot.properties.shotSize.split('(')[0].trim()}` : ''}
+                        {(() => {
+                          const cam = resolveShotCameraMotion(shot);
+                          const tr = resolveShotTransition(shot);
+                          const camMeta = CAMERA_MOTION_PRESETS.find((p) => p.id === cam.preset);
+                          const trMeta = SHOT_TRANSITION_OPTIONS.find((t) => t.id === tr.type);
+                          const parts: string[] = [];
+                          if (cam.preset !== 'still' && camMeta) parts.push(camMeta.shortLabel);
+                          if (tr.type !== 'cut' && trMeta) parts.push(trMeta.shortLabel);
+                          return parts.length > 0 ? ` · ${parts.join(' · ')}` : '';
+                        })()}
                       </span>
                     </div>
                   </div>
@@ -288,6 +319,30 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
                                         <span>{shot.properties.cameraAngle}</span>
                                       </>
                                     )}
+                                    {(() => {
+                                      const cam = resolveShotCameraMotion(shot);
+                                      const tr = resolveShotTransition(shot);
+                                      const camMeta = CAMERA_MOTION_PRESETS.find((p) => p.id === cam.preset);
+                                      const trMeta = SHOT_TRANSITION_OPTIONS.find((t) => t.id === tr.type);
+                                      return (
+                                        <>
+                                          {camMeta && cam.preset !== 'still' && (
+                                            <>
+                                              <span aria-hidden="true">·</span>
+                                              <span className="text-sky-300">{camMeta.shortLabel}</span>
+                                            </>
+                                          )}
+                                          {trMeta && tr.type !== 'cut' && (
+                                            <>
+                                              <span aria-hidden="true">·</span>
+                                              <span className="text-amber-300">
+                                                {trMeta.shortLabel} ({tr.durationSec.toFixed(1)}s)
+                                              </span>
+                                            </>
+                                          )}
+                                        </>
+                                      );
+                                    })()}
                                   </>
                                 )}
                               </div>
@@ -343,21 +398,26 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
                                   </select>
                                 </label>
                                 <label className="space-y-1">
-                                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-white/60">Chuyển động máy</span>
+                                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-white/60">Camera 2D</span>
                                   <select
-                                    value={shot.properties.movement || ''}
-                                    onChange={(e) =>
+                                    value={resolveShotCameraMotion(shot).preset}
+                                    onChange={(e) => {
+                                      const preset = e.target.value as CameraMotionPreset;
+                                      const nextMotion = buildCameraMotionFromPreset(preset);
                                       onUpdateShot(shot.id, (prev) => ({
                                         ...prev,
-                                        properties: { ...prev.properties, movement: e.target.value },
-                                      }))
-                                    }
+                                        properties: {
+                                          ...prev.properties,
+                                          movement: getMovementLabelForPreset(preset),
+                                          cameraMotion: nextMotion,
+                                        },
+                                      }));
+                                    }}
                                     className="w-full px-2.5 py-2 border border-[#363644] bg-[#121214] outline-none text-white focus:border-white"
                                   >
-                                    <option value="">Chọn chuyển động</option>
-                                    {CAMERA_MOVEMENTS.map((m) => (
-                                      <option key={m} value={m}>
-                                        {m}
+                                    {CAMERA_MOTION_PRESETS.map((p) => (
+                                      <option key={p.id} value={p.id}>
+                                        {p.label}
                                       </option>
                                     ))}
                                   </select>
@@ -380,6 +440,59 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
                                       }))
                                     }
                                     className="w-full px-2.5 py-2 border border-[#363644] bg-[#121214] outline-none font-mono tabular-nums text-white focus:border-white"
+                                  />
+                                </label>
+                                <label className="space-y-1">
+                                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-white/60">Chuyển cảnh sang cảnh sau</span>
+                                  <select
+                                    value={resolveShotTransition(shot).type}
+                                    onChange={(e) => {
+                                      const nextType = e.target.value as ShotTransitionType;
+                                      const curTr = resolveShotTransition(shot);
+                                      onUpdateShot(shot.id, (prev) => ({
+                                        ...prev,
+                                        properties: {
+                                          ...prev.properties,
+                                          transitionOut: {
+                                            type: nextType,
+                                            durationSec: curTr.durationSec,
+                                          },
+                                        },
+                                      }));
+                                    }}
+                                    className="w-full px-2.5 py-2 border border-[#363644] bg-[#121214] outline-none text-white focus:border-white"
+                                  >
+                                    {SHOT_TRANSITION_OPTIONS.map((tr) => (
+                                      <option key={tr.id} value={tr.id}>
+                                        {tr.label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </label>
+                                <label className="space-y-1">
+                                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-white/60">Thời lượng chuyển cảnh (giây)</span>
+                                  <input
+                                    type="number"
+                                    min={0.2}
+                                    max={2.0}
+                                    step={0.1}
+                                    disabled={resolveShotTransition(shot).type === 'cut'}
+                                    value={resolveShotTransition(shot).durationSec}
+                                    onChange={(e) => {
+                                      const dur = Math.max(0.2, Math.min(2.0, Number(e.target.value) || 0.5));
+                                      const curTr = resolveShotTransition(shot);
+                                      onUpdateShot(shot.id, (prev) => ({
+                                        ...prev,
+                                        properties: {
+                                          ...prev.properties,
+                                          transitionOut: {
+                                            type: curTr.type,
+                                            durationSec: dur,
+                                          },
+                                        },
+                                      }));
+                                    }}
+                                    className="w-full px-2.5 py-2 border border-[#363644] bg-[#121214] outline-none font-mono tabular-nums text-white focus:border-white disabled:opacity-40"
                                   />
                                 </label>
                                 <label className="sm:col-span-2 space-y-1">
@@ -416,6 +529,40 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {hasAttribution && (
+          <div className="max-w-[1120px] mx-auto mt-10">
+            <footer className="bg-[#181820] border-2 border-[#363644] shadow-[5px_5px_0_#000000] px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+              <div className="space-y-2 max-w-2xl">
+                <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-white/65">
+                  <Heart className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                  <span>Nguồn phim &amp; Lời tri ân tác giả</span>
+                </div>
+                {project.attribution && (
+                  <p className="font-serif text-sm sm:text-[15px] text-white/85 leading-relaxed">
+                    {project.attribution}
+                  </p>
+                )}
+                {project.screenplayMeta?.copyright && (
+                  <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-white/45">
+                    {project.screenplayMeta.copyright}
+                  </div>
+                )}
+              </div>
+              {sourceUrl && (
+                <a
+                  href={sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-ink-outline inline-flex items-center gap-2 px-4 py-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.06em] shrink-0 self-start sm:self-center"
+                >
+                  <span>Xem phim Sintel gốc</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
+            </footer>
           </div>
         )}
       </div>
