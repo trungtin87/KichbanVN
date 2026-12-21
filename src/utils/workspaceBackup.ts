@@ -34,12 +34,21 @@ interface BackupAudioMetaItem {
   entryPath: string;
 }
 
-export async function exportWorkspaceBackupZip(projects: Project[]): Promise<{
+export interface BackupProgressInfo {
+  percent: number;
+  status: string;
+}
+
+export async function exportWorkspaceBackupZip(
+  projects: Project[],
+  onProgress?: (info: BackupProgressInfo) => void
+): Promise<{
   filename: string;
   projectCount: number;
   assetCount: number;
   audioCount: number;
 }> {
+  onProgress?.({ percent: 8, status: 'Đang đọc thư viện ảnh & âm thanh cục bộ...' });
   const [uploadedAssets, audioTracks] = await Promise.all([
     loadUploadedAssets(),
     loadAllAudioTracks(),
@@ -48,6 +57,7 @@ export async function exportWorkspaceBackupZip(projects: Project[]): Promise<{
   const hiddenBuiltInIds = loadHiddenBuiltInIds();
 
   const zip = new JSZip();
+  onProgress?.({ percent: 24, status: `Đang đóng gói ${projects.length} dự án & ${uploadedAssets.length} ảnh...` });
   zip.file(
     'manifest.json',
     JSON.stringify(
@@ -64,17 +74,18 @@ export async function exportWorkspaceBackupZip(projects: Project[]): Promise<{
     )
   );
 
-  zip.file('projects.json', JSON.stringify(projects, null, 2));
+  zip.file('projects.json', JSON.stringify(projects));
 
   const libraryPayload: BackupLibraryPayload = {
     customCategories,
     hiddenBuiltInIds,
     uploadedAssets,
   };
-  zip.file('library.json', JSON.stringify(libraryPayload, null, 2));
+  zip.file('library.json', JSON.stringify(libraryPayload));
 
   const audioMeta: BackupAudioMetaItem[] = [];
-  for (const track of audioTracks) {
+  for (let i = 0; i < audioTracks.length; i++) {
+    const track = audioTracks[i];
     const entryPath = `audio/${track.id}`;
     zip.file(entryPath, track.data);
     audioMeta.push({
@@ -85,15 +96,30 @@ export async function exportWorkspaceBackupZip(projects: Project[]): Promise<{
       createdAt: track.createdAt,
       entryPath,
     });
+    if (audioTracks.length > 0) {
+      onProgress?.({
+        percent: 28 + Math.round(((i + 1) / audioTracks.length) * 14),
+        status: `Đang đóng gói âm thanh (${i + 1}/${audioTracks.length})...`,
+      });
+    }
   }
-  zip.file('audio-meta.json', JSON.stringify(audioMeta, null, 2));
+  zip.file('audio-meta.json', JSON.stringify(audioMeta));
 
-  const blob = await zip.generateAsync({
-    type: 'blob',
-    compression: 'DEFLATE',
-    compressionOptions: { level: 6 },
-  });
+  const blob = await zip.generateAsync(
+    {
+      type: 'blob',
+      compression: 'DEFLATE',
+      compressionOptions: { level: 5 },
+    },
+    (meta) => {
+      onProgress?.({
+        percent: 42 + Math.round((meta.percent / 100) * 56),
+        status: `Đang nén bản sao lưu ZIP (${Math.round(meta.percent)}%)...`,
+      });
+    }
+  );
 
+  onProgress?.({ percent: 100, status: 'Hoàn tất sao lưu!' });
   const dateTag = new Date().toISOString().slice(0, 10);
   const filename = `phan-canh-vn-backup-${dateTag}.zip`;
   const url = URL.createObjectURL(blob);
@@ -103,7 +129,7 @@ export async function exportWorkspaceBackupZip(projects: Project[]): Promise<{
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 2500);
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 
   return {
     filename,
@@ -113,11 +139,15 @@ export async function exportWorkspaceBackupZip(projects: Project[]): Promise<{
   };
 }
 
-export async function importWorkspaceBackupZip(file: File): Promise<{
+export async function importWorkspaceBackupZip(
+  file: File,
+  onProgress?: (info: BackupProgressInfo) => void
+): Promise<{
   projects: Project[];
   assetCount: number;
   audioCount: number;
 }> {
+  onProgress?.({ percent: 10, status: 'Đang giải nén tệp sao lưu (.zip)...' });
   const zip = await JSZip.loadAsync(file);
 
   const projectsFile = zip.file('projects.json');
@@ -125,6 +155,7 @@ export async function importWorkspaceBackupZip(file: File): Promise<{
     throw new Error('Tệp .zip không phải bản sao lưu hợp lệ (thiếu projects.json).');
   }
 
+  onProgress?.({ percent: 30, status: 'Đang đọc danh sách dự án...' });
   const projectsText = await projectsFile.async('text');
   const parsedProjects = JSON.parse(projectsText);
   if (!Array.isArray(parsedProjects) || parsedProjects.length === 0) {
@@ -141,6 +172,7 @@ export async function importWorkspaceBackupZip(file: File): Promise<{
   let assetCount = 0;
   const libraryFile = zip.file('library.json');
   if (libraryFile) {
+    onProgress?.({ percent: 50, status: 'Đang khôi phục kho tài sản SVG/ảnh...' });
     try {
       const libText = await libraryFile.async('text');
       const lib = JSON.parse(libText) as Partial<BackupLibraryPayload>;
@@ -166,7 +198,8 @@ export async function importWorkspaceBackupZip(file: File): Promise<{
       const metaText = await audioMetaFile.async('text');
       const metas = JSON.parse(metaText) as BackupAudioMetaItem[];
       if (Array.isArray(metas)) {
-        for (const m of metas) {
+        for (let i = 0; i < metas.length; i++) {
+          const m = metas[i];
           const bin = zip.file(m.entryPath);
           if (!bin) continue;
           const data = await bin.async('arraybuffer');
@@ -178,6 +211,10 @@ export async function importWorkspaceBackupZip(file: File): Promise<{
             data,
             createdAt: m.createdAt || Date.now(),
           });
+          onProgress?.({
+            percent: 65 + Math.round(((i + 1) / Math.max(1, metas.length)) * 18),
+            status: `Đang khôi phục tệp âm thanh (${i + 1}/${metas.length})...`,
+          });
         }
       }
     } catch {
@@ -186,10 +223,13 @@ export async function importWorkspaceBackupZip(file: File): Promise<{
   }
 
   if (audioTracks.length > 0) {
+    onProgress?.({ percent: 86, status: 'Đang lưu tệp âm thanh vào trình duyệt...' });
     await replaceAllAudioTracks(audioTracks);
   }
 
+  onProgress?.({ percent: 94, status: 'Đang lưu dữ liệu dự án vào IndexedDB...' });
   await saveProjectsToStore(validProjects);
+  onProgress?.({ percent: 100, status: 'Hoàn tất khôi phục!' });
 
   return {
     projects: validProjects,

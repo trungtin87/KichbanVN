@@ -163,46 +163,80 @@ function loadSvgAsImage(svgMarkup: string, label = 'khung hình'): Promise<HTMLI
   });
 }
 
+interface CachedSubtitleLayout {
+  key: string;
+  lines: string[];
+  boxX: number;
+  boxY: number;
+  boxW: number;
+  boxH: number;
+  padY: number;
+  lineH: number;
+  fontSize: number;
+  radius: number;
+}
+
 function drawSubtitleOverlay(
   ctx: CanvasRenderingContext2D,
   text: string,
   width: number,
-  height: number
+  height: number,
+  cacheRef?: { current: CachedSubtitleLayout | null }
 ) {
-  if (!text.trim()) return;
-  const fontSize = Math.max(16, Math.round(Math.min(width, height) * 0.036));
-  const maxBoxW = width * 0.86;
+  const trimmed = text.trim();
+  if (!trimmed) return;
+  const cacheKey = `${width}x${height}:${trimmed}`;
+  let layout = cacheRef?.current?.key === cacheKey ? cacheRef.current : null;
+
+  const fontSize = layout
+    ? layout.fontSize
+    : Math.max(16, Math.round(Math.min(width, height) * 0.036));
   ctx.font = `600 ${fontSize}px "Plus Jakarta Sans", Arial, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  // Word-wrap subtitle lines to fit maxBoxW
-  const words = text.split(/\s+/).filter(Boolean);
-  const lines: string[] = [];
-  let line = '';
-  for (const w of words) {
-    const test = line ? `${line} ${w}` : w;
-    if (ctx.measureText(test).width <= maxBoxW - 36) {
-      line = test;
-    } else {
-      if (line) lines.push(line);
-      line = w;
+  if (!layout) {
+    const maxBoxW = width * 0.86;
+    const words = trimmed.split(/\s+/).filter(Boolean);
+    const lines: string[] = [];
+    let line = '';
+    for (const w of words) {
+      const test = line ? `${line} ${w}` : w;
+      if (ctx.measureText(test).width <= maxBoxW - 36) {
+        line = test;
+      } else {
+        if (line) lines.push(line);
+        line = w;
+      }
     }
-  }
-  if (line) lines.push(line);
+    if (line) lines.push(line);
 
-  const lineH = fontSize * 1.32;
-  const padX = Math.round(fontSize * 0.9);
-  const padY = Math.round(fontSize * 0.5);
-  const textW = Math.max(...lines.map((ln) => ctx.measureText(ln).width), 40);
-  const boxW = Math.min(maxBoxW, textW + padX * 2);
-  const boxH = lines.length * lineH + padY * 2;
-  const boxX = (width - boxW) / 2;
-  const boxY = height - boxH - Math.round(height * 0.045);
+    const lineH = fontSize * 1.32;
+    const padX = Math.round(fontSize * 0.9);
+    const padY = Math.round(fontSize * 0.5);
+    const textW = Math.max(...lines.map((ln) => ctx.measureText(ln).width), 40);
+    const boxW = Math.min(maxBoxW, textW + padX * 2);
+    const boxH = lines.length * lineH + padY * 2;
+    const boxX = (width - boxW) / 2;
+    const boxY = height - boxH - Math.round(height * 0.045);
+    layout = {
+      key: cacheKey,
+      lines,
+      boxX,
+      boxY,
+      boxW,
+      boxH,
+      padY,
+      lineH,
+      fontSize,
+      radius: Math.min(14, boxH / 3),
+    };
+    if (cacheRef) cacheRef.current = layout;
+  }
 
   ctx.save();
   ctx.fillStyle = 'rgba(0, 0, 0, 0.74)';
-  const r = Math.min(14, boxH / 3);
+  const { boxX, boxY, boxW, boxH, radius: r, lines, padY, lineH } = layout;
   ctx.beginPath();
   if (typeof ctx.roundRect === 'function') {
     ctx.roundRect(boxX, boxY, boxW, boxH, r);
@@ -224,9 +258,27 @@ function drawSubtitleOverlay(
   ctx.restore();
 }
 
+async function runWithConcurrency<T>(
+  items: T[],
+  concurrency: number,
+  worker: (item: T, index: number) => Promise<void>
+): Promise<void> {
+  if (items.length === 0) return;
+  let nextIdx = 0;
+  const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (nextIdx < items.length) {
+      const idx = nextIdx++;
+      await worker(items[idx], idx);
+    }
+  });
+  await Promise.all(workers);
+}
+
 interface PreparedShotFrames {
   shot: Shot;
   plan: ShotLipSyncPlan;
+  hasVisemes: boolean;
+  hasPackOverrides: boolean;
   effectiveSec: number;
   durationMs: number;
   startTimelineMs: number;
@@ -351,16 +403,25 @@ export async function exportProjectToVideo(
       }
     }
 
-    for (let idx = 0; idx < cueJobs.length; idx++) {
+    // Deduplicate synthesis calls by clipKey so identical lines aren't synthesized twice
+    const uniqueSynthJobs: typeof cueJobs = [];
+    const seenClipKeys = new Set<string>();
+    for (const job of cueJobs) {
+      if (seenClipKeys.has(job.clipKey)) continue;
+      seenClipKeys.add(job.clipKey);
+      uniqueSynthJobs.push(job);
+    }
+
+    for (let idx = 0; idx < uniqueSynthJobs.length; idx++) {
       if (signal?.aborted) throw new Error('Đã hủy xuất video.');
-      const { cue, voiceId, clipKey, synthOptions } = cueJobs[idx];
-      const basePct = Math.round((idx / Math.max(1, cueJobs.length)) * 18);
-      const stepPct = Math.round(18 / Math.max(1, cueJobs.length));
+      const { cue, voiceId, clipKey, synthOptions } = uniqueSynthJobs[idx];
+      const basePct = Math.round((idx / Math.max(1, uniqueSynthJobs.length)) * 18);
+      const stepPct = Math.round(18 / Math.max(1, uniqueSynthJobs.length));
       onProgress?.({
         currentShot: 1,
         totalShots,
         percent: basePct,
-        status: `Đang tổng hợp giọng đọc WASM (${idx + 1}/${cueJobs.length})...`,
+        status: `Đang tổng hợp giọng đọc WASM (${idx + 1}/${uniqueSynthJobs.length})...`,
       });
       try {
         const clip = await synthesizeVietnameseLine(
@@ -371,13 +432,12 @@ export async function exportProjectToVideo(
               currentShot: 1,
               totalShots,
               percent: Math.min(18, basePct + Math.round(((info.percent || 0) / 100) * stepPct)),
-              status: `TTS (${idx + 1}/${cueJobs.length}): ${info.detail || 'Đang xử lý...'}`,
+              status: `TTS (${idx + 1}/${uniqueSynthJobs.length}): ${info.detail || 'Đang xử lý...'}`,
             });
           },
           synthOptions
         );
         if (clip) {
-          lineDurationOverrides[cue.id] = clip.durationMs;
           ttsRawBuffers.set(clipKey, clip.wavBuffer);
         }
       } catch (err) {
@@ -388,7 +448,7 @@ export async function exportProjectToVideo(
 
     if (failedTtsCount > 0) {
       warnings.push(
-        `Không tạo được ${failedTtsCount}/${cueJobs.length} đoạn giọng đọc TTS (có thể đang ngoại tuyến hoặc chưa tải model); video vẫn được xuất bình thường.`
+        `Không tạo được ${failedTtsCount}/${uniqueSynthJobs.length} đoạn giọng đọc TTS (có thể đang ngoại tuyến hoặc chưa tải model); video vẫn được xuất bình thường.`
       );
     }
   }
@@ -401,6 +461,12 @@ export async function exportProjectToVideo(
   const wantsTtsAudio = Boolean(enableTtsVoice && ttsVolume > 0 && ttsRawBuffers.size > 0);
 
   if (wantsBgAudio || wantsTtsAudio) {
+    onProgress?.({
+      currentShot: 1,
+      totalShots,
+      percent: 19,
+      status: 'Đang giải mã âm thanh & đồng bộ khẩu hình...',
+    });
     const AudioCtx =
       window.AudioContext ||
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -427,11 +493,17 @@ export async function exportProjectToVideo(
             // skip malformed audio buffer
           }
         }
+        const envByClipKey = new Map<string, AudioRmsEnvelope>();
         for (const { cue, clipKey } of cueJobs) {
           const decoded = decodedTtsBuffers.get(clipKey);
           if (decoded) {
             lineDurationOverrides[cue.id] = Math.max(200, Math.round(decoded.duration * 1000));
-            rmsEnvelopes[cue.id] = computeAudioRmsEnvelope(decoded, 33);
+            let env = envByClipKey.get(clipKey);
+            if (!env) {
+              env = computeAudioRmsEnvelope(decoded, 33);
+              envByClipKey.set(clipKey, env);
+            }
+            rmsEnvelopes[cue.id] = env;
           }
         }
       }
@@ -525,18 +597,12 @@ export async function exportProjectToVideo(
         uniqueJobs.push({ cleanKey, sceneVis, sceneOv });
       }
 
-      for (let j = 0; j < uniqueJobs.length; j++) {
+      let completedJobs = 0;
+      await runWithConcurrency(uniqueJobs, 4, async ({ cleanKey, sceneVis, sceneOv }) => {
         if (signal?.aborted) {
           if (audioCtx) audioCtx.close().catch(() => {});
           throw new Error('Đã hủy xuất video.');
         }
-        const { cleanKey, sceneVis, sceneOv } = uniqueJobs[j];
-        onProgress?.({
-          currentShot: i + 1,
-          totalShots,
-          percent: Math.min(40, shotBasePct + Math.round(((j + 1) / Math.max(1, uniqueJobs.length)) * shotSpanPct)),
-          status: `Đang dựng khẩu hình cảnh ${i + 1}/${totalShots} (${j + 1}/${uniqueJobs.length})...`,
-        });
         const svg = await buildShotSvgString(
           effectiveProject,
           shot,
@@ -547,7 +613,14 @@ export async function exportProjectToVideo(
         );
         const img = await loadSvgAsImage(svg, `cảnh ${i + 1}`);
         imagesByState.set(cleanKey, img);
-      }
+        completedJobs += 1;
+        onProgress?.({
+          currentShot: i + 1,
+          totalShots,
+          percent: Math.min(38, shotBasePct + Math.round((completedJobs / Math.max(1, uniqueJobs.length)) * shotSpanPct)),
+          status: `Đang dựng khẩu hình cảnh ${i + 1}/${totalShots} (${completedJobs}/${uniqueJobs.length})...`,
+        });
+      });
     } else {
       const svg = await buildShotSvgString(
         effectiveProject,
@@ -567,6 +640,8 @@ export async function exportProjectToVideo(
     frames.push({
       shot,
       plan,
+      hasVisemes: enableLipSync && plan.cues.some((c) => c.targetElementId && c.keyframes.length > 0),
+      hasPackOverrides: enableLipSync && plan.cues.some((c) => Boolean(c.mouthPackOverrideId)),
       effectiveSec,
       durationMs,
       startTimelineMs: runningTimelineMs,
@@ -628,62 +703,72 @@ export async function exportProjectToVideo(
         }
       }
     }
+    onProgress?.({
+      currentShot: totalShots,
+      totalShots,
+      percent: 39,
+      status: 'Đang chuẩn bị nhân vật dẫn truyện...',
+    });
     const isCharNarrator = BUILTIN_NARRATOR_CHARS.has(narratorCfg.characterOrPackId);
+    const narratorJobs: Array<{ pid: string; v: VisemeKey }> = [];
     for (const pid of packIds) {
-      const pack = findMouthPack(pid, project.customMouthPacks);
       for (const v of ALL_VISEME_KEYS) {
-        const key = `${pid}:${v}`;
-        try {
-          if (isCharNarrator) {
-            const rawChar = renderToStaticMarkup(
-              React.createElement(VectorCharacter, {
-                characterId: narratorCfg.characterOrPackId as CharacterId,
-                pose: 'stand',
-                expression: 'happy',
-                headTurn: 0,
-                crop: 'closeup',
-                mouthViseme: v,
-                mouthPack: pack,
-                mouthAnchor: {
-                  x: 0,
-                  y: 0,
-                  scale: 1,
-                  rotation: narratorCfg.anchor.rotation || 0,
-                  zOrder: 'above_overlay',
-                  patchShape: 'none',
-                },
-              })
-            );
-            const normalizedChar = normalizeStandaloneSvg(rawChar, 200, 200, false);
-            narratorCharImgs.set(key, await loadSvgAsImage(normalizedChar, `nhân vật dẫn ${v}`));
-          } else {
-            const variant = resolveMouthVariant(pack, 'front', v);
-            if (variant) {
-              const rawMouth = renderToStaticMarkup(
-                React.createElement(MouthGraphic, {
-                  variant,
-                  anchor:
-                    narratorCfg.characterOrPackId === 'custom-image'
-                      ? {
-                          patchShape: narratorCfg.anchor.patchShape,
-                          patchColor: narratorCfg.anchor.patchColor,
-                          patchScaleX: narratorCfg.anchor.patchScaleX,
-                          patchScaleY: narratorCfg.anchor.patchScaleY,
-                          rotation: 0,
-                          scale: 1,
-                        }
-                      : undefined,
-                })
-              );
-              const wrapped = normalizeStandaloneSvg(rawMouth, 160, 106, true);
-              narratorMouthImgs.set(key, await loadSvgAsImage(wrapped, `miệng dẫn ${v}`));
-            }
-          }
-        } catch {
-          // ignore single viseme error
-        }
+        narratorJobs.push({ pid, v });
       }
     }
+    await runWithConcurrency(narratorJobs, 4, async ({ pid, v }) => {
+      const pack = findMouthPack(pid, project.customMouthPacks);
+      const key = `${pid}:${v}`;
+      try {
+        if (isCharNarrator) {
+          const rawChar = renderToStaticMarkup(
+            React.createElement(VectorCharacter, {
+              characterId: narratorCfg.characterOrPackId as CharacterId,
+              pose: 'stand',
+              expression: 'happy',
+              headTurn: 0,
+              crop: 'closeup',
+              mouthViseme: v,
+              mouthPack: pack,
+              mouthAnchor: {
+                x: 0,
+                y: 0,
+                scale: 1,
+                rotation: narratorCfg.anchor.rotation || 0,
+                zOrder: 'above_overlay',
+                patchShape: 'none',
+              },
+            })
+          );
+          const normalizedChar = normalizeStandaloneSvg(rawChar, 200, 200, false);
+          narratorCharImgs.set(key, await loadSvgAsImage(normalizedChar, `nhân vật dẫn ${v}`));
+        } else {
+          const variant = resolveMouthVariant(pack, 'front', v);
+          if (variant) {
+            const rawMouth = renderToStaticMarkup(
+              React.createElement(MouthGraphic, {
+                variant,
+                anchor:
+                  narratorCfg.characterOrPackId === 'custom-image'
+                    ? {
+                        patchShape: narratorCfg.anchor.patchShape,
+                        patchColor: narratorCfg.anchor.patchColor,
+                        patchScaleX: narratorCfg.anchor.patchScaleX,
+                        patchScaleY: narratorCfg.anchor.patchScaleY,
+                        rotation: 0,
+                        scale: 1,
+                      }
+                    : undefined,
+              })
+            );
+            const wrapped = normalizeStandaloneSvg(rawMouth, 160, 106, true);
+            narratorMouthImgs.set(key, await loadSvgAsImage(wrapped, `miệng dẫn ${v}`));
+          }
+        }
+      } catch {
+        // ignore single viseme error
+      }
+    });
   }
 
   // Step 2: Set up offscreen canvas + Web Audio mixing + MediaRecorder stream
@@ -852,16 +937,16 @@ export async function exportProjectToVideo(
     };
   });
 
+  const subtitleCacheRef: { current: CachedSubtitleLayout | null } = { current: null };
+
   const drawFrameAt = (shotIndex: number, timelineElapsedMs: number) => {
     const f = frames[shotIndex];
-    const visemes =
-      enableLipSync && f.plan.cues.some((c) => c.targetElementId && c.keyframes.length > 0)
-        ? getVisemesAtTime(f.plan, timelineElapsedMs, f.effectiveSec)
-        : {};
-    const packOverrides =
-      enableLipSync && f.plan.cues.some((c) => c.mouthPackOverrideId)
-        ? getMouthPackOverridesAtTime(f.plan, timelineElapsedMs, f.effectiveSec)
-        : {};
+    const visemes = f.hasVisemes
+      ? getVisemesAtTime(f.plan, timelineElapsedMs, f.effectiveSec)
+      : {};
+    const packOverrides = f.hasPackOverrides
+      ? getMouthPackOverridesAtTime(f.plan, timelineElapsedMs, f.effectiveSec)
+      : {};
     const sceneVisemes: Record<string, VisemeKey> = {};
     for (const [k, v] of Object.entries(visemes)) {
       if (k !== NARRATOR_AVATAR_TARGET_ID) sceneVisemes[k] = v;
@@ -1047,7 +1132,7 @@ export async function exportProjectToVideo(
         f.fallbackSubtitle
       );
       if (subText) {
-        drawSubtitleOverlay(ctx, subText, outW, outH);
+        drawSubtitleOverlay(ctx, subText, outW, outH, subtitleCacheRef);
       }
     }
   };
@@ -1082,11 +1167,16 @@ export async function exportProjectToVideo(
 
   const totalDurationMs = Math.max(1, runningTimelineMs);
   const renderStartWallMs = performance.now();
+  const frameIntervalMs = Math.max(16, 1000 / Math.min(Math.max(12, fps), 30));
+  let lastProgressEmitMs = 0;
+  let lastProgressShot = -1;
+  let lastProgressPct = -1;
 
   try {
     for (let i = 0; i < frames.length; i++) {
       const f = frames[i];
       const shotEndWallMs = renderStartWallMs + f.startTimelineMs + f.durationMs;
+      let nextFrameAtMs = performance.now();
 
       while (performance.now() < shotEndWallMs) {
         if (signal?.aborted) {
@@ -1094,23 +1184,44 @@ export async function exportProjectToVideo(
           cleanupMedia();
           throw new Error('Đã hủy xuất video.');
         }
-        const rawShotElapsed = Math.max(0, performance.now() - (renderStartWallMs + f.startTimelineMs));
+        const nowMs = performance.now();
+        const rawShotElapsed = Math.max(0, nowMs - (renderStartWallMs + f.startTimelineMs));
         drawFrameAt(i, rawShotElapsed * speed);
-        const curElapsed = performance.now() - renderStartWallMs;
+        const curElapsed = nowMs - renderStartWallMs;
         const ratio = Math.min(1, curElapsed / totalDurationMs);
-        onProgress?.({
-          currentShot: i + 1,
-          totalShots,
-          percent: Math.min(99, 40 + Math.round(ratio * 59)),
-          status: `Đang kết xuất cảnh ${i + 1}/${totalShots}...`,
-        });
-        await new Promise((r) =>
-          window.setTimeout(r, Math.round(1000 / Math.min(fps, 24)))
-        );
+        const pct = Math.min(99, 40 + Math.round(ratio * 59));
+        // Throttle UI progress updates to avoid re-rendering VideoView every single frame
+        if (
+          nowMs - lastProgressEmitMs >= 100 ||
+          i !== lastProgressShot ||
+          pct >= lastProgressPct + 2
+        ) {
+          lastProgressEmitMs = nowMs;
+          lastProgressShot = i;
+          lastProgressPct = pct;
+          onProgress?.({
+            currentShot: i + 1,
+            totalShots,
+            percent: pct,
+            status: `Đang kết xuất cảnh ${i + 1}/${totalShots}...`,
+          });
+        }
+        nextFrameAtMs += frameIntervalMs;
+        const sleepMs = Math.max(8, Math.round(nextFrameAtMs - performance.now()));
+        if (nextFrameAtMs < performance.now() - frameIntervalMs * 2) {
+          nextFrameAtMs = performance.now();
+        }
+        await new Promise((r) => window.setTimeout(r, sleepMs));
       }
     }
 
     // Hold final frame briefly so video tail closes cleanly
+    onProgress?.({
+      currentShot: totalShots,
+      totalShots,
+      percent: 99,
+      status: 'Đang hoàn tất đóng gói tệp video...',
+    });
     const lastFrame = frames[frames.length - 1];
     drawFrameAt(frames.length - 1, lastFrame.effectiveSec * 1000);
     await new Promise((r) => window.setTimeout(r, 150));

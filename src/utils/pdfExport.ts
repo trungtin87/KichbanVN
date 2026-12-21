@@ -241,6 +241,7 @@ export async function exportStoryboardPdf(
   const sceneMap = new Map(project.scenes.map((sc, idx) => [sc.id, { sc, num: idx + 1 }]));
   const totalDuration = shots.reduce((sum, s) => sum + (s.properties.duration || 2), 0);
   const pageJpegs: Uint8Array[] = [];
+  const dataUrlCache = new Map<string, string>();
 
   for (let p = 0; p < totalPages; p++) {
     const canvas = document.createElement('canvas');
@@ -312,8 +313,15 @@ export async function exportStoryboardPdf(
       ctx.fillStyle = '#F7F5F0';
       ctx.fillRect(x, y, cardW, artBoxH);
 
-      // Rasterize vector shot artwork
-      const svgMarkup = await buildShotSvgString(project, shot, i);
+      // Rasterize vector shot artwork (reusing shared image dataUrlCache across shots)
+      const svgMarkup = await buildShotSvgString(
+        project,
+        shot,
+        i,
+        undefined,
+        undefined,
+        dataUrlCache
+      );
       const img = await svgMarkupToImage(svgMarkup);
       if (img) {
         const drawX = x + (cardW - artW) / 2;
@@ -378,6 +386,9 @@ export async function exportStoryboardPdf(
       ctx.strokeStyle = '#1B1814';
       ctx.lineWidth = 2;
       ctx.strokeRect(x, y, cardW, cardH);
+
+      // Yield to browser so loading overlay/progress bar animates smoothly
+      await new Promise<void>((r) => window.setTimeout(r, 0));
     }
 
     // Footer

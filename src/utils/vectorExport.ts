@@ -534,7 +534,10 @@ export async function exportShotToPng(
  * Exports the entire storyboard project (all shots + editable Vietnamese script/dialogue captions)
  * into a multi-layer SVG sheet natively editable in both Adobe Illustrator and Inkscape.
  */
-export async function exportProjectToVectorSvg(project: Project): Promise<void> {
+export async function exportProjectToVectorSvg(
+  project: Project,
+  onProgress?: (current: number, total: number, label: string) => void
+): Promise<void> {
   const shots = project.shots;
   if (shots.length === 0) return;
 
@@ -559,10 +562,12 @@ export async function exportProjectToVectorSvg(project: Project): Promise<void> 
 
   const defsParts: string[] = [];
   const layerParts: string[] = [];
+  const dataUrlCache = new Map<string, string>();
 
   for (let i = 0; i < shots.length; i++) {
     const shot = shots[i];
     const scene = project.scenes.find((s) => s.id === shot.sceneId);
+    onProgress?.(i + 1, shots.length, `Đang xuất vector cảnh ${i + 1}/${shots.length}...`);
     const col = i % cols;
     const row = Math.floor(i / cols);
     const ox = padX + col * (cardW + colGap);
@@ -571,7 +576,18 @@ export async function exportProjectToVectorSvg(project: Project): Promise<void> 
     const clipId = `clip_shot_${i + 1}`;
     defsParts.push(`<clipPath id="${clipId}"><rect x="0" y="0" width="${cw}" height="${ch}" /></clipPath>`);
 
-    const content = await serializeShotContent(shot, cw, ch, lookStroke, `p_s${i + 1}`);
+    const content = await serializeShotContent(
+      shot,
+      cw,
+      ch,
+      lookStroke,
+      `p_s${i + 1}`,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      dataUrlCache
+    );
     const labelMeta = [
       `Cảnh ${i + 1}`,
       scene?.title ? scene.title : '',
@@ -611,6 +627,7 @@ export async function exportProjectToVectorSvg(project: Project): Promise<void> 
     <rect x="0" y="${cardHeaderH}" width="${cw}" height="${ch}" fill="none" stroke="#14171A" stroke-width="2.5" />
     <text font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="21" font-weight="500" fill="#374151">${scriptTspans}</text>
   </g>`);
+    if (i % 2 === 1) await new Promise<void>((r) => window.setTimeout(r, 0));
   }
 
   const totalDur = shots.reduce((sum, s) => sum + (s.properties.duration || 0), 0);

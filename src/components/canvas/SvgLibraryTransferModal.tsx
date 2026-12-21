@@ -17,6 +17,7 @@ import {
   CustomLibraryCategory,
 } from '../../types/storyboard';
 import { matchesAssetSearch } from '../../utils/customAssetStore';
+import { ProcessingOverlay } from '../ui/ProcessingOverlay';
 import {
   buildSvgLibraryBundle,
   downloadSvgLibraryBundle,
@@ -100,6 +101,7 @@ export const SvgLibraryTransferModal: React.FC<SvgLibraryTransferModalProps> = (
   const [isReadingFile, setIsReadingFile] = useState<boolean>(false);
   const [isCommitting, setIsCommitting] = useState<boolean>(false);
   const [isZipping, setIsZipping] = useState<boolean>(false);
+  const [zipProgress, setZipProgress] = useState<{ percent: number; status: string } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const categoryLabelMap = useMemo(() => {
@@ -265,12 +267,14 @@ export const SvgLibraryTransferModal: React.FC<SvgLibraryTransferModalProps> = (
     if (exportStats.svgCount === 0 || isZipping) return;
     setErrorMsg(null);
     setIsZipping(true);
+    setZipProgress({ percent: 0, status: 'Đang chuẩn bị danh sách file SVG...' });
     try {
       const { fileName, byteSize, exportedCount, skippedCount } = await exportSelectedSvgsAsZip({
         selectedAssets: selectedExportAssets,
         categoryLabelMap,
         label: bundleLabel.trim() || 'Thư viện SVG PhanCanhVN',
         groupByCategory: true,
+        onProgress: (info) => setZipProgress(info),
       });
       onExportSuccess({
         count: exportedCount,
@@ -284,6 +288,7 @@ export const SvgLibraryTransferModal: React.FC<SvgLibraryTransferModalProps> = (
       setErrorMsg(err instanceof Error ? err.message : 'Không thể nén file SVG thành ZIP.');
     } finally {
       setIsZipping(false);
+      setZipProgress(null);
     }
   };
 
@@ -344,7 +349,7 @@ export const SvgLibraryTransferModal: React.FC<SvgLibraryTransferModalProps> = (
       aria-modal="true"
       aria-label="Xuất và nhập thư viện SVG"
     >
-      <div className="w-full h-[100dvh] md:w-[min(980px,94vw)] md:h-[min(780px,90vh)] bg-[#14141a] md:border border-[#2e2e3a] shadow-[0_18px_48px_rgba(0,0,0,0.68)] flex flex-col overflow-hidden text-white">
+      <div className="relative w-full h-[100dvh] md:w-[min(980px,94vw)] md:h-[min(780px,90vh)] bg-[#14141a] md:border border-[#2e2e3a] shadow-[0_18px_48px_rgba(0,0,0,0.68)] flex flex-col overflow-hidden text-white">
         {/* Hidden import input */}
         <input
           ref={fileInputRef}
@@ -856,6 +861,35 @@ export const SvgLibraryTransferModal: React.FC<SvgLibraryTransferModalProps> = (
             )}
           </>
         )}
+        <ProcessingOverlay
+          variant="contained"
+          open={isZipping || isReadingFile || isCommitting}
+          stage={
+            isZipping
+              ? 'NÉN THƯ VIỆN ZIP'
+              : isReadingFile
+                ? 'ĐỌC TỆP NHẬP'
+                : 'LƯU TÀI SẢN'
+          }
+          title={
+            isZipping
+              ? 'Đang đóng gói các file SVG chuẩn Illustrator...'
+              : isReadingFile
+                ? 'Đang đọc và kiểm tra tệp SVG/ZIP/JSON...'
+                : 'Đang nhập tài sản vào thư viện cục bộ...'
+          }
+          status={
+            isZipping
+              ? zipProgress?.status || 'Đang xử lý...'
+              : isCommitting
+                ? 'Đang lưu vào IndexedDB...'
+                : 'Đang phân tích cấu trúc tệp...'
+          }
+          percent={isZipping ? zipProgress?.percent ?? 0 : null}
+          accent={isCommitting ? 'emerald' : 'sky'}
+          hint="Tất cả tệp được xử lý cục bộ trên thiết bị."
+          zIndexClass="z-50"
+        />
       </div>
     </div>
   );

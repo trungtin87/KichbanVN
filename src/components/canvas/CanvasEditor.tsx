@@ -130,6 +130,7 @@ import {
 import { SheetImportStudio } from './SheetImportStudio';
 import { SvgLibraryTransferModal } from './SvgLibraryTransferModal';
 import { SvgColorPopover } from './SvgColorPopover';
+import { ProcessingOverlay, ProcessingTaskState } from '../ui/ProcessingOverlay';
 import {
   ensureSvgSilhouetteDataUrl,
   inspectSvgColors,
@@ -399,6 +400,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
   const [showOnionSkin, setShowOnionSkin] = useState<boolean>(false);
   const [showMoreMenu, setShowMoreMenu] = useState<boolean>(false);
   const [exportingSvg, setExportingSvg] = useState<boolean>(false);
+  const [exportTask, setExportTask] = useState<ProcessingTaskState | null>(null);
 
   // Search Library state
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -3146,31 +3148,71 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
   };
 
   const handleExportFrame = async () => {
-    await exportShotToPng(
-      project,
-      shot,
-      shotIndex,
-      `${slugify(project.title)}-shot-${shotIndex + 1}`
-    );
+    if (exportingSvg) return;
+    setExportingSvg(true);
+    setExportTask({
+      stage: 'XUẤT ẢNH PNG',
+      title: 'Đang xuất khung hình hiện tại (.png)...',
+      status: `Đang kết xuất cảnh ${shotIndex + 1}/${project.shots.length}...`,
+      percent: null,
+      accent: 'white',
+    });
+    try {
+      await exportShotToPng(
+        project,
+        shot,
+        shotIndex,
+        `${slugify(project.title)}-shot-${shotIndex + 1}`
+      );
+    } finally {
+      setExportingSvg(false);
+      setExportTask(null);
+    }
   };
 
   const handleExportShotSvg = async () => {
     if (exportingSvg) return;
     setExportingSvg(true);
+    setExportTask({
+      stage: 'XUẤT VECTOR SVG',
+      title: 'Đang xuất cảnh hiện tại (.svg)...',
+      status: `Đang đóng gói lớp vector cảnh ${shotIndex + 1}...`,
+      percent: null,
+      accent: 'white',
+    });
     try {
       await exportShotToVectorSvg(project, shot, shotIndex);
     } finally {
       setExportingSvg(false);
+      setExportTask(null);
     }
   };
 
   const handleExportProjectSvg = async () => {
     if (exportingSvg) return;
     setExportingSvg(true);
+    setExportTask({
+      stage: 'XUẤT VECTOR SVG',
+      title: 'Đang xuất toàn bộ dự án (.svg)...',
+      status: 'Đang chuẩn bị các lớp vector...',
+      percent: 5,
+      stepLabel: `0/${project.shots.length}`,
+      accent: 'white',
+    });
     try {
-      await exportProjectToVectorSvg(project);
+      await exportProjectToVectorSvg(project, (cur, total, label) => {
+        setExportTask({
+          stage: 'XUẤT VECTOR SVG',
+          title: 'Đang xuất toàn bộ dự án (.svg)...',
+          status: label,
+          percent: Math.round((cur / Math.max(1, total)) * 100),
+          stepLabel: `${cur}/${total}`,
+          accent: 'white',
+        });
+      });
     } finally {
       setExportingSvg(false);
+      setExportTask(null);
       setDrawer('none');
     }
   };
@@ -3178,10 +3220,31 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
   const handleExportStoryboardPro = async () => {
     if (exportingSvg) return;
     setExportingSvg(true);
+    setExportTask({
+      stage: 'STORYBOARD PRO ZIP',
+      title: 'Đang xuất gói Storyboard Pro (.zip)...',
+      status: 'Đang khởi tạo danh sách khung hình...',
+      percent: 0,
+      stepLabel: `0/${project.shots.length}`,
+      accent: 'sky',
+    });
     try {
-      await exportStoryboardProPackage(project);
+      await exportStoryboardProPackage(project, (cur, total, label, pct) => {
+        setExportTask({
+          stage: 'STORYBOARD PRO ZIP',
+          title: 'Đang xuất gói Storyboard Pro (.zip)...',
+          status: label,
+          percent:
+            typeof pct === 'number'
+              ? pct
+              : Math.round((cur / Math.max(1, total)) * 100),
+          stepLabel: `${cur}/${total}`,
+          accent: 'sky',
+        });
+      });
     } finally {
       setExportingSvg(false);
+      setExportTask(null);
       setDrawer('none');
     }
   };
@@ -8387,6 +8450,17 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
       )}
 
       <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+
+      <ProcessingOverlay
+        open={Boolean(exportTask)}
+        stage={exportTask?.stage}
+        title={exportTask?.title || ''}
+        status={exportTask?.status}
+        percent={exportTask?.percent}
+        stepLabel={exportTask?.stepLabel}
+        accent={exportTask?.accent}
+        zIndexClass="z-[96]"
+      />
     </div>
   );
 };

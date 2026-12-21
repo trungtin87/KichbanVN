@@ -57,6 +57,7 @@ import {
 } from '../../utils/cameraMotion';
 import { LOOK_STYLES } from '../../data/presets';
 import { ShotArtboardPreview } from '../canvas/ShotArtboardPreview';
+import { ProcessingOverlay } from '../ui/ProcessingOverlay';
 import { getShotPrimaryText } from '../../utils/export';
 import { exportProjectToVideo, VideoRenderProgress } from '../../utils/videoExport';
 import { exportStoryboardPdf, PRINT_LAYOUT_META, PrintColumns } from '../../utils/pdfExport';
@@ -156,12 +157,14 @@ export const VideoView: React.FC<VideoViewProps> = ({
     synthTimeMs?: number;
   } | null>(null);
   const [ttsBusy, setTtsBusy] = useState(false);
+  const [ttsTaskKind, setTtsTaskKind] = useState<'downloading' | 'batch' | 'audition' | null>(null);
   const [ttsProgress, setTtsProgress] = useState<TtsProgressInfo | null>(null);
   const [ttsNotice, setTtsNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [lineDurationOverrides, setLineDurationOverrides] = useState<Record<string, number>>({});
   const [auditioningCueId, setAuditioningCueId] = useState<string | null>(null);
   const [isPreparingVoice, setIsPreparingVoice] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const ttsAbortRef = useRef<boolean>(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioInputRef = useRef<HTMLInputElement | null>(null);
   const ttsAudioCtxRef = useRef<AudioContext | null>(null);
@@ -949,7 +952,13 @@ export const VideoView: React.FC<VideoViewProps> = ({
   const handleDownloadModels = async (voiceIds: PiperVietnameseVoiceId[]) => {
     if (ttsBusy || voiceIds.length === 0) return;
     setTtsBusy(true);
+    setTtsTaskKind('downloading');
     setTtsNotice(null);
+    setTtsProgress({
+      phase: 'downloading',
+      percent: 2,
+      detail: `Đang chuẩn bị tải ${voiceIds.length} mô hình giọng đọc...`,
+    });
     try {
       for (let i = 0; i < voiceIds.length; i++) {
         const vId = voiceIds[i];
@@ -975,6 +984,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
       });
     } finally {
       setTtsBusy(false);
+      setTtsTaskKind(null);
       setTtsProgress(null);
     }
   };
@@ -1013,9 +1023,16 @@ export const VideoView: React.FC<VideoViewProps> = ({
     if (ttsBusy) return;
     setIsPlaying(false);
     stopAllVoicePlayback();
+    ttsAbortRef.current = false;
     setTtsBusy(true);
+    setTtsTaskKind('batch');
     setTtsNotice(null);
     setLastFallbackInfo(null);
+    setTtsProgress({
+      phase: 'initializing',
+      percent: 0,
+      detail: 'Đang quét danh sách lời dẫn và lời thoại...',
+    });
     try {
       const ctx = await ensureVoiceAudioCtx();
       const jobs: {
@@ -1057,24 +1074,52 @@ export const VideoView: React.FC<VideoViewProps> = ({
         return;
       }
 
+      // Deduplicate synthesis calls by clipKey so identical lines are generated/decoded once
+      const uniqueJobs: typeof jobs = [];
+      const cueIdsByClipKey = new Map<string, string[]>();
+      for (const job of jobs) {
+        const list = cueIdsByClipKey.get(job.clipKey);
+        if (list) {
+          list.push(job.cue.id);
+        } else {
+          cueIdsByClipKey.set(job.clipKey, [job.cue.id]);
+          uniqueJobs.push(job);
+        }
+      }
+
       let fallbackCount = 0;
+      let doneCount = 0;
+      let cancelled = false;
       const nextOverrides: Record<string, number> = { ...lineDurationOverrides };
-      for (let i = 0; i < jobs.length; i++) {
-        const { cue, voiceId, clipKey, synthOpts } = jobs[i];
+      const batchedEnvelopes: Record<string, AudioRmsEnvelope> = {};
+      const envelopeByClipKey = new Map<string, AudioRmsEnvelope>();
+
+      for (let i = 0; i < uniqueJobs.length; i++) {
+        if (ttsAbortRef.current) {
+          cancelled = true;
+          break;
+        }
+        const { cue, voiceId, clipKey, synthOpts } = uniqueJobs[i];
         setTtsProgress({
           phase: 'synthesizing',
-          percent: Math.round(((i + 1) / jobs.length) * 100),
-          detail: `Đang tạo giọng WASM (${i + 1}/${jobs.length}): "${cue.text.slice(0, 32)}..."`,
+          percent: Math.round((i / uniqueJobs.length) * 100),
+          detail: `Đang tạo giọng WASM (${i + 1}/${uniqueJobs.length}): "${cue.text.slice(0, 36)}${cue.text.length > 36 ? '...' : ''}"`,
         });
         const clip = await synthesizeVietnameseLine(
           cue.text,
           voiceId,
           (p) => {
-            if (p.phase === 'downloading' || p.phase === 'validating') setTtsProgress(p);
+            if (p.phase === 'downloading' || p.phase === 'validating' || p.phase === 'initializing') {
+              setTtsProgress({
+                ...p,
+                detail: `[${i + 1}/${uniqueJobs.length}] ${p.detail}`,
+              });
+            }
           },
           synthOpts
         );
         if (clip) {
+          doneCount += 1;
           setLastTimingInfo({
             voiceId: clip.voiceId,
             loadTimeMs: clip.loadTimeMs,
@@ -1084,27 +1129,37 @@ export const VideoView: React.FC<VideoViewProps> = ({
             fallbackCount += 1;
             setLastFallbackInfo({ voiceId, reason: clip.fallbackReason });
           }
-          nextOverrides[cue.id] = clip.durationMs;
-          if (ctx && !decodedBuffersRef.current.has(clipKey)) {
-            const decoded = await ctx.decodeAudioData(clip.wavBuffer.slice(0));
-            decodedBuffersRef.current.set(clipKey, decoded);
-            mergeRmsEnvelopes({ [cue.id]: computeAudioRmsEnvelope(decoded, 33) });
-          } else {
-            const existingBuf = decodedBuffersRef.current.get(clipKey);
-            if (existingBuf) {
-              mergeRmsEnvelopes({ [cue.id]: computeAudioRmsEnvelope(existingBuf, 33) });
-            }
+          let audioBuf = decodedBuffersRef.current.get(clipKey);
+          if (ctx && !audioBuf) {
+            audioBuf = await ctx.decodeAudioData(clip.wavBuffer.slice(0));
+            decodedBuffersRef.current.set(clipKey, audioBuf);
+          }
+          let env = envelopeByClipKey.get(clipKey);
+          if (!env && audioBuf) {
+            env = computeAudioRmsEnvelope(audioBuf, 33);
+            envelopeByClipKey.set(clipKey, env);
+          }
+          const linkedCueIds = cueIdsByClipKey.get(clipKey) || [cue.id];
+          for (const cid of linkedCueIds) {
+            nextOverrides[cid] = clip.durationMs;
+            if (env) batchedEnvelopes[cid] = env;
           }
         }
       }
       setLineDurationOverrides(nextOverrides);
+      if (Object.keys(batchedEnvelopes).length > 0) {
+        mergeRmsEnvelopes(batchedEnvelopes);
+      }
       await refreshVoiceStorage();
-      onUpdateProject((prev) => ({ ...prev, ttsEnabled: true }));
+      if (doneCount > 0) {
+        onUpdateProject((prev) => ({ ...prev, ttsEnabled: true }));
+      }
       setTtsNotice({
         type: 'ok',
-        text:
-          fallbackCount > 0
-            ? `Đã tạo ${jobs.length} đoạn (có ${fallbackCount} đoạn tự chuyển về baseline VAIS-1000).`
+        text: cancelled
+          ? `Đã hủy sau khi tạo ${doneCount}/${uniqueJobs.length} đoạn giọng đọc.`
+          : fallbackCount > 0
+            ? `Đã tạo ${doneCount} đoạn (có ${fallbackCount} đoạn tự chuyển về baseline VAIS-1000).`
             : `Đã tạo sẵn ${jobs.length} đoạn giọng đọc tiếng Việt cục bộ (WASM) và căn lại thời lượng thoại!`,
       });
     } catch (err) {
@@ -1114,7 +1169,9 @@ export const VideoView: React.FC<VideoViewProps> = ({
       });
     } finally {
       setTtsBusy(false);
+      setTtsTaskKind(null);
       setTtsProgress(null);
+      ttsAbortRef.current = false;
     }
   };
 
@@ -1137,6 +1194,12 @@ export const VideoView: React.FC<VideoViewProps> = ({
       const clipKey = makeTtsClipKey(resolved.voiceId, cue.text, synthOpts);
       let audioBuf = decodedBuffersRef.current.get(clipKey);
       if (!audioBuf) {
+        setTtsTaskKind('audition');
+        setTtsProgress({
+          phase: 'initializing',
+          percent: 10,
+          detail: `Đang chuẩn bị giọng đọc: "${cue.text.slice(0, 32)}..."`,
+        });
         const clip = await synthesizeVietnameseLine(
           cue.text,
           resolved.voiceId,
@@ -1145,6 +1208,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
         );
         if (!clip || playbackSessionRef.current !== sessionId) return;
         setTtsProgress(null);
+        setTtsTaskKind(null);
         setLastTimingInfo({
           voiceId: clip.voiceId,
           loadTimeMs: clip.loadTimeMs,
@@ -1172,6 +1236,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
       });
     } finally {
       setAuditioningCueId(null);
+      setTtsTaskKind((prev) => (prev === 'audition' ? null : prev));
       setTtsProgress(null);
     }
   };
@@ -2992,6 +3057,78 @@ export const VideoView: React.FC<VideoViewProps> = ({
           })}
         </div>
       </div>
+
+      {/* Global Processing Overlays for Video Export, TTS Synthesis, Voice Download & PDF Export */}
+      <ProcessingOverlay
+        open={isRendering}
+        stage="XUẤT VIDEO ANIMATIC"
+        title="Đang kết xuất video phân cảnh..."
+        status={renderProgress?.status || 'Đang khởi tạo bộ mã hóa video...'}
+        percent={renderProgress?.percent ?? 0}
+        stepLabel={
+          renderProgress
+            ? `Cảnh ${renderProgress.currentShot}/${renderProgress.totalShots}`
+            : undefined
+        }
+        accent="white"
+        hint="Đang chạy cục bộ trên trình duyệt — không đóng tab cho tới khi tải xong."
+        onCancel={() => abortRef.current?.abort()}
+        cancelLabel="Hủy xuất video"
+        zIndexClass="z-[95]"
+      />
+
+      <ProcessingOverlay
+        open={!isRendering && (ttsBusy || (Boolean(auditioningCueId) && Boolean(ttsProgress)))}
+        stage={
+          ttsTaskKind === 'downloading'
+            ? 'TẢI MÔ HÌNH GIỌNG'
+            : ttsTaskKind === 'audition'
+              ? 'NGHE THỬ TTS'
+              : 'TỔNG HỢP GIỌNG ĐỌC'
+        }
+        title={
+          ttsTaskKind === 'downloading'
+            ? 'Đang tải mô hình giọng đọc tiếng Việt...'
+            : ttsTaskKind === 'audition'
+              ? 'Đang tạo bản nghe thử câu thoại...'
+              : 'Đang tổng hợp giọng đọc toàn dự án...'
+        }
+        status={ttsProgress?.detail || 'Đang khởi tạo nhân Piper WASM cục bộ...'}
+        percent={ttsProgress?.percent ?? null}
+        accent="emerald"
+        hint="Mô hình & file WAV được lưu đệm cục bộ để lần sau chạy tức thì."
+        onCancel={
+          ttsTaskKind === 'batch'
+            ? () => {
+                ttsAbortRef.current = true;
+              }
+            : undefined
+        }
+        cancelLabel="Dừng sau câu hiện tại"
+        zIndexClass="z-[95]"
+      />
+
+      <ProcessingOverlay
+        open={!isRendering && !ttsBusy && isExportingPdf}
+        stage="XUẤT BẢN IN PDF"
+        title="Đang kết xuất tài liệu bảng phân cảnh (.pdf)..."
+        status={
+          pdfProgress
+            ? `Đang dựng hình ảnh cảnh ${pdfProgress.current}/${pdfProgress.total}...`
+            : 'Đang chuẩn bị trang in A4...'
+        }
+        percent={
+          pdfProgress && pdfProgress.total > 0
+            ? Math.round((pdfProgress.current / pdfProgress.total) * 100)
+            : 0
+        }
+        stepLabel={
+          pdfProgress ? `${pdfProgress.current}/${pdfProgress.total}` : undefined
+        }
+        accent="amber"
+        hint="Đang đóng gói PDF sắc nét theo bố cục in đã chọn."
+        zIndexClass="z-[95]"
+      />
     </div>
   );
 };

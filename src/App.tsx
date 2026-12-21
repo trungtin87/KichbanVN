@@ -51,6 +51,7 @@ import { VideoView } from './components/views/VideoView';
 import { ImportScriptModal, ImportTargetMode } from './components/modals/ImportScriptModal';
 import { ProjectSettingsModal } from './components/modals/ProjectSettingsModal';
 import { PWAInstallButton } from './components/pwa/PWAInstallButton';
+import { ProcessingOverlay, ProcessingTaskState } from './components/ui/ProcessingOverlay';
 import {
   cloneSnapshot,
   loadProjectsFromStore,
@@ -109,6 +110,7 @@ export default function App() {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [exportProgress, setExportProgress] = useState<string | null>(null);
+  const [busyTask, setBusyTask] = useState<ProcessingTaskState | null>(null);
   const [printRequestNonce, setPrintRequestNonce] = useState(0);
   const [canvasHeaderSlotEl, setCanvasHeaderSlotEl] = useState<HTMLDivElement | null>(null);
   const importJsonRef = useRef<HTMLInputElement>(null);
@@ -634,10 +636,24 @@ export default function App() {
   };
 
   const handleExportWorkspaceZip = async () => {
-    if (exportProgress) return;
-    setExportProgress('Đang đóng gói sao lưu toàn bộ (.zip)...');
+    if (busyTask || exportProgress) return;
+    setBusyTask({
+      stage: 'SAO LƯU DỮ LIỆU',
+      title: 'Đang tạo bản sao lưu toàn bộ (.zip)...',
+      status: 'Đang chuẩn bị dữ liệu dự án & thư viện...',
+      percent: 4,
+      accent: 'sky',
+    });
     try {
-      const res = await exportWorkspaceBackupZip(projectsRef.current);
+      const res = await exportWorkspaceBackupZip(projectsRef.current, (info) => {
+        setBusyTask({
+          stage: 'SAO LƯU DỮ LIỆU',
+          title: 'Đang tạo bản sao lưu toàn bộ (.zip)...',
+          status: info.status,
+          percent: info.percent,
+          accent: 'sky',
+        });
+      });
       setExportProgress(
         `Đã sao lưu ${res.projectCount} dự án, ${res.assetCount} ảnh thư viện (${res.filename}).`
       );
@@ -645,14 +661,30 @@ export default function App() {
     } catch (err) {
       setExportProgress(err instanceof Error ? err.message : 'Lỗi khi tạo tệp sao lưu .zip');
       window.setTimeout(() => setExportProgress(null), 3000);
+    } finally {
+      setBusyTask(null);
     }
   };
 
   const handleImportWorkspaceZipFile = async (file: File) => {
-    if (exportProgress) return;
-    setExportProgress('Đang khôi phục dữ liệu từ bản sao lưu (.zip)...');
+    if (busyTask || exportProgress) return;
+    setBusyTask({
+      stage: 'KHÔI PHỤC DỮ LIỆU',
+      title: 'Đang khôi phục từ bản sao lưu (.zip)...',
+      status: 'Đang đọc tệp sao lưu...',
+      percent: 5,
+      accent: 'amber',
+    });
     try {
-      const res = await importWorkspaceBackupZip(file);
+      const res = await importWorkspaceBackupZip(file, (info) => {
+        setBusyTask({
+          stage: 'KHÔI PHỤC DỮ LIỆU',
+          title: 'Đang khôi phục từ bản sao lưu (.zip)...',
+          status: info.status,
+          percent: info.percent,
+          accent: 'amber',
+        });
+      });
       projectsRef.current = res.projects;
       setProjects(res.projects);
       setActiveProjectId(res.projects[0].id);
@@ -665,6 +697,8 @@ export default function App() {
     } catch (err) {
       setExportProgress(err instanceof Error ? err.message : 'Không thể đọc tệp sao lưu .zip');
       window.setTimeout(() => setExportProgress(null), 3200);
+    } finally {
+      setBusyTask(null);
     }
   };
 
@@ -690,11 +724,21 @@ export default function App() {
             onImport={handleImportIntoProject}
           />
         )}
-        {exportProgress && (
+        {exportProgress && !busyTask && (
           <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 bg-[#181820] text-white border-2 border-[#363644] shadow-[4px_4px_0_#000000] font-mono text-xs font-bold whitespace-nowrap">
             {exportProgress}
           </div>
         )}
+        <ProcessingOverlay
+          open={Boolean(busyTask)}
+          stage={busyTask?.stage}
+          title={busyTask?.title || ''}
+          status={busyTask?.status}
+          percent={busyTask?.percent}
+          stepLabel={busyTask?.stepLabel}
+          accent={busyTask?.accent}
+          zIndexClass="z-[98]"
+        />
       </>
     );
   }
@@ -906,17 +950,44 @@ export default function App() {
                   <button
                     onClick={async () => {
                       setShowRightMenu(false);
-                      if (exportProgress) return;
-                      setExportProgress('Đang chuẩn bị gói Storyboard Pro...');
+                      if (busyTask || exportProgress) return;
+                      setBusyTask({
+                        stage: 'STORYBOARD PRO ZIP',
+                        title: 'Đang xuất gói Storyboard Pro (.zip)...',
+                        status: 'Đang khởi tạo danh sách khung hình...',
+                        percent: 0,
+                        stepLabel: `0/${activeProject.shots.length}`,
+                        accent: 'sky',
+                      });
                       try {
-                        await exportStoryboardProPackage(activeProject, (cur, total, label) => {
-                          setExportProgress(`${label} (${cur}/${total})`);
-                        });
+                        await exportStoryboardProPackage(
+                          activeProject,
+                          (cur, total, label, pct) => {
+                            setBusyTask({
+                              stage: 'STORYBOARD PRO ZIP',
+                              title: 'Đang xuất gói Storyboard Pro (.zip)...',
+                              status: label,
+                              percent:
+                                typeof pct === 'number'
+                                  ? pct
+                                  : Math.round((cur / Math.max(1, total)) * 100),
+                              stepLabel: `${cur}/${total}`,
+                              accent: 'sky',
+                            });
+                          }
+                        );
+                        setExportProgress('Đã xuất xong gói Storyboard Pro (.zip).');
+                        window.setTimeout(() => setExportProgress(null), 2600);
+                      } catch (err) {
+                        setExportProgress(
+                          err instanceof Error ? err.message : 'Lỗi khi xuất Storyboard Pro ZIP.'
+                        );
+                        window.setTimeout(() => setExportProgress(null), 3200);
                       } finally {
-                        setExportProgress(null);
+                        setBusyTask(null);
                       }
                     }}
-                    disabled={Boolean(exportProgress)}
+                    disabled={Boolean(busyTask || exportProgress)}
                     className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#252530] text-left text-white font-bold disabled:opacity-50 cursor-pointer"
                   >
                     <Package className="w-4 h-4 text-white" />
@@ -937,11 +1008,41 @@ export default function App() {
                     Xuất tệp kịch bản (.fdx)
                   </button>
                   <button
-                    onClick={() => {
+                    onClick={async () => {
                       setShowRightMenu(false);
-                      exportProjectToVectorSvg(activeProject);
+                      if (busyTask) return;
+                      setBusyTask({
+                        stage: 'XUẤT VECTOR SVG',
+                        title: 'Đang xuất hình vẽ nét toàn dự án (.svg)...',
+                        status: 'Đang chuẩn bị các lớp vector...',
+                        percent: 5,
+                        stepLabel: `0/${activeProject.shots.length}`,
+                        accent: 'white',
+                      });
+                      try {
+                        await exportProjectToVectorSvg(activeProject, (cur, total, label) => {
+                          setBusyTask({
+                            stage: 'XUẤT VECTOR SVG',
+                            title: 'Đang xuất hình vẽ nét toàn dự án (.svg)...',
+                            status: label,
+                            percent: Math.round((cur / Math.max(1, total)) * 100),
+                            stepLabel: `${cur}/${total}`,
+                            accent: 'white',
+                          });
+                        });
+                        setExportProgress('Đã xuất xong tệp vector toàn dự án (.svg).');
+                        window.setTimeout(() => setExportProgress(null), 2600);
+                      } catch (err) {
+                        setExportProgress(
+                          err instanceof Error ? err.message : 'Lỗi khi xuất vector SVG.'
+                        );
+                        window.setTimeout(() => setExportProgress(null), 3200);
+                      } finally {
+                        setBusyTask(null);
+                      }
                     }}
-                    className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#252530] text-left text-white/90 hover:text-white font-semibold cursor-pointer"
+                    disabled={Boolean(busyTask)}
+                    className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-[#252530] text-left text-white/90 hover:text-white font-semibold disabled:opacity-50 cursor-pointer"
                   >
                     <FileCode2 className="w-4 h-4 text-white/75" />
                     Xuất hình vẽ nét vector (.svg)
@@ -1263,11 +1364,22 @@ export default function App() {
         />
       )}
 
-      {exportProgress && (
+      {exportProgress && !busyTask && (
         <div className="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 bg-[#181820] text-white border-2 border-[#363644] shadow-[4px_4px_0_#000000] font-mono text-xs font-bold whitespace-nowrap">
           {exportProgress}
         </div>
       )}
+
+      <ProcessingOverlay
+        open={Boolean(busyTask)}
+        stage={busyTask?.stage}
+        title={busyTask?.title || ''}
+        status={busyTask?.status}
+        percent={busyTask?.percent}
+        stepLabel={busyTask?.stepLabel}
+        accent={busyTask?.accent}
+        zIndexClass="z-[98]"
+      />
     </div>
   );
 }

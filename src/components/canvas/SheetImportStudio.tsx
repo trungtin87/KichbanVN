@@ -23,6 +23,7 @@ import {
   CustomLibraryCategory,
 } from '../../types/storyboard';
 import { buildAssetSearchIndex, extractKeywordsFromText } from '../../utils/customAssetStore';
+import { ProcessingOverlay } from '../ui/ProcessingOverlay';
 import {
   AnchorPreset,
   anchorPresetToPoint,
@@ -563,8 +564,8 @@ export const SheetImportStudio: React.FC<SheetImportStudioProps> = ({
           anchorPreset: defaultAnchorPreset,
         });
         setTraceProgress({ done: i + 1, total: jobs.length });
-        // Yield briefly so UI renders progress smoothly on mobile
-        if (i % 2 === 1) await new Promise((r) => setTimeout(r, 0));
+        // Yield so progress overlay animates smoothly even on complex sheets
+        await new Promise((r) => setTimeout(r, 0));
       }
       setDrafts(results);
     } catch (err) {
@@ -742,7 +743,7 @@ export const SheetImportStudio: React.FC<SheetImportStudioProps> = ({
       aria-modal="true"
       aria-label="Nhập sheet ảnh và chuyển vector SVG"
     >
-      <div className="w-full h-[100dvh] md:w-[min(1240px,96vw)] md:h-[min(860px,92vh)] bg-[#14141a] md:border border-[#2e2e3a] shadow-[0_18px_48px_rgba(0,0,0,0.65)] flex flex-col overflow-hidden text-white">
+      <div className="relative w-full h-[100dvh] md:w-[min(1240px,96vw)] md:h-[min(860px,92vh)] bg-[#14141a] md:border border-[#2e2e3a] shadow-[0_18px_48px_rgba(0,0,0,0.65)] flex flex-col overflow-hidden text-white">
         {/* Hidden Multi-Image Input */}
         <input
           ref={fileInputRef}
@@ -1861,6 +1862,45 @@ export const SheetImportStudio: React.FC<SheetImportStudioProps> = ({
             </div>
           </section>
         </div>
+
+        <ProcessingOverlay
+          variant="contained"
+          open={isLoadingFiles || isTracing || isSaving}
+          stage={
+            isLoadingFiles
+              ? 'ĐỌC ẢNH SHEET'
+              : isSaving
+                ? 'LƯU KHO TÀI SẢN'
+                : 'TÁCH & VECTOR HÓA'
+          }
+          title={
+            isLoadingFiles
+              ? 'Đang phân tích ảnh sheet & phát hiện vùng...'
+              : isSaving
+                ? 'Đang lưu tài sản SVG vào bộ nhớ cục bộ...'
+                : 'Đang tách nét & chuyển sang vector SVG...'
+          }
+          status={
+            isTracing && traceProgress
+              ? `Đã xử lý ${traceProgress.done}/${traceProgress.total} vùng được chọn`
+              : isSaving
+                ? `Đang ghi ${selectedDrafts.length} tài sản SVG vào IndexedDB...`
+                : 'Vui lòng chờ giây lát...'
+          }
+          percent={
+            isTracing && traceProgress && traceProgress.total > 0
+              ? Math.round((traceProgress.done / traceProgress.total) * 100)
+              : null
+          }
+          stepLabel={
+            isTracing && traceProgress
+              ? `${traceProgress.done}/${traceProgress.total}`
+              : undefined
+          }
+          accent={isSaving ? 'emerald' : 'sky'}
+          hint="Quá trình vector hóa chạy cục bộ hoàn toàn trên trình duyệt."
+          zIndexClass="z-50"
+        />
       </div>
     </div>
   );

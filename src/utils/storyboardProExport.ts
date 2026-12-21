@@ -599,18 +599,27 @@ CÁC FILE PHỤ KÈM THEO (dùng khi cần chỉnh sửa ngoài):
 
 export async function exportStoryboardProPackage(
   project: Project,
-  onProgress?: (current: number, total: number, label: string) => void
+  onProgress?: (current: number, total: number, label: string, percent?: number) => void
 ): Promise<void> {
   const slug = slugify(project.title || 'phan-canh-vn');
   const panels = buildIndexedPanels(project);
   const zip = new JSZip();
   const panelsFolder = zip.folder('panels');
   const vectorsFolder = zip.folder('vectors');
+  const dataUrlCache = new Map<string, string>();
 
   for (let i = 0; i < panels.length; i++) {
     const p = panels[i];
-    onProgress?.(i + 1, panels.length, `Đang xuất ${p.baseName}...`);
-    const svgMarkup = await buildShotSvgString(project, p.shot, p.globalIndex);
+    const pct = Math.round(((i + 1) / Math.max(1, panels.length)) * 78);
+    onProgress?.(i + 1, panels.length, `Đang xuất ${p.baseName}...`, pct);
+    const svgMarkup = await buildShotSvgString(
+      project,
+      p.shot,
+      p.globalIndex,
+      undefined,
+      undefined,
+      dataUrlCache
+    );
     vectorsFolder?.file(`${p.baseName}.svg`, svgMarkup);
     try {
       const pngBlob = await svgStringToPngBlob(
@@ -622,16 +631,28 @@ export async function exportStoryboardProPackage(
     } catch {
       // If a browser blocks an external image inside SVG->Canvas, keep SVG & metadata intact
     }
+    await new Promise<void>((r) => window.setTimeout(r, 0));
   }
 
-  onProgress?.(panels.length, panels.length, 'Đang đóng gói Script, XML, FDX, CSV...');
+  onProgress?.(panels.length, panels.length, 'Đang đóng gói Script, XML, FDX, CSV...', 82);
   zip.file('import_to_storyboard_pro.js', buildStoryboardProScript(project, panels));
   zip.file(`${slug}_captions.csv`, buildCaptionsCsv(panels));
   zip.file(`${slug}_script.fdx`, buildFinalDraftFdx(project, panels));
   zip.file(`${slug}_animatic.xml`, buildFinalCutXmlV5(project, panels));
   zip.file('HUONG-DAN-NHAP-STORYBOARD-PRO.txt', buildReadme(project, slug, panels));
 
-  const zipBlob = await zip.generateAsync({ type: 'blob' });
+  const zipBlob = await zip.generateAsync(
+    { type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 5 } },
+    (meta) => {
+      const pct = 82 + Math.round((meta.percent / 100) * 18);
+      onProgress?.(
+        panels.length,
+        panels.length,
+        `Đang nén tệp ZIP (${Math.round(meta.percent)}%)...`,
+        Math.min(99, pct)
+      );
+    }
+  );
   const url = URL.createObjectURL(zipBlob);
   try {
     const a = document.createElement('a');
@@ -641,6 +662,6 @@ export async function exportStoryboardProPackage(
     a.click();
     document.body.removeChild(a);
   } finally {
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
   }
 }

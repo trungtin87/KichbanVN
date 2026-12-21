@@ -755,19 +755,25 @@ export async function buildSelectedSvgsZip(params: {
   categoryLabelMap: Map<string, string>;
   label?: string;
   groupByCategory?: boolean;
+  onProgress?: (info: { percent: number; status: string }) => void;
 }): Promise<{
   zip: JSZip;
   fileName: string;
   exportedCount: number;
   skippedCount: number;
 }> {
-  const { selectedAssets, categoryLabelMap, label, groupByCategory = true } = params;
+  const { selectedAssets, categoryLabelMap, label, groupByCategory = true, onProgress } = params;
   const zip = new JSZip();
   const usedPaths = new Set<string>();
   let exportedCount = 0;
   let skippedCount = 0;
 
-  for (const asset of selectedAssets) {
+  for (let i = 0; i < selectedAssets.length; i++) {
+    const asset = selectedAssets[i];
+    onProgress?.({
+      percent: Math.round(((i + 1) / Math.max(1, selectedAssets.length)) * 65),
+      status: `Đang chuẩn hóa SVG (${i + 1}/${selectedAssets.length}): ${asset.name || 'vector'}...`,
+    });
     const rawSvg = await resolveRawSvgMarkup(asset);
     if (!rawSvg) {
       skippedCount++;
@@ -789,6 +795,7 @@ export async function buildSelectedSvgsZip(params: {
     usedPaths.add(entryPath);
     zip.file(entryPath, cleanSvg);
     exportedCount++;
+    if (i % 5 === 4) await new Promise<void>((r) => window.setTimeout(r, 0));
   }
 
   const d = new Date();
@@ -805,6 +812,7 @@ export async function exportSelectedSvgsAsZip(params: {
   categoryLabelMap: Map<string, string>;
   label?: string;
   groupByCategory?: boolean;
+  onProgress?: (info: { percent: number; status: string }) => void;
 }): Promise<{
   fileName: string;
   byteSize: number;
@@ -815,13 +823,22 @@ export async function exportSelectedSvgsAsZip(params: {
   if (exportedCount === 0) {
     throw new Error('Không có file SVG hợp lệ nào trong danh sách đã chọn để nén ZIP.');
   }
-  const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+  const blob = await zip.generateAsync(
+    { type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 5 } },
+    (meta) => {
+      params.onProgress?.({
+        percent: 65 + Math.round((meta.percent / 100) * 34),
+        status: `Đang nén tệp ZIP (${Math.round(meta.percent)}%)...`,
+      });
+    }
+  );
+  params.onProgress?.({ percent: 100, status: 'Hoàn tất nén ZIP!' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = fileName;
   a.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 
   return { fileName, byteSize: blob.size, exportedCount, skippedCount };
 }
