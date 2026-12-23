@@ -97,6 +97,89 @@ async function toDataUrl(src: string, cache?: Map<string, string>): Promise<stri
   }
 }
 
+/** Decodes a data:image/svg+xml URL (base64 or percent-encoded) back into raw UTF-8 SVG markup. */
+function decodeSvgDataUrl(dataUrl: string): string | null {
+  if (!dataUrl.startsWith('data:image/svg+xml')) return null;
+  const commaIdx = dataUrl.indexOf(',');
+  if (commaIdx < 0) return null;
+  const meta = dataUrl.slice(0, commaIdx).toLowerCase();
+  const payload = dataUrl.slice(commaIdx + 1);
+  try {
+    if (meta.includes(';base64')) {
+      const bin = atob(payload.replace(/\s+/g, ''));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder('utf-8').decode(bytes);
+    }
+    return decodeURIComponent(payload);
+  } catch {
+    return null;
+  }
+}
+
+/** Encodes raw UTF-8 SVG markup into a safe base64 data URL (avoids Safari/Chrome nested quote/percent bugs). */
+function encodeSvgToBase64DataUrl(svgText: string): string {
+  const bytes = new TextEncoder().encode(svgText);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return `data:image/svg+xml;base64,${btoa(bin)}`;
+}
+
+/**
+ * Inlines a decoded SVG directly as a nested <svg> node with scoped IDs so
+ * SVG -> Image -> Canvas never suffers nested data-URI decode failures or canvas tainting.
+ */
+function buildInlinedNestedSvg(
+  rawSvg: string,
+  width: number,
+  height: number,
+  preserve: string,
+  idScope: string
+): string | null {
+  const stripped = rawSvg
+    .replace(/^\uFEFF/, '')
+    .replace(/<\?xml[\s\S]*?\?>/gi, '')
+    .replace(/<!DOCTYPE[\s\S]*?>/gi, '')
+    .trim();
+  const openMatch = stripped.match(/^<svg\b([^>]*)>([\s\S]*)<\/svg>$/i);
+  if (!openMatch) return null;
+
+  const rawAttrs = openMatch[1];
+  let innerBody = openMatch[2];
+
+  // Scope internal IDs so multiple inlined props inside one shot never collide
+  const foundIds = new Set<string>();
+  const idRegex = /\bid="([^"]+)"/g;
+  let m: RegExpExecArray | null;
+  while ((m = idRegex.exec(innerBody)) !== null) {
+    foundIds.add(m[1]);
+  }
+  if (foundIds.size > 0) {
+    for (const oldId of foundIds) {
+      const safeOld = oldId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const newId = `${idScope}_${oldId}`;
+      innerBody = innerBody
+        .replace(new RegExp(`\\bid="${safeOld}"`, 'g'), `id="${newId}"`)
+        .replace(new RegExp(`url\\(#${safeOld}\\)`, 'g'), `url(#${newId})`)
+        .replace(new RegExp(`href="#${safeOld}"`, 'g'), `href="#${newId}"`);
+    }
+  }
+
+  // Ensure a viewBox exists if the source SVG only declared width/height
+  const hasViewBox = /\bviewBox=/i.test(rawAttrs);
+  let extraViewBox = '';
+  if (!hasViewBox) {
+    const wMatch = rawAttrs.match(/\bwidth=["']?([\d.]+)/i);
+    const hMatch = rawAttrs.match(/\bheight=["']?([\d.]+)/i);
+    if (wMatch && hMatch) {
+      extraViewBox = ` viewBox="0 0 ${wMatch[1]} ${hMatch[1]}"`;
+    }
+  }
+
+  const cleanedAttrs = cleanRootSvgAttrs(rawAttrs).replace(/\spreserveAspectRatio=(?:"[^"]*"|'[^']*')/gi, '');
+  return `<svg x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="${preserve}"${extraViewBox}${cleanedAttrs ? (cleanedAttrs.startsWith(' ') ? cleanedAttrs : ` ${cleanedAttrs}`) : ''}>${innerBody}</svg>`;
+}
+
 /** Strips attributes we control on a root <svg> tag so duplicate XML attributes can never occur. */
 function cleanRootSvgAttrs(rawAttrs: string): string {
   return rawAttrs
@@ -305,10 +388,30 @@ async function serializeElement(
       break;
     }
     case 'image': {
-      const dataUrl = await toDataUrl(el.src, dataUrlCache);
+      const rawDataUrl = await toDataUrl(el.src, dataUrlCache);
       const preserve = el.objectFit === 'cover' ? 'xMidYMid slice' : 'xMidYMid meet';
       const insets = el.cropInsets;
       const cid = `${clipPrefix}_img_${sanitizeId(el.id)}`;
+
+      const decodedSvg = decodeSvgDataUrl(rawDataUrl);
+      const renderImageContent = (
+        x: number | string,
+        y: number | string,
+        w: number | string,
+        h: number | string,
+        idTag: string
+      ): string => {
+        if (decodedSvg) {
+          const inlined = buildInlinedNestedSvg(decodedSvg, Number(w), Number(h), preserve, idTag);
+          if (inlined) {
+            return x === 0 && y === 0 ? inlined : `<g transform="translate(${x} ${y})">${inlined}</g>`;
+          }
+          const safeB64 = encodeSvgToBase64DataUrl(decodedSvg);
+          return `<image x="${x}" y="${y}" width="${w}" height="${h}" href="${safeB64}" xlink:href="${safeB64}" preserveAspectRatio="${preserve}" />`;
+        }
+        return `<image x="${x}" y="${y}" width="${w}" height="${h}" href="${esc(rawDataUrl)}" xlink:href="${esc(rawDataUrl)}" preserveAspectRatio="${preserve}" />`;
+      };
+
       if (
         insets &&
         (insets.top > 0.001 ||
@@ -322,19 +425,19 @@ async function serializeElement(
         const imgH = el.height / visH;
         const ox = -insets.left * imgW;
         const oy = -insets.top * imgH;
-        inner = `<defs><clipPath id="${cid}"><rect x="0" y="0" width="${el.width}" height="${el.height}" /></clipPath></defs><g clip-path="url(#${cid})"><image x="${ox.toFixed(1)}" y="${oy.toFixed(1)}" width="${imgW.toFixed(1)}" height="${imgH.toFixed(1)}" href="${esc(dataUrl)}" xlink:href="${esc(dataUrl)}" preserveAspectRatio="${preserve}" /></g>`;
+        inner = `<defs><clipPath id="${cid}"><rect x="0" y="0" width="${el.width}" height="${el.height}" /></clipPath></defs><g clip-path="url(#${cid})">${renderImageContent(ox.toFixed(1), oy.toFixed(1), imgW.toFixed(1), imgH.toFixed(1), cid)}</g>`;
         break;
       }
       const crop = el.cropMode || 'full';
       if (crop === 'full') {
-        inner = `<image x="0" y="0" width="${el.width}" height="${el.height}" href="${esc(dataUrl)}" xlink:href="${esc(dataUrl)}" preserveAspectRatio="${preserve}" />`;
+        inner = renderImageContent(0, 0, el.width, el.height, cid);
       } else {
         const s = crop === 'closeup' ? 2.8 : 1.75;
         const imgW = el.width * s;
         const imgH = el.height * s;
         const ox = -(imgW - el.width) * 0.5;
         const oy = -(imgH - el.height) * 0.04;
-        inner = `<defs><clipPath id="${cid}"><rect x="0" y="0" width="${el.width}" height="${el.height}" /></clipPath></defs><g clip-path="url(#${cid})"><image x="${ox.toFixed(1)}" y="${oy.toFixed(1)}" width="${imgW.toFixed(1)}" height="${imgH.toFixed(1)}" href="${esc(dataUrl)}" xlink:href="${esc(dataUrl)}" preserveAspectRatio="${preserve}" /></g>`;
+        inner = `<defs><clipPath id="${cid}"><rect x="0" y="0" width="${el.width}" height="${el.height}" /></clipPath></defs><g clip-path="url(#${cid})">${renderImageContent(ox.toFixed(1), oy.toFixed(1), imgW.toFixed(1), imgH.toFixed(1), cid)}</g>`;
       }
 
       const isMeoMap = el.characterPackId === MEO_MAP_CHARACTER_ID;

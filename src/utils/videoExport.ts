@@ -75,17 +75,18 @@ export interface VideoRenderOptions {
 
 function pickMimeCandidates(hasAudio: boolean): Array<{ mimeType: string; ext: string }> {
   if (typeof MediaRecorder === 'undefined') return [];
+  // Prefer VP8 first because software/mobile/iframe WebM encoders handle VP8 far more reliably than VP9.
   const candidates = hasAudio
     ? [
-        { mimeType: 'video/webm;codecs=vp9,opus', ext: 'webm' },
         { mimeType: 'video/webm;codecs=vp8,opus', ext: 'webm' },
+        { mimeType: 'video/webm;codecs=vp9,opus', ext: 'webm' },
         { mimeType: 'video/webm', ext: 'webm' },
         { mimeType: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', ext: 'mp4' },
         { mimeType: 'video/mp4', ext: 'mp4' },
       ]
     : [
-        { mimeType: 'video/webm;codecs=vp9', ext: 'webm' },
         { mimeType: 'video/webm;codecs=vp8', ext: 'webm' },
+        { mimeType: 'video/webm;codecs=vp9', ext: 'webm' },
         { mimeType: 'video/webm', ext: 'webm' },
         { mimeType: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4' },
         { mimeType: 'video/mp4', ext: 'mp4' },
@@ -102,7 +103,8 @@ function pickMimeCandidates(hasAudio: boolean): Array<{ mimeType: string; ext: s
 
 function createMediaRecorderWithFallback(
   stream: MediaStream,
-  hasAudio: boolean
+  hasAudio: boolean,
+  targetBitrate: number
 ): { recorder: MediaRecorder; ext: string; mimeType: string } {
   const candidates = pickMimeCandidates(hasAudio);
   if (candidates.length === 0) {
@@ -112,10 +114,11 @@ function createMediaRecorderWithFallback(
   for (const cand of candidates) {
     try {
       const options: MediaRecorderOptions = cand.mimeType
-        ? { mimeType: cand.mimeType, videoBitsPerSecond: 4_500_000 }
-        : { videoBitsPerSecond: 4_500_000 };
+        ? { mimeType: cand.mimeType, videoBitsPerSecond: targetBitrate }
+        : { videoBitsPerSecond: targetBitrate };
       const recorder = new MediaRecorder(stream, options);
-      return { recorder, ext: cand.ext, mimeType: recorder.mimeType || cand.mimeType };
+      const inferredExt = (recorder.mimeType || cand.mimeType || '').includes('mp4') ? 'mp4' : cand.ext;
+      return { recorder, ext: inferredExt, mimeType: recorder.mimeType || cand.mimeType };
     } catch (err) {
       lastErr = err;
     }
@@ -363,6 +366,26 @@ export async function exportProjectToVideo(
 
   const totalShots = shots.length;
 
+  // Unlock AudioContext immediately inside the user-click gesture stack (before async TTS awaits)
+  // so Chrome/Safari/iOS never freeze audio tracks in 'suspended' state.
+  let audioCtx: AudioContext | null = null;
+  const wantsBgAudio = Boolean(audioTrackBlob && !audioMuted && audioVolume > 0);
+  if (wantsBgAudio || (enableTtsVoice && ttsVolume > 0)) {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (AudioCtx) {
+      try {
+        audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      } catch {
+        audioCtx = null;
+      }
+    }
+  }
+
   // Step 0: Synthesize or read cached local Piper WASM voice clips for narration + dialogue
   const lineDurationOverrides: Record<string, number> = {};
   const rmsEnvelopes: Record<string, AudioRmsEnvelope> = {};
@@ -454,10 +477,8 @@ export async function exportProjectToVideo(
   }
 
   // Decode optional background music and synthesized TTS clips via Web Audio API
-  let audioCtx: AudioContext | null = null;
   let audioBuffer: AudioBuffer | null = null;
   const decodedTtsBuffers = new Map<string, AudioBuffer>();
-  const wantsBgAudio = Boolean(audioTrackBlob && !audioMuted && audioVolume > 0);
   const wantsTtsAudio = Boolean(enableTtsVoice && ttsVolume > 0 && ttsRawBuffers.size > 0);
 
   if (wantsBgAudio || wantsTtsAudio) {
@@ -467,11 +488,19 @@ export async function exportProjectToVideo(
       percent: 19,
       status: 'Đang giải mã âm thanh & đồng bộ khẩu hình...',
     });
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (AudioCtx) {
-      audioCtx = new AudioCtx();
+    if (!audioCtx) {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (AudioCtx) {
+        try {
+          audioCtx = new AudioCtx();
+        } catch {
+          audioCtx = null;
+        }
+      }
+    }
+    if (audioCtx) {
       if (wantsBgAudio && audioTrackBlob) {
         try {
           const rawBuf = await audioTrackBlob.arrayBuffer();
@@ -514,14 +543,17 @@ export async function exportProjectToVideo(
     }
   }
 
-  const hasMuxedAudio = Boolean(audioCtx && (audioBuffer || decodedTtsBuffers.size > 0));
   if (typeof MediaRecorder === 'undefined') {
     if (audioCtx) audioCtx.close().catch(() => {});
     throw new Error('Trình duyệt này chưa hỗ trợ ghi hình MediaRecorder.');
   }
 
-  // Keep crisp Full HD resolution while ensuring fast smooth encoding
-  const maxEdge = 1920;
+  // Use crisp 720p HD on mobile/smaller screens for reliability & memory safety, 1080p on desktop.
+  const isCompactDevice =
+    typeof navigator !== 'undefined' &&
+    /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+  const maxEdge = isCompactDevice ? 1280 : 1920;
+  const targetBitrate = isCompactDevice ? 2_200_000 : 2_800_000;
   const srcW = Math.max(1, project.canvasWidth);
   const srcH = Math.max(1, project.canvasHeight);
   const scale = Math.min(1, maxEdge / Math.max(srcW, srcH));
@@ -795,10 +827,26 @@ export async function exportProjectToVideo(
   let stream: MediaStream = videoStream;
   let audioStartOffsetSec = 0;
 
+  let audioMuxActive = false;
   if (audioCtx && (audioBuffer || decodedTtsBuffers.size > 0)) {
     if (audioCtx.state === 'suspended') {
-      await audioCtx.resume().catch(() => {});
+      await Promise.race([
+        audioCtx.resume().catch(() => {}),
+        new Promise<void>((r) => window.setTimeout(r, 800)),
+      ]);
     }
+    if (audioCtx.state === 'running') {
+      audioMuxActive = true;
+    } else {
+      warnings.push(
+        'Trình duyệt đang tạm khóa âm thanh tự động (AudioContext suspended) nên video được xuất không kèm track âm thanh để tránh lỗi 0 byte.'
+      );
+      audioCtx.close().catch(() => {});
+      audioCtx = null;
+    }
+  }
+
+  if (audioCtx && audioMuxActive && (audioBuffer || decodedTtsBuffers.size > 0)) {
     const dest = audioCtx.createMediaStreamDestination();
 
     if (audioBuffer) {
@@ -913,7 +961,7 @@ export async function exportProjectToVideo(
   let chosenExt = 'webm';
   let chosenMimeType = '';
   try {
-    const created = createMediaRecorderWithFallback(stream, hasMuxedAudio);
+    const created = createMediaRecorderWithFallback(stream, audioMuxActive, targetBitrate);
     recorder = created.recorder;
     chosenExt = created.ext;
     chosenMimeType = created.mimeType;
@@ -922,20 +970,51 @@ export async function exportProjectToVideo(
     throw err;
   }
   const chunks: BlobPart[] = [];
+  let recorderErr: Error | null = null;
 
   recorder.ondataavailable = (ev) => {
     if (ev.data && ev.data.size > 0) chunks.push(ev.data);
   };
 
   const stopPromise = new Promise<Blob>((resolve, reject) => {
+    let settled = false;
+    const finish = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeoutId);
+      fn();
+    };
+    const timeoutId = window.setTimeout(() => {
+      finish(() => {
+        if (chunks.length > 0) {
+          resolve(new Blob(chunks, { type: chosenMimeType || recorder.mimeType || 'video/webm' }));
+        } else {
+          reject(new Error('Quá thời gian đóng gói tệp video trên trình duyệt. Hãy thử xuất lại bằng Chrome hoặc tắt bớt tab nặng.'));
+        }
+      });
+    }, 10_000);
+
     recorder.onstop = () => {
-      resolve(new Blob(chunks, { type: chosenMimeType || recorder.mimeType || 'video/webm' }));
+      finish(() => {
+        if (chunks.length > 0) {
+          resolve(new Blob(chunks, { type: chosenMimeType || recorder.mimeType || 'video/webm' }));
+        } else if (recorderErr) {
+          reject(recorderErr);
+        } else {
+          resolve(new Blob(chunks, { type: chosenMimeType || recorder.mimeType || 'video/webm' }));
+        }
+      });
     };
     recorder.onerror = (ev) => {
       const detail = (ev as ErrorEvent & { error?: DOMException })?.error?.message;
-      reject(new Error(detail ? `Lỗi khi ghi video: ${detail}` : 'Lỗi khi ghi video trên trình duyệt.'));
+      recorderErr = new Error(
+        detail ? `Lỗi khi ghi video: ${detail}` : 'Lỗi khi ghi video trên trình duyệt.'
+      );
+      finish(() => reject(recorderErr!));
     };
   });
+  // Ngăn unhandled rejection nếu recorder.onerror phát sinh trước khi await stopPromise
+  stopPromise.catch(() => {});
 
   const subtitleCacheRef: { current: CachedSubtitleLayout | null } = { current: null };
 
@@ -1137,9 +1216,37 @@ export async function exportProjectToVideo(
     }
   };
 
+  const videoTrack = videoStream.getVideoTracks()[0] as MediaStreamTrack & {
+    requestFrame?: () => void;
+  };
+  const flushVideoFrame = () => {
+    if (typeof videoTrack?.requestFrame === 'function') {
+      try {
+        videoTrack.requestFrame();
+      } catch {
+        // ignore
+      }
+    }
+  };
+
   // Prime first frame before starting recorder so frame 0 is never black
-  drawFrameAt(0, 0);
-  recorder.start(100);
+  try {
+    drawFrameAt(0, 0);
+    flushVideoFrame();
+  } catch (err) {
+    cleanupMedia();
+    throw new Error(
+      `Không thể vẽ khung hình đầu tiên lên canvas (${err instanceof Error ? err.message : 'lỗi hình ảnh'}). Hãy kiểm tra ảnh SVG/PNG trong cảnh 1.`
+    );
+  }
+  try {
+    recorder.start(250);
+  } catch (err) {
+    cleanupMedia();
+    throw new Error(
+      `Không thể bắt đầu ghi video (${err instanceof Error ? err.message : 'không rõ lỗi'}).`
+    );
+  }
 
   if (audioCtx) {
     const syncStart = audioCtx.currentTime + 0.03;
@@ -1180,13 +1287,23 @@ export async function exportProjectToVideo(
 
       while (performance.now() < shotEndWallMs) {
         if (signal?.aborted) {
-          recorder.stop();
+          if (recorder.state !== 'inactive') {
+            try {
+              recorder.stop();
+            } catch {
+              // ignore
+            }
+          }
           cleanupMedia();
           throw new Error('Đã hủy xuất video.');
+        }
+        if (recorderErr) {
+          throw recorderErr;
         }
         const nowMs = performance.now();
         const rawShotElapsed = Math.max(0, nowMs - (renderStartWallMs + f.startTimelineMs));
         drawFrameAt(i, rawShotElapsed * speed);
+        flushVideoFrame();
         const curElapsed = nowMs - renderStartWallMs;
         const ratio = Math.min(1, curElapsed / totalDurationMs);
         const pct = Math.min(99, 40 + Math.round(ratio * 59));
@@ -1224,7 +1341,8 @@ export async function exportProjectToVideo(
     });
     const lastFrame = frames[frames.length - 1];
     drawFrameAt(frames.length - 1, lastFrame.effectiveSec * 1000);
-    await new Promise((r) => window.setTimeout(r, 150));
+    flushVideoFrame();
+    await new Promise((r) => window.setTimeout(r, 220));
 
     // Flush final chunk & wait for onstop BEFORE tearing down tracks / AudioContext
     if (recorder.state === 'recording') {
@@ -1240,7 +1358,7 @@ export async function exportProjectToVideo(
     cleanupMedia();
 
     if (!blob || blob.size === 0) {
-      throw new Error('Tệp video kết xuất bị rỗng (0 byte). Hãy thử lại hoặc tắt tăng tốc phần cứng / đổi trình duyệt Chrome.');
+      throw new Error('Tệp video kết xuất bị rỗng (0 byte). Hãy thử tắt tăng tốc phần cứng trong trình duyệt, giảm bớt tab hoặc mở trực tiếp bằng Chrome/Edge.');
     }
 
     const ext = blob.type.includes('mp4') ? 'mp4' : chosenExt;
@@ -1252,7 +1370,7 @@ export async function exportProjectToVideo(
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    window.setTimeout(() => URL.revokeObjectURL(url), 15_000);
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 
     onProgress?.({
       currentShot: totalShots,

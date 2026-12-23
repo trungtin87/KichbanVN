@@ -1303,6 +1303,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
     } catch (err) {
       setRenderProgress(null);
       if (!controller.signal.aborted) {
+        console.error('[VideoExport]', err);
         setRenderNotice({
           type: 'err',
           text: err instanceof Error ? err.message : 'Không thể xuất video.',
