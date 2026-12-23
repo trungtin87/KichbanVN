@@ -14,13 +14,7 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         scope: './',
-        includeAssets: [
-          'favicon.png',
-          'apple-touch-icon.png',
-          'pwa-192x192.png',
-          'pwa-512x512.png',
-          'pwa-maskable-512x512.png',
-        ],
+        includeAssets: [],
         manifest: {
           id: './',
           name: 'Phân Cảnh VN — Trình biên tập bảng phân cảnh',
@@ -57,8 +51,14 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff,woff2}'],
-          globIgnores: ['**/wasm/**'],
-          maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+          globIgnores: [
+            '**/wasm/**',
+            '**/assets/aistudio/**',
+            '**/assets/sintel/**',
+            '**/assets/ort-wasm-*.wasm',
+            '**/src/assets/**',
+          ],
+          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           navigateFallback: 'index.html',
           cleanupOutdatedCaches: true,
           skipWaiting: true,
@@ -109,8 +109,7 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
-          type: 'module',
+          enabled: false,
         },
       }),
       // Copies src/assets into dist/ so root-relative URLs like
@@ -128,6 +127,31 @@ export default defineConfig(() => {
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+        },
+      },
+      // Strip unreferenced chat attachments (~37 MB) and duplicate ORT WASM (~15 MB)
+      // from the production dist/ bundle so republishing stays fast and lightweight.
+      {
+        name: 'trim-dist-bloat',
+        apply: 'build',
+        closeBundle(error?: Error): void {
+          if (error) {
+            return;
+          }
+          const distDir = path.resolve(__dirname, 'dist');
+          const aiStudioDir = path.resolve(distDir, 'assets/aistudio');
+          if (fs.existsSync(aiStudioDir)) {
+            fs.rmSync(aiStudioDir, {recursive: true, force: true});
+          }
+          const distAssetsDir = path.resolve(distDir, 'assets');
+          const publicOrtWasm = path.resolve(distDir, 'wasm/ort/ort-wasm-simd-threaded.wasm');
+          if (fs.existsSync(distAssetsDir) && fs.existsSync(publicOrtWasm)) {
+            for (const entry of fs.readdirSync(distAssetsDir)) {
+              if (/^ort-wasm-.*\.wasm$/i.test(entry)) {
+                fs.rmSync(path.join(distAssetsDir, entry), {force: true});
+              }
+            }
           }
         },
       },

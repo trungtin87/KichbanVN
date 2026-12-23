@@ -934,6 +934,7 @@ async function ensureOrtPhonemeGuard(): Promise<void> {
     // Fix piper-tts-web bug: it unconditionally forces numThreads = hardwareConcurrency,
     // which stalls/crashes when COOP/COEP (crossOriginIsolated) isn't enabled.
     if (ort.env?.wasm) {
+      ort.env.wasm.wasmPaths = getPiperWasmPaths().onnxWasm;
       const safeThreads =
         typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated
           ? Math.min(4, Math.max(1, navigator.hardwareConcurrency || 2))

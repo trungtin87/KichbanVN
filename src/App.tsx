@@ -43,11 +43,21 @@ import { exportStoryboardProPackage } from './utils/storyboardProExport';
 import { buildScreenplayFromProject, exportFinalDraftFdxFile } from './utils/finalDraft';
 import { CreateHomeView } from './components/views/CreateHomeView';
 import { StoryboardView } from './components/views/StoryboardView';
-import { CanvasEditor } from './components/canvas/CanvasEditor';
-import { ScriptView } from './components/views/ScriptView';
-import { ScreenplayView } from './components/views/ScreenplayView';
-import { StoryBibleView } from './components/views/StoryBibleView';
-import { VideoView } from './components/views/VideoView';
+const CanvasEditor = React.lazy(() =>
+  import('./components/canvas/CanvasEditor').then((m) => ({ default: m.CanvasEditor }))
+);
+const ScriptView = React.lazy(() =>
+  import('./components/views/ScriptView').then((m) => ({ default: m.ScriptView }))
+);
+const ScreenplayView = React.lazy(() =>
+  import('./components/views/ScreenplayView').then((m) => ({ default: m.ScreenplayView }))
+);
+const StoryBibleView = React.lazy(() =>
+  import('./components/views/StoryBibleView').then((m) => ({ default: m.StoryBibleView }))
+);
+const VideoView = React.lazy(() =>
+  import('./components/views/VideoView').then((m) => ({ default: m.VideoView }))
+);
 import { ImportScriptModal, ImportTargetMode } from './components/modals/ImportScriptModal';
 import { ProjectSettingsModal } from './components/modals/ProjectSettingsModal';
 import { PWAInstallButton } from './components/pwa/PWAInstallButton';
@@ -1169,126 +1179,134 @@ export default function App() {
           />
         )}
 
-        {view === 'canvas' && activeShot && (
-          <CanvasEditor
-            project={activeProject}
-            shot={activeShot}
-            shots={activeProject.shots}
-            previousShot={previousShot}
-            shotIndex={activeShotIndex}
-            totalShots={activeProject.shots.length}
-            canUndo={history.past.length > 0}
-            canRedo={history.future.length > 0}
-            onUndo={handleUndo}
-            onRedo={handleRedo}
-            onUpdateShot={(updater, recordHistory = false) =>
-              updateActiveProject(
-                (proj) => ({
-                  ...proj,
-                  shots: proj.shots.map((s) =>
-                    s.id === activeShot.id ? updater(s) : s
-                  ),
-                }),
-                recordHistory
-              )
-            }
-            onSelectShotByIndex={(idx) => {
-              const target = activeProject.shots[idx];
-              if (target) setActiveShotId(target.id);
-            }}
-            onAddNewShot={() => handleAddShot(activeShot.sceneId)}
-            headerToolsSlot={canvasHeaderSlotEl}
-          />
-        )}
-
-        {view === 'screenplay' && (
-          <ScreenplayView
-            project={activeProject}
-            onUpdateProject={updateActiveProject}
-            onSyncToStoryboard={(data, mode) => {
-              updateActiveProject(
-                (proj) =>
-                  mode === 'append'
-                    ? {
-                        ...proj,
-                        scenes: [...proj.scenes, ...data.scenes],
-                        shots: [...proj.shots, ...data.shots],
-                      }
-                    : {
-                        ...proj,
-                        scenes: data.scenes,
-                        shots: data.shots,
-                      },
-                true
-              );
-              if (data.shots[0]?.id) {
-                setActiveShotId(data.shots[0].id);
+        <React.Suspense
+          fallback={
+            <div className="flex-1 flex items-center justify-center bg-[#121214] font-mono text-xs uppercase tracking-[0.12em] text-white/55">
+              Đang tải giao diện...
+            </div>
+          }
+        >
+          {view === 'canvas' && activeShot && (
+            <CanvasEditor
+              project={activeProject}
+              shot={activeShot}
+              shots={activeProject.shots}
+              previousShot={previousShot}
+              shotIndex={activeShotIndex}
+              totalShots={activeProject.shots.length}
+              canUndo={history.past.length > 0}
+              canRedo={history.future.length > 0}
+              onUndo={handleUndo}
+              onRedo={handleRedo}
+              onUpdateShot={(updater, recordHistory = false) =>
+                updateActiveProject(
+                  (proj) => ({
+                    ...proj,
+                    shots: proj.shots.map((s) =>
+                      s.id === activeShot.id ? updater(s) : s
+                    ),
+                  }),
+                  recordHistory
+                )
               }
-              setView('storyboard');
-            }}
-          />
-        )}
+              onSelectShotByIndex={(idx) => {
+                const target = activeProject.shots[idx];
+                if (target) setActiveShotId(target.id);
+              }}
+              onAddNewShot={() => handleAddShot(activeShot.sceneId)}
+              headerToolsSlot={canvasHeaderSlotEl}
+            />
+          )}
 
-        {view === 'script' && (
-          <ScriptView
-            project={activeProject}
-            onOpenImport={() => setShowImportModal(true)}
-            onEditShotCanvas={(id) => {
-              setActiveShotId(id);
-              setView('canvas');
-            }}
-            onAddShot={handleAddShot}
-            onAddScene={handleAddScene}
-            onUpdateSceneTitle={(sceneId, title) =>
-              updateActiveProject(
-                (proj) => ({
-                  ...proj,
-                  scenes: proj.scenes.map((sc) => (sc.id === sceneId ? { ...sc, title } : sc)),
-                }),
-                'debounce'
-              )
-            }
-            onDeleteScene={handleDeleteScene}
-            onUpdateShot={(shotId, updater) =>
-              updateActiveProject(
-                (proj) => ({
-                  ...proj,
-                  shots: proj.shots.map((s) => (s.id === shotId ? updater(s) : s)),
-                }),
-                'debounce'
-              )
-            }
-            onDeleteShot={handleDeleteShot}
-          />
-        )}
+          {view === 'screenplay' && (
+            <ScreenplayView
+              project={activeProject}
+              onUpdateProject={updateActiveProject}
+              onSyncToStoryboard={(data, mode) => {
+                updateActiveProject(
+                  (proj) =>
+                    mode === 'append'
+                      ? {
+                          ...proj,
+                          scenes: [...proj.scenes, ...data.scenes],
+                          shots: [...proj.shots, ...data.shots],
+                        }
+                      : {
+                          ...proj,
+                          scenes: data.scenes,
+                          shots: data.shots,
+                        },
+                  true
+                );
+                if (data.shots[0]?.id) {
+                  setActiveShotId(data.shots[0].id);
+                }
+                setView('storyboard');
+              }}
+            />
+          )}
 
-        {view === 'bible' && (
-          <StoryBibleView
-            project={activeProject}
-            onUpdateProject={(updater) => updateActiveProject(updater, 'debounce')}
-          />
-        )}
+          {view === 'script' && (
+            <ScriptView
+              project={activeProject}
+              onOpenImport={() => setShowImportModal(true)}
+              onEditShotCanvas={(id) => {
+                setActiveShotId(id);
+                setView('canvas');
+              }}
+              onAddShot={handleAddShot}
+              onAddScene={handleAddScene}
+              onUpdateSceneTitle={(sceneId, title) =>
+                updateActiveProject(
+                  (proj) => ({
+                    ...proj,
+                    scenes: proj.scenes.map((sc) => (sc.id === sceneId ? { ...sc, title } : sc)),
+                  }),
+                  'debounce'
+                )
+              }
+              onDeleteScene={handleDeleteScene}
+              onUpdateShot={(shotId, updater) =>
+                updateActiveProject(
+                  (proj) => ({
+                    ...proj,
+                    shots: proj.shots.map((s) => (s.id === shotId ? updater(s) : s)),
+                  }),
+                  'debounce'
+                )
+              }
+              onDeleteShot={handleDeleteShot}
+            />
+          )}
 
-        {view === 'video' && (
-          <VideoView
-            project={activeProject}
-            onUpdateProject={(updater) => updateActiveProject(updater, true)}
-            onUpdateShot={(shotId, updater) =>
-              updateActiveProject(
-                (proj) => ({
-                  ...proj,
-                  shots: proj.shots.map((s) => (s.id === shotId ? updater(s) : s)),
-                }),
-                'debounce'
-              )
-            }
-            onEditShot={(id) => {
-              setActiveShotId(id);
-              setView('canvas');
-            }}
-            openPrintSignal={printRequestNonce}
-          />
-        )}
+          {view === 'bible' && (
+            <StoryBibleView
+              project={activeProject}
+              onUpdateProject={(updater) => updateActiveProject(updater, 'debounce')}
+            />
+          )}
+
+          {view === 'video' && (
+            <VideoView
+              project={activeProject}
+              onUpdateProject={(updater) => updateActiveProject(updater, true)}
+              onUpdateShot={(shotId, updater) =>
+                updateActiveProject(
+                  (proj) => ({
+                    ...proj,
+                    shots: proj.shots.map((s) => (s.id === shotId ? updater(s) : s)),
+                  }),
+                  'debounce'
+                )
+              }
+              onEditShot={(id) => {
+                setActiveShotId(id);
+                setView('canvas');
+              }}
+              openPrintSignal={printRequestNonce}
+            />
+          )}
+        </React.Suspense>
       </main>
 
       {view !== 'canvas' && view !== 'screenplay' && (
