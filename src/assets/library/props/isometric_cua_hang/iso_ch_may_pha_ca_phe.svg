@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 117" width="140" height="117">
+  <title>Máy pha cà phê Espresso</title>
+  <g transform="translate(66 46.2)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-42,21 18,51 18,18.8 -42,-11.2" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="60,30 18,51 18,18.8 60,-2.2" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-32.2 60,-2.2 18,18.8 -42,-11.2" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-52,26 8,56 8,49 -52,19" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="60,30 8,56 8,49 60,23" fill="#111827" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-7 60,23 8,49 -52,19" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <path d="M -33 16.1 L -33 24.8 A 5.4 2.7 0 0 0 -22.2 24.8 L -22.2 16.1 Z" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <path d="M -27.6 18.8 L -27.6 27.5 A 5.4 2.7 0 0 0 -22.2 24.8 L -22.2 16.1 A 5.4 2.7 0 0 1 -27.6 18.8 Z" fill="#E5E7EB" stroke="none" />
+        <path d="M -33 16.1 L -33 24.8 A 5.4 2.7 0 0 0 -22.2 24.8 L -22.2 16.1 Z" fill="none" stroke="#111827" stroke-width="1.5" />
+        <ellipse cx="-27.6" cy="16.1" rx="5.4" ry="2.7" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <path d="M -9 28.1 L -9 36.8 A 5.4 2.7 0 0 0 1.8 36.8 L 1.8 28.1 Z" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <path d="M -3.6 30.8 L -3.6 39.5 A 5.4 2.7 0 0 0 1.8 36.8 L 1.8 28.1 A 5.4 2.7 0 0 1 -3.6 30.8 Z" fill="#E5E7EB" stroke="none" />
+        <path d="M -9 28.1 L -9 36.8 A 5.4 2.7 0 0 0 1.8 36.8 L 1.8 28.1 Z" fill="none" stroke="#111827" stroke-width="1.5" />
+        <ellipse cx="-3.6" cy="28.1" rx="5.4" ry="2.7" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="-34.8,4.4 10.8,27.2 10.8,19.4 -34.8,-3.4" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+      </g>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 164 114" width="164" height="114">
+  <title>Bàn bóng bàn có lưới</title>
+  <g transform="translate(64.4 37.8)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-2.5,8.3 1.4,10.2 1.4,-10.2 -2.5,-12.1" fill="#9CA3AF" stroke="#111827" stroke-width="1.4" />
+        <polygon points="5.3,8.3 1.4,10.2 1.4,-10.2 5.3,-12.1" fill="#111827" stroke="#111827" stroke-width="1.4" />
+        <polygon points="1.4,-14.1 5.3,-12.1 1.4,-10.2 -2.5,-12.1" fill="#E5E7EB" stroke="#111827" stroke-width="1.4" />
+        <polygon points="64.7,41.9 68.6,43.8 68.6,23.4 64.7,21.5" fill="#9CA3AF" stroke="#111827" stroke-width="1.4" />
+        <polygon points="72.5,41.9 68.6,43.8 68.6,23.4 72.5,21.5" fill="#111827" stroke="#111827" stroke-width="1.4" />
+        <polygon points="68.6,19.5 72.5,21.5 68.6,23.4 64.7,21.5" fill="#E5E7EB" stroke="#111827" stroke-width="1.4" />
+        <polygon points="-37.5,25.8 -33.6,27.7 -33.6,7.3 -37.5,5.4" fill="#9CA3AF" stroke="#111827" stroke-width="1.4" />
+        <polygon points="-29.7,25.8 -33.6,27.7 -33.6,7.3 -29.7,5.4" fill="#111827" stroke="#111827" stroke-width="1.4" />
+        <polygon points="-33.6,3.4 -29.7,5.4 -33.6,7.3 -37.5,5.4" fill="#E5E7EB" stroke="#111827" stroke-width="1.4" />
+        <polygon points="29.7,59.4 33.6,61.3 33.6,40.9 29.7,39" fill="#9CA3AF" stroke="#111827" stroke-width="1.4" />
+        <polygon points="37.5,59.4 33.6,61.3 33.6,40.9 37.5,39" fill="#111827" stroke="#111827" stroke-width="1.4" />
+        <polygon points="33.6,37 37.5,39 33.6,40.9 29.7,39" fill="#E5E7EB" stroke="#111827" stroke-width="1.4" />
+        <polygon points="-50.4,4.8 35,47.5 35,44.1 -50.4,1.4" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="85.4,22.3 35,47.5 35,44.1 85.4,18.9" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-23.8 85.4,18.9 35,44.1 -50.4,1.4" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-21.5 80.9,18.9 35,41.9 -45.9,1.4" fill="#E5E7EB" stroke="#FFFFFF" stroke-width="1.8" />
+        <line x1="-23" y1="-10" x2="58" y2="30.4" stroke="#FFFFFF" stroke-width="2" />
+        <polygon points="44,-3.2 -9.2,23.4 -9.2,16.9 44,-9.7" fill="#FFFFFF" stroke="#111827" stroke-width="1.6" opacity="0.85" />
+      </g>
+</svg>

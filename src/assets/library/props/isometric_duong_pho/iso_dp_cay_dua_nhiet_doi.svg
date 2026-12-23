@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 145" width="120" height="145">
+  <title>Cây dừa / cọ ven biển</title>
+  <g transform="translate(58.3 89.3)" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="0" cy="27.2" rx="29.1" ry="14.5" fill="#E5E7EB" stroke="none" />
+        <line x1="0" y1="22.1" x2="6.8" y2="-10.9" stroke="#111827" stroke-width="6" />
+        <line x1="6.8" y1="-10.9" x2="1.7" y2="-47.2" stroke="#111827" stroke-width="4.5" />
+        <path d="M 1.7 -47.2 Q -21.4 -56.7 -40.3 -37.2" fill="none" stroke="#111827" stroke-width="5.5" />
+        <path d="M 1.7 -47.2 Q -21.4 -56.7 -40.3 -37.2" fill="none" stroke="#E5E7EB" stroke-width="2.6" />
+        <path d="M 1.7 -47.2 Q -13.7 -64.7 -26.3 -69.2" fill="none" stroke="#111827" stroke-width="5.5" />
+        <path d="M 1.7 -47.2 Q -13.7 -64.7 -26.3 -69.2" fill="none" stroke="#E5E7EB" stroke-width="2.6" />
+        <path d="M 1.7 -47.2 Q 5 -65.7 7.7 -73.2" fill="none" stroke="#111827" stroke-width="5.5" />
+        <path d="M 1.7 -47.2 Q 5 -65.7 7.7 -73.2" fill="none" stroke="#E5E7EB" stroke-width="2.6" />
+        <path d="M 1.7 -47.2 Q 21.5 -63.2 37.7 -63.2" fill="none" stroke="#111827" stroke-width="5.5" />
+        <path d="M 1.7 -47.2 Q 21.5 -63.2 37.7 -63.2" fill="none" stroke="#E5E7EB" stroke-width="2.6" />
+        <path d="M 1.7 -47.2 Q 24.8 -55.7 43.7 -33.2" fill="none" stroke="#111827" stroke-width="5.5" />
+        <path d="M 1.7 -47.2 Q 24.8 -55.7 43.7 -33.2" fill="none" stroke="#E5E7EB" stroke-width="2.6" />
+        <path d="M 1.7 -47.2 Q 8.3 -53.7 13.7 -25.2" fill="none" stroke="#111827" stroke-width="5.5" />
+        <path d="M 1.7 -47.2 Q 8.3 -53.7 13.7 -25.2" fill="none" stroke="#E5E7EB" stroke-width="2.6" />
+      </g>
+</svg>

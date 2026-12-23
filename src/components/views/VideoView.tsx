@@ -13,6 +13,8 @@ import {
   Printer,
   RefreshCw,
   Repeat,
+  RotateCcw,
+  Save,
   SkipBack,
   SkipForward,
   SlidersHorizontal,
@@ -93,10 +95,13 @@ import {
   getStoredPiperVoices,
   getStoredVoiceDetails,
   getVoiceManifestById,
+  loadGlobalTtsDefaults,
   makeTtsClipKey,
   normalizeSpeechText,
   removePiperVoice,
+  resetGlobalTtsDefaults,
   resolveCueVoiceConfig,
+  saveGlobalTtsDefaults,
   StoredVoiceDetail,
   synthesizeVietnameseLine,
   TtsProgressInfo,
@@ -183,8 +188,16 @@ export const VideoView: React.FC<VideoViewProps> = ({
 
   const lastPrintSignalRef = useRef<number>(openPrintSignal || 0);
 
+  const [ttsDefaultsVersion, setTtsDefaultsVersion] = useState(0);
+  const globalTtsDefaults = useMemo(
+    () => loadGlobalTtsDefaults(),
+    [ttsDefaultsVersion]
+  );
   const ttsEnabled = Boolean(project.ttsEnabled);
-  const voiceSettings = useMemo(() => getProjectVoiceSettings(project), [project]);
+  const voiceSettings = useMemo(
+    () => getProjectVoiceSettings(project),
+    [project, ttsDefaultsVersion]
+  );
   const ttsFemaleVoiceId = voiceSettings.femaleVoiceId;
   const ttsMaleVoiceId = voiceSettings.maleVoiceId;
   const ttsNarrationVoiceId = voiceSettings.narrationVoiceId;
@@ -2118,6 +2131,114 @@ export const VideoView: React.FC<VideoViewProps> = ({
                 )}
               </div>
             </div>
+
+            {/* Global Default Voice Bar (saves VITS v3 & preferred male/female/narration voices across projects) */}
+            {(() => {
+              const isDefaultSynced =
+                ttsNarrationVoiceId === globalTtsDefaults.narrationVoiceId &&
+                ttsNarrationSpeakerId === globalTtsDefaults.narrationSpeakerId &&
+                ttsFemaleVoiceId === globalTtsDefaults.femaleVoiceId &&
+                ttsFemaleSpeakerId === globalTtsDefaults.femaleSpeakerId &&
+                ttsMaleVoiceId === globalTtsDefaults.maleVoiceId &&
+                ttsMaleSpeakerId === globalTtsDefaults.maleSpeakerId &&
+                ttsNarrationTone === globalTtsDefaults.narrationTone &&
+                ttsNormalizeNumbers === globalTtsDefaults.normalizeNumbers;
+
+              const describeRole = (vId: PiperVietnameseVoiceId, sid: number) => {
+                const m = getVoiceManifestById(vId);
+                if (m.isMultiSpeaker) {
+                  const sp = m.speakers.find((s) => s.id === sid);
+                  return sp ? sp.shortLabel : m.shortLabel;
+                }
+                return m.shortLabel;
+              };
+
+              const handleSaveAsDefault = () => {
+                saveGlobalTtsDefaults({
+                  narrationVoiceId: ttsNarrationVoiceId,
+                  femaleVoiceId: ttsFemaleVoiceId,
+                  maleVoiceId: ttsMaleVoiceId,
+                  narrationSpeakerId: ttsNarrationSpeakerId,
+                  femaleSpeakerId: ttsFemaleSpeakerId,
+                  maleSpeakerId: ttsMaleSpeakerId,
+                  narrationTone: ttsNarrationTone,
+                  normalizeNumbers: ttsNormalizeNumbers,
+                  narrationInference: ttsNarrationInference,
+                  dialogueInference: ttsDialogueInference,
+                });
+                setTtsDefaultsVersion((v) => v + 1);
+                setTtsNotice({
+                  type: 'ok',
+                  text: `Đã lưu giọng mặc định: Lời dẫn ${describeRole(ttsNarrationVoiceId, ttsNarrationSpeakerId)} · Nữ ${describeRole(ttsFemaleVoiceId, ttsFemaleSpeakerId)} · Nam ${describeRole(ttsMaleVoiceId, ttsMaleSpeakerId)}. Các dự án mới sẽ tự áp dụng!`,
+                });
+              };
+
+              const handleResetVitsV3Defaults = () => {
+                const next = resetGlobalTtsDefaults();
+                onUpdateProject((prev) => ({
+                  ...prev,
+                  ttsVoiceId: next.femaleVoiceId,
+                  ttsNarrationVoiceId: next.narrationVoiceId,
+                  ttsFemaleVoiceId: next.femaleVoiceId,
+                  ttsMaleVoiceId: next.maleVoiceId,
+                  ttsNarrationSpeakerId: next.narrationSpeakerId,
+                  ttsFemaleSpeakerId: next.femaleSpeakerId,
+                  ttsMaleSpeakerId: next.maleSpeakerId,
+                  ttsNarrationTone: next.narrationTone,
+                  ttsNormalizeNumbers: next.normalizeNumbers,
+                  ttsNarrationInference: next.narrationInference,
+                  ttsDialogueInference: next.dialogueInference,
+                }));
+                setTtsDefaultsVersion((v) => v + 1);
+                setTtsNotice({
+                  type: 'ok',
+                  text: 'Đã khôi phục mặc định VITS v3 (Lời dẫn & Nam: Quang Huy · Nữ: Ngọc Lan).',
+                });
+              };
+
+              return (
+                <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 bg-[#121218] border border-[#2b2b36] font-mono text-[10px]">
+                  <div className="flex items-center gap-1.5 flex-wrap text-white/70 min-w-0">
+                    <span className="px-1.5 py-0.5 bg-sky-500/15 border border-sky-400/40 text-sky-200 text-[9px] font-bold uppercase">
+                      Mặc định đã lưu
+                    </span>
+                    <span className="text-white/80 truncate">
+                      Dẫn: <strong className="text-sky-200">{describeRole(globalTtsDefaults.narrationVoiceId, globalTtsDefaults.narrationSpeakerId)}</strong>
+                      {' · '}Nữ: <strong className="text-emerald-200">{describeRole(globalTtsDefaults.femaleVoiceId, globalTtsDefaults.femaleSpeakerId)}</strong>
+                      {' · '}Nam: <strong className="text-amber-200">{describeRole(globalTtsDefaults.maleVoiceId, globalTtsDefaults.maleSpeakerId)}</strong>
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleSaveAsDefault}
+                      className={`h-6 px-2 border font-mono text-[9px] font-bold uppercase inline-flex items-center gap-1 cursor-pointer ${
+                        isDefaultSynced
+                          ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20'
+                          : 'border-white/80 bg-white text-[#121214] hover:bg-white/90'
+                      }`}
+                      title="Lưu bộ giọng Lời dẫn / Thoại Nữ / Thoại Nam hiện tại làm mặc định cho mọi dự án"
+                    >
+                      {isDefaultSynced ? (
+                        <Check className="w-3 h-3" />
+                      ) : (
+                        <Save className="w-3 h-3" />
+                      )}
+                      <span>{isDefaultSynced ? 'Đang là mặc định' : 'Lưu làm mặc định'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleResetVitsV3Defaults}
+                      className="h-6 px-2 border border-[#363644] bg-[#1c1c24] hover:border-white text-white/75 hover:text-white font-mono text-[9px] font-bold uppercase inline-flex items-center gap-1 cursor-pointer"
+                      title="Đưa cả mặc định hệ thống và dự án này về VITS v3 (Nam: Quang Huy · Nữ: Ngọc Lan)"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>Mặc định VITS v3</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
 
             {(showTtsAdvanced || lastFallbackInfo) && (
               <TtsAdvancedPanel

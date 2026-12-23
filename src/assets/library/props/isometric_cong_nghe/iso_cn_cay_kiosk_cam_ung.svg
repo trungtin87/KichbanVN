@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 101 119" width="101" height="119">
+  <title>Kiosk màn hình cảm ứng</title>
+  <g transform="translate(48.2 68.3)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-34.2,17.1 3.8,36.1 3.8,31.6 -34.2,12.6" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="38,19 3.8,36.1 3.8,31.6 38,14.5" fill="#111827" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-4.5 38,14.5 3.8,31.6 -34.2,12.6" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="-19,11.9 5.3,24 5.3,-33.4 -19,-45.5" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="22.8,15.3 5.3,24 5.3,-33.4 22.8,-42.1" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="-1.5,-54.3 22.8,-42.1 5.3,-33.4 -19,-45.5" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-16.7,-13.3 3,-3.4 3,-28.1 -16.7,-38" fill="#E5E7EB" stroke="#111827" stroke-width="1.7" />
+      </g>
+</svg>

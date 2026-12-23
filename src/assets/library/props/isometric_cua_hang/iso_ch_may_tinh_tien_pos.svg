@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 125 106" width="125" height="106">
+  <title>Máy POS bán hàng &amp; Két tiền</title>
+  <g transform="translate(58.1 43.7)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-44.1,22.1 8.4,48.3 8.4,38.1 -44.1,11.9" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="52.5,26.3 8.4,48.3 8.4,38.1 52.5,16" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-10.2 52.5,16 8.4,38.1 -44.1,11.9" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <line x1="-35.7" y1="20.9" x2="0" y2="38.7" stroke="#111827" stroke-width="1.6" />
+        <polygon points="-0.8,11.2 9.2,16.3 9.2,4.9 -0.8,-0.2" fill="#9CA3AF" stroke="#111827" stroke-width="1.4" />
+        <polygon points="17.6,12.1 9.2,16.3 9.2,4.9 17.6,0.7" fill="#111827" stroke="#111827" stroke-width="1.4" />
+        <polygon points="7.6,-4.4 17.6,0.7 9.2,4.9 -0.8,-0.2" fill="#E5E7EB" stroke="#111827" stroke-width="1.4" />
+        <polygon points="-10.9,-8.6 26,9.9 26,-8.7 -10.9,-27.2" fill="#111827" stroke="#111827" stroke-width="1.8" />
+        <polygon points="31.1,7.4 26,9.9 26,-8.7 31.1,-11.2" fill="#9CA3AF" stroke="#111827" stroke-width="1.8" />
+        <polygon points="-5.9,-29.7 31.1,-11.2 26,-8.7 -10.9,-27.2" fill="#FFFFFF" stroke="#111827" stroke-width="1.8" />
+      </g>
+</svg>

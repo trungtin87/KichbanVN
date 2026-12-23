@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 115 109" width="115" height="109">
+  <title>Tivi treo tường mỏng</title>
+  <g transform="translate(18.8 51.7)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-4.8,2.4 76.8,43.2 76.8,5.5 -4.8,-35.3" fill="#111827" stroke="#111827" stroke-width="2.2" />
+        <polygon points="81.6,40.8 76.8,43.2 76.8,5.5 81.6,3.1" fill="#9CA3AF" stroke="#111827" stroke-width="2.2" />
+        <polygon points="0,-37.7 81.6,3.1 76.8,5.5 -4.8,-35.3" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <polygon points="-0.7,1.3 72.8,38 72.8,6.6 -0.7,-30.2" fill="#E5E7EB" stroke="#FFFFFF" stroke-width="1.4" />
+      </g>
+</svg>

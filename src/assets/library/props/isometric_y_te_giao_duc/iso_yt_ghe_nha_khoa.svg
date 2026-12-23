@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 104" width="120" height="104">
+  <title>Ghế khám phòng mạch</title>
+  <g transform="translate(54.8 55)" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="5.1" cy="25" rx="19" ry="9.5" fill="#9CA3AF" stroke="#111827" stroke-width="1.8" />
+        <path d="M -2.1 10.1 L -2.1 24.1 A 7.2 3.6 0 0 0 12.3 24.1 L 12.3 10.1 Z" fill="#E5E7EB" stroke="#111827" stroke-width="1.6" />
+        <path d="M 5.1 13.7 L 5.1 27.7 A 7.2 3.6 0 0 0 12.3 24.1 L 12.3 10.1 A 7.2 3.6 0 0 1 5.1 13.7 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M -2.1 10.1 L -2.1 24.1 A 7.2 3.6 0 0 0 12.3 24.1 L 12.3 10.1 Z" fill="none" stroke="#111827" stroke-width="1.6" />
+        <ellipse cx="5.1" cy="10.1" rx="7.2" ry="3.6" fill="#9CA3AF" stroke="#111827" stroke-width="1.6" />
+        <polygon points="-25.5,8.4 23.8,33.1 23.8,27.5 -25.5,2.8" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="51,19.5 23.8,33.1 23.8,27.5 51,13.9" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="1.7,-10.8 51,13.9 23.8,27.5 -25.5,2.8" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="1.7,-10.8 -13.6,-37.2 -40.8,-23.6 -25.5,2.8" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <line x1="15.3" y1="-1.8" x2="15.3" y2="-41" stroke="#111827" stroke-width="2.4" />
+        <line x1="15.3" y1="-41" x2="17" y2="-24.8" stroke="#111827" stroke-width="2.2" />
+        <ellipse cx="17" cy="-23.8" rx="7.6" ry="3.8" fill="#FFFFFF" stroke="#111827" stroke-width="1.7" />
+      </g>
+</svg>

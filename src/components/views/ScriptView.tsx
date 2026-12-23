@@ -314,7 +314,7 @@ export const ScriptView: React.FC<ScriptViewProps> = ({
                   rel="noopener noreferrer"
                   className="btn-ink-outline inline-flex items-center gap-2 px-4 py-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.06em] shrink-0 self-start sm:self-center"
                 >
-                  <span>Xem phim Sintel gốc</span>
+                  <span>Xem nguồn tham chiếu</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               )}

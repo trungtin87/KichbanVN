@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 108" width="96" height="108">
+  <title>Đèn đá sân vườn Á Đông</title>
+  <g transform="translate(47.6 51.8)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-33.6,25.2 0,42 0,35.4 -33.6,18.6" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="33.6,25.2 0,42 0,35.4 33.6,18.6" fill="#111827" stroke="#111827" stroke-width="2" />
+        <polygon points="0,1.8 33.6,18.6 0,35.4 -33.6,18.6" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="-15.1,18.6 0,26.2 0,0.7 -15.1,-6.9" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="15.1,18.6 0,26.2 0,0.7 15.1,-6.9" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-14.5 15.1,-6.9 0,0.7 -15.1,-6.9" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-26.9,-6.9 0,6.5 0,-9.1 -26.9,-22.5" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="26.9,-6.9 0,6.5 0,-9.1 26.9,-22.5" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-35.9 26.9,-22.5 0,-9.1 -26.9,-22.5" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-21,-7.9 -5.9,-0.3 -5.9,-8.7 -21,-16.3" fill="#111827" stroke="#111827" stroke-width="1.2" />
+        <path d="M 0 -37.8 L -27.4 -22.2 A 27.4 13.7 0 0 0 27.4 -22.2 Z" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <path d="M 0 -37.8 L 0 -8.5 A 27.4 13.7 0 0 0 27.4 -22.2 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M 0 -37.8 L -27.4 -22.2 A 27.4 13.7 0 0 0 27.4 -22.2 Z" fill="none" stroke="#111827" stroke-width="2" />
+      </g>
+</svg>

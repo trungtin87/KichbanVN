@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 120" width="130" height="120">
+  <title>Kệ trưng bày giày dép</title>
+  <g transform="translate(41.2 54.8)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-27.2,13.6 47.6,51 47.6,41.9 -27.2,4.5" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="74.8,37.4 47.6,51 47.6,41.9 74.8,28.3" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-9.1 74.8,28.3 47.6,41.9 -27.2,4.5" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-27.2,-8.5 47.6,28.9 47.6,25.8 -27.2,-11.6" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="74.8,15.3 47.6,28.9 47.6,25.8 74.8,12.2" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-25.2 74.8,12.2 47.6,25.8 -27.2,-11.6" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-27.2,-24.1 47.6,13.3 47.6,10.2 -27.2,-27.2" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="74.8,-0.3 47.6,13.3 47.6,10.2 74.8,-3.4" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-40.8 74.8,-3.4 47.6,10.2 -27.2,-27.2" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <line x1="0" y1="-5.7" x2="0" y2="-34.3" stroke="#111827" stroke-width="2.2" />
+        <line x1="68" y1="28.3" x2="68" y2="-0.3" stroke="#111827" stroke-width="2.2" />
+        <polygon points="-7.8,-11.1 7.8,-3.3 7.8,-9 -7.8,-16.8" fill="#9CA3AF" stroke="#111827" stroke-width="1.4" />
+        <polygon points="17.3,-8 7.8,-3.3 7.8,-9 17.3,-13.8" fill="#111827" stroke="#111827" stroke-width="1.4" />
+        <polygon points="1.7,-21.6 17.3,-13.8 7.8,-9 -7.8,-16.8" fill="#E5E7EB" stroke="#111827" stroke-width="1.4" />
+        <polygon points="-7.8,-26.7 7.8,-18.9 7.8,-24.6 -7.8,-32.4" fill="#FFFFFF" stroke="#111827" stroke-width="1.4" />
+        <polygon points="17.3,-23.6 7.8,-18.9 7.8,-24.6 17.3,-29.4" fill="#9CA3AF" stroke="#111827" stroke-width="1.4" />
+        <polygon points="1.7,-37.2 17.3,-29.4 7.8,-24.6 -7.8,-32.4" fill="#FFFFFF" stroke="#111827" stroke-width="1.4" />
+        <polygon points="24.5,5 40.1,12.9 40.1,7.1 24.5,-0.7" fill="#9CA3AF" stroke="#111827" stroke-width="1.4" />
+        <polygon points="49.6,8.1 40.1,12.9 40.1,7.1 49.6,2.4" fill="#111827" stroke="#111827" stroke-width="1.4" />
+        <polygon points="34,-5.4 49.6,2.4 40.1,7.1 24.5,-0.7" fill="#E5E7EB" stroke="#111827" stroke-width="1.4" />
+        <polygon points="24.5,-10.6 40.1,-2.7 40.1,-8.5 24.5,-16.3" fill="#FFFFFF" stroke="#111827" stroke-width="1.4" />
+        <polygon points="49.6,-7.5 40.1,-2.7 40.1,-8.5 49.6,-13.2" fill="#9CA3AF" stroke="#111827" stroke-width="1.4" />
+        <polygon points="34,-21 49.6,-13.2 40.1,-8.5 24.5,-16.3" fill="#FFFFFF" stroke="#111827" stroke-width="1.4" />
+      </g>
+</svg>

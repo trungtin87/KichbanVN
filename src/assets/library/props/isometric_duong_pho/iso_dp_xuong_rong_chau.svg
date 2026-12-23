@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 103" width="90" height="103">
+  <title>Cụm cây xương rồng</title>
+  <g transform="translate(44.6 43.6)" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="0" cy="30" rx="30.6" ry="15.3" fill="#E5E7EB" stroke="none" />
+        <path d="M -10 -24.6 L -10 30 A 10 5 0 0 0 10 30 L 10 -24.6 Z" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <path d="M 0 -19.6 L 0 35 A 10 5 0 0 0 10 30 L 10 -24.6 A 10 5 0 0 1 0 -19.6 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M -10 -24.6 L -10 30 A 10 5 0 0 0 10 30 L 10 -24.6 Z" fill="none" stroke="#111827" stroke-width="2" />
+        <ellipse cx="0" cy="-24.6" rx="10" ry="5" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <path d="M -24.9 -21.4 L -24.9 -3.2 A 6.1 3.1 0 0 0 -12.7 -3.2 L -12.7 -21.4 Z" fill="#E5E7EB" stroke="#111827" stroke-width="1.8" />
+        <path d="M -18.8 -18.3 L -18.8 -0.1 A 6.1 3.1 0 0 0 -12.7 -3.2 L -12.7 -21.4 A 6.1 3.1 0 0 1 -18.8 -18.3 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M -24.9 -21.4 L -24.9 -3.2 A 6.1 3.1 0 0 0 -12.7 -3.2 L -12.7 -21.4 Z" fill="none" stroke="#111827" stroke-width="1.8" />
+        <ellipse cx="-18.8" cy="-21.4" rx="6.1" ry="3.1" fill="#FFFFFF" stroke="#111827" stroke-width="1.8" />
+        <line x1="-18.8" y1="-3.2" x2="-1.2" y2="5.6" stroke="#111827" stroke-width="6" />
+        <path d="M 12.7 -7.6 L 12.7 10 A 6.1 3.1 0 0 0 24.9 10 L 24.9 -7.6 Z" fill="#E5E7EB" stroke="#111827" stroke-width="1.8" />
+        <path d="M 18.8 -4.6 L 18.8 13.1 A 6.1 3.1 0 0 0 24.9 10 L 24.9 -7.6 A 6.1 3.1 0 0 1 18.8 -4.6 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M 12.7 -7.6 L 12.7 10 A 6.1 3.1 0 0 0 24.9 10 L 24.9 -7.6 Z" fill="none" stroke="#111827" stroke-width="1.8" />
+        <ellipse cx="18.8" cy="-7.6" rx="6.1" ry="3.1" fill="#FFFFFF" stroke="#111827" stroke-width="1.8" />
+        <line x1="1.2" y1="1.2" x2="18.8" y2="10" stroke="#111827" stroke-width="6" />
+      </g>
+</svg>

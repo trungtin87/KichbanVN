@@ -1,5 +1,5 @@
 import { CanvasPreset, LookStyle, Project } from '../types/storyboard';
-import { createSintelOfficialProject } from './sintelPreset';
+import { createBrickSteelOfficialProject } from './brickSteelPreset';
 
 export const CANVAS_PRESETS: CanvasPreset[] = [
   {
@@ -123,7 +123,7 @@ export const createId = (prefix = 'id') =>
   `${prefix}_${Math.random().toString(36).slice(2, 8)}_${Date.now().toString(36)}`;
 
 export function createSeedProject(): Project {
-  return createSintelOfficialProject();
+  return createBrickSteelOfficialProject();
 }
 
 export function createBlankProject(

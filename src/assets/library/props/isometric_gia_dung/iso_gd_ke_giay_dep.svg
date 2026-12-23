@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 115" width="130" height="115">
+  <title>Tủ giày lối vào nhà</title>
+  <g transform="translate(41.2 49.1)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-27.2,13.6 47.6,51 47.6,15.9 -27.2,-21.5" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="74.8,37.4 47.6,51 47.6,15.9 74.8,2.3" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-35.1 74.8,2.3 47.6,15.9 -27.2,-21.5" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <line x1="10.2" y1="29.7" x2="10.2" y2="-0.2" stroke="#111827" stroke-width="1.8" />
+        <line x1="-20.4" y1="-6.4" x2="3.4" y2="5.5" stroke="#9CA3AF" stroke-width="1.4" />
+        <line x1="17" y1="12.3" x2="40.8" y2="24.2" stroke="#9CA3AF" stroke-width="1.4" />
+      </g>
+</svg>

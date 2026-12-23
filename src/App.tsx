@@ -85,7 +85,7 @@ function loadInitialProjects(): Project[] {
   const legacy = readLegacyLocalProjects();
   if (legacy.length > 0) {
     try {
-      if (localStorage.getItem('official_template_sintel_v1') === '1') {
+      if (localStorage.getItem('official_template_brick_steel_v1') === '1') {
         return legacy;
       }
     } catch {
@@ -99,7 +99,7 @@ function loadInitialProjects(): Project[] {
 export default function App() {
   const [projects, setProjects] = useState<Project[]>(loadInitialProjects);
   const [route, setRoute] = useState<AppRoute>('editor');
-  const [activeProjectId, setActiveProjectId] = useState<string>(() => projects[0]?.id || 'proj_sintel_official');
+  const [activeProjectId, setActiveProjectId] = useState<string>(() => projects[0]?.id || 'proj_brick_steel_official');
   const [view, setView] = useState<EditorView>('storyboard');
   const [storyboardLayout, setStoryboardLayout] = useState<StoryboardLayout>('tiles');
   const [activeShotId, setActiveShotId] = useState<string>(() => projects[0]?.shots[0]?.id || '');

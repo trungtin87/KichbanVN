@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 107 80" width="107" height="80">
+  <title>Nắp hố ga mặt đường</title>
+  <g transform="translate(53.3 -8.3)" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="0" cy="42" rx="39.3" ry="19.7" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <ellipse cx="0" cy="42" rx="30.8" ry="15.4" fill="#E5E7EB" stroke="#111827" stroke-width="1.6" />
+        <line x1="-21" y1="31.5" x2="21" y2="52.5" stroke="#9CA3AF" stroke-width="1.6" />
+        <line x1="21" y1="31.5" x2="-21" y2="52.5" stroke="#9CA3AF" stroke-width="1.6" />
+      </g>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 166 127" width="166" height="127">
+  <title>Bục giảng &amp; Bàn giáo viên</title>
+  <g transform="translate(68 43.2)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-54,27 30,69 30,63.2 -54,21.2" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="84,42 30,69 30,63.2 84,36.2" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-5.8 84,36.2 30,63.2 -54,21.2" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="-28.5,19 34.5,50.5 34.5,22.9 -28.5,-8.6" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="64.5,35.5 34.5,50.5 34.5,22.9 64.5,7.9" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="1.5,-23.6 64.5,7.9 34.5,22.9 -28.5,-8.6" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-33.9,-8.9 35.1,25.6 35.1,22.7 -33.9,-11.8" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="69.9,8.2 35.1,25.6 35.1,22.7 69.9,5.3" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0.9,-29.2 69.9,5.3 35.1,22.7 -33.9,-11.8" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-11.4,-14 7.2,-4.7 7.2,-8.1 -11.4,-17.4" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="21.6,-11.9 7.2,-4.7 7.2,-8.1 21.6,-15.3" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="3,-24.6 21.6,-15.3 7.2,-8.1 -11.4,-17.4" fill="#E5E7EB" stroke="#111827" stroke-width="1.5" />
+      </g>
+</svg>

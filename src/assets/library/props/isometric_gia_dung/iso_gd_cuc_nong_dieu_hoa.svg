@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 108" width="124" height="108">
+  <title>Cục nóng điều hòa ban công</title>
+  <g transform="translate(45.2 46.2)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-31.2,15.6 32.8,47.6 32.8,15.4 -31.2,-16.6" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="64,32 32.8,47.6 32.8,15.4 64,-0.2" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-32.2 64,-0.2 32.8,15.4 -31.2,-16.6" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <circle cx="-6.4" cy="11.8" r="15" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <circle cx="-6.4" cy="11.8" r="5" fill="#111827" />
+      </g>
+</svg>

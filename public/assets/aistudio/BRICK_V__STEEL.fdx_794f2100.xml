@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<FinalDraft DocumentType="Script" Template="No" Version="4">
+  <Content>
+    <Paragraph Type="Scene Heading" Number="1">
+      <Text>NGOẠI. HIÊN NHÀ BRICK - NGÀY</Text>
+    </Paragraph>
+    <Paragraph Type="Action">
+      <Text>Một ngày tuyệt đẹp. Nắng vàng rực rỡ. Nhưng BRICK BRADDOCK, cựu thanh tra cảnh sát đã về hưu, đang ngồi lặng lẽ suy tư — về một điều gì đó.</Text>
+    </Paragraph>
+    <Paragraph Type="Action">
+      <Text>CỬA LƯỚI trượt mở và DICK STEEL, cộng sự cũ cùng nghỉ hưu với anh, bước ra với hai chai bia lạnh trên tay.</Text>
+    </Paragraph>
+    <Paragraph Type="Character">
+      <Text>STEEL</Text>
+    </Paragraph>
+    <Paragraph Type="Dialogue">
+      <Text>Bia lạnh đây rồi!</Text>
+    </Paragraph>
+    <Paragraph Type="Character">
+      <Text>BRICK</Text>
+    </Paragraph>
+    <Paragraph Type="Dialogue">
+      <Text>Có lạnh thật không đấy?</Text>
+    </Paragraph>
+    <Paragraph Type="Character">
+      <Text>STEEL</Text>
+    </Paragraph>
+    <Paragraph Type="Dialogue">
+      <Text>Lạnh hơn cả trái tim mẹ kế luôn.</Text>
+    </Paragraph>
+    <Paragraph Type="Action">
+      <Text>Brick bật nắp chai. Ngay lúc đó, điện thoại trên thắt lưng Steel đổ chuông dồn dập. Steel bước ra sát mép hồ bơi nghe máy.</Text>
+    </Paragraph>
+    <Paragraph Type="Scene Heading" Number="2">
+      <Text>NGOẠI. HỒ BƠI NHÀ BRICK - NGÀY</Text>
+    </Paragraph>
+    <Paragraph Type="Action">
+      <Text>Steel, giữa cuộc điện thoại căng thẳng, bước đi đi lại lại:</Text>
+    </Paragraph>
+    <Paragraph Type="Character">
+      <Text>STEEL</Text>
+    </Paragraph>
+    <Paragraph Type="Dialogue">
+      <Text>Chúng chui từ hang nào ra thế!
+(ngừng lại)
+Không, toàn bộ những tên chúng ta từng tống vào tù ấy!
+(ngừng lại)
+Tay bắn tỉa Point Blank á?</Text>
+    </Paragraph>
+    <Paragraph Type="Scene Heading" Number="3">
+      <Text>GÓC NHÌN ỐNG NGẮM SÚNG BẮN TỈA</Text>
+    </Paragraph>
+    <Paragraph Type="Action">
+      <Text>Từ khoảng cách trông như chỉ CÁCH VÀI CENTIMET. </Text>
+      <Text Style="Underline">Gương mặt Steel lấp đầy ống ngắm *Leupold Mark 4*</Text>
+      <Text>.</Text>
+    </Paragraph>
+    <Paragraph Type="Character">
+      <Text>STEEL</Text>
+    </Paragraph>
+    <Paragraph Type="Dialogue">
+      <Text>Gã đó chỉ là huyền thoại thôi!</Text>
+    </Paragraph>
+    <Paragraph Type="Action">
+      <Text>Steel quay đầu lại và nhìn thẳng vào tâm chữ thập trên ống kính.</Text>
+    </Paragraph>
+    <Paragraph Type="Character">
+      <Text>STEEL</Text>
+    </Paragraph>
+    <Paragraph Type="Parenthetical">
+      <Text>(thôi chết rồi)</Text>
+    </Paragraph>
+    <Paragraph Type="Dialogue">
+      <Text>Alô...</Text>
+    </Paragraph>
+    <Paragraph Type="Character">
+      <Text>BRICK</Text>
+    </Paragraph>
+    <Paragraph Type="Parenthetical">
+      <Text>(quát lớn, lao tới)</Text>
+    </Paragraph>
+    <Paragraph Type="Dialogue">
+      <Text>Nằm xuống!</Text>
+    </Paragraph>
+    <Paragraph Type="Action">
+      <Text>ĐOÀNG! Viên đạn xuyên qua ghế xếp nhựa sau lưng Steel, làm chai bia vỡ tan thành bọt trắng. Hai cựu thanh tra lăn người trốn sau quầy bar ngoài trời.</Text>
+    </Paragraph>
+    <Paragraph Type="Transition">
+      <Text>CẮT NHANH SANG:</Text>
+    </Paragraph>
+    <Paragraph Type="Scene Heading" Number="4">
+      <Text>NỘI. XE MUSTANG CỦA BRICK - NGÀY (CHUYỂN ĐỘNG)</Text>
+    </Paragraph>
+    <Paragraph Type="Action">
+      <Text>Lốp xe rít cháy đường. Brick ghì chặt vô lăng bằng một tay, tay kia chỉnh gương chiếu hậu. Steel thò nửa người qua cửa kính kiểm tra băng đạn.</Text>
+    </Paragraph>
+    <Paragraph Type="Character">
+      <Text>STEEL</Text>
+    </Paragraph>
+    <Paragraph Type="Dialogue">
+      <Text>Tôi nghĩ lương hưu không bao gồm khoản chạy đua với đạn 7.62 ly đâu nhé!</Text>
+    </Paragraph>
+    <Paragraph Type="Character">
+      <Text>BRICK</Text>
+    </Paragraph>
+    <Paragraph Type="Dialogue">
+      <Text>Im lặng và giữ chặt dây an toàn đi. Phía trước là bến cảng.</Text>
+    </Paragraph>
+    <Paragraph Type="Scene Heading" Number="5">
+      <Text>NGOẠI. CẦU CẢNG SỐ 9 - HOÀNG HÔN</Text>
+    </Paragraph>
+    <Paragraph Type="Action">
+      <Text>Chiếc sedan đen tông đổ hàng rào gỗ rồi khựng lại sát mép nước. TAY BẮN TỈA nhảy xuống, chạy về phía chiếc xuồng cao tốc đang nổ máy.</Text>
+    </Paragraph>
+    <Paragraph Type="Action">
+      <Text>Brick dừng xe chắn ngang lối ra. Anh bước xuống chậm rãi, giơ khẩu súng lục ổ quay đã lên nòng.</Text>
+    </Paragraph>
+    <Paragraph Type="Character">
+      <Text>BRICK</Text>
+    </Paragraph>
+    <Paragraph Type="Dialogue">
+      <Text>Hết đường rồi. Buông súng xuống.</Text>
+    </Paragraph>
+    <Paragraph Type="Character" DualDialogue="Yes">
+      <Text>STEEL</Text>
+    </Paragraph>
+    <Paragraph Type="Dialogue">
+      <Text>Này, anh nợ tôi một chai bia mới đấy!</Text>
+    </Paragraph>
+    <Paragraph Type="Action">
+      <Text>Tay bắn tỉa quay ngoắt lại định bóp cò — nhưng phát súng của Brick nổ trước một nhịp, làm văng khẩu súng trường xuống mặt nước đen ngòm.</Text>
+    </Paragraph>
+    <Paragraph Type="Action">
+      <Text>Còng số tám khép lại đánh CÁCH. Steel bước tới phủi bụi áo sơ mi hoa.</Text>
+    </Paragraph>
+    <Paragraph Type="Character">
+      <Text>STEEL</Text>
+    </Paragraph>
+    <Paragraph Type="Dialogue">
+      <Text>Về hưu vui thật đấy. Tuần sau mình đi câu cá nhé?</Text>
+    </Paragraph>
+    <Paragraph Type="Character">
+      <Text>BRICK</Text>
+    </Paragraph>
+    <Paragraph Type="Dialogue">
+      <Text>Miễn là ở hồ không có ống ngắm.</Text>
+    </Paragraph>
+    <Paragraph Type="Transition">
+      <Text>MỜ DẦN HẾT.</Text>
+    </Paragraph>
+  </Content>
+  <TitlePage>
+    <HeaderAndFooter FooterFirstPage="No" FooterVisible="No" HeaderFirstPage="No" HeaderVisible="No" StartingPage="1">
+      <Header><Paragraph><Text></Text></Paragraph></Header>
+      <Footer><Paragraph><Text></Text></Paragraph></Footer>
+    </HeaderAndFooter>
+    <Content>
+      <Paragraph Alignment="Center" FirstIndent="0.00" Leading="Regular" LeftIndent="1.00" RightIndent="7.50" SpaceBefore="288" Spacing="1" StartsNewPage="No">
+        <Text Style="Bold+Underline">BRICK VÀ STEEL</Text>
+      </Paragraph>
+      <Paragraph Alignment="Center" FirstIndent="0.00" Leading="Regular" LeftIndent="1.00" RightIndent="7.50" SpaceBefore="12" Spacing="1" StartsNewPage="No">
+        <Text>Kịch bản chuyển thể từ bản tiểu thuyết cùng tên (Brick and Steel: Full Retired)</Text>
+      </Paragraph>
+      <Paragraph Alignment="Center" FirstIndent="0.00" Leading="Regular" LeftIndent="1.00" RightIndent="7.50" SpaceBefore="24" Spacing="1" StartsNewPage="No">
+        <Text>Biên kịch chuyển thể</Text>
+      </Paragraph>
+      <Paragraph Alignment="Center" FirstIndent="0.00" Leading="Regular" LeftIndent="1.00" RightIndent="7.50" SpaceBefore="12" Spacing="1" StartsNewPage="No">
+        <Text>Stu Maschwitz &amp; John August (Fountain.io)</Text>
+      </Paragraph>
+      <Paragraph Alignment="Center" FirstIndent="0.00" Leading="Regular" LeftIndent="1.00" RightIndent="7.50" SpaceBefore="12" Spacing="1" StartsNewPage="No">
+        <Text>Chuyển thể từ bản tiểu thuyết ngắn &quot;Brick và Steel&quot; (Brick and Steel: Full Retired, 2012)</Text>
+      </Paragraph>
+      <Paragraph Alignment="Left" FirstIndent="0.00" Leading="Regular" LeftIndent="1.00" RightIndent="7.50" SpaceBefore="192" Spacing="1" StartsNewPage="No">
+        <Text>Bản chuyển thể học tập · Mã nguồn mở Fountain (Tham chiếu công khai)</Text>
+      </Paragraph>
+      <Paragraph Alignment="Left" FirstIndent="0.00" Leading="Regular" LeftIndent="1.00" RightIndent="7.50" SpaceBefore="12" Spacing="1" StartsNewPage="No">
+        <Text>Chuyển thể từ bản tiểu thuyết ngắn &quot;Brick và Steel&quot; (đối chiếu học chuyển thể) · Nguồn kịch bản gốc: Fountain.io Official Sample Script.</Text>
+      </Paragraph>
+      <Paragraph Alignment="Left" FirstIndent="0.00" Leading="Regular" LeftIndent="1.00" RightIndent="7.50" SpaceBefore="12" Spacing="1" StartsNewPage="No">
+        <Text>Mã nguồn mở Fountain (Tham chiếu công khai)</Text>
+      </Paragraph>
+    </Content>
+  </TitlePage>
+  <HeaderAndFooter FooterFirstPage="No" FooterVisible="No" HeaderFirstPage="No" HeaderVisible="Yes" StartingPage="1">
+    <Header>
+      <Paragraph Alignment="Right">
+        <Text><DynamicLabel Type="Page #"/>.</Text>
+      </Paragraph>
+    </Header>
+    <Footer>
+      <Paragraph><Text></Text></Paragraph>
+    </Footer>
+  </HeaderAndFooter>
+  <PageLayout BackgroundColor="#FFFFFFFF" BottomMargin="72" BreakDialogueAndActionAtSentences="Yes" DocumentLeading="Normal" FooterMargin="36" ForegroundColor="#00000000" HeaderMargin="36" InvisiblesColor="#80808080" TopMargin="72" UsesSmartQuotes="Yes">
+    <PageSize Height="11.00" Width="8.50"/>
+    <AutoCastList AddParentheses="Yes" AutomaticallyGenerate="Yes" CastListElement="Cast List"/>
+  </PageLayout>
+  <ScriptNotes>
+    <SceneSynopsis SceneNumber="1" Title="Brick ngồi thư giãn thì Steel mang bia ra và nhận cuộc gọi cảnh báo." Act="act1" />
+    <SceneSynopsis SceneNumber="2" Title="Steel nghe tin các đồng đội cũ đang bị phục kích đúng lúc lọt vào tầm ngắm." Act="act1" />
+    <SceneSynopsis SceneNumber="3" Title="Cú cắt cận cảnh qua tâm ngắm cho thấy hai nhân vật đang rơi vào tầm nguy hiểm." Act="act1" />
+    <SceneSynopsis SceneNumber="4" Title="Brick và Steel phóng xe truy đuổi chiếc sedan đen trên đại lộ." Act="act2" />
+    <SceneSynopsis SceneNumber="5" Title="Cuộc đấu trí và đấu súng kết thúc trên chiếc canô neo đậu ở cầu cảng." Act="act3" />
+    <DirectorNote AfterContentIndex="46" Text="Ghi chú học tập: Fountain cho phép đặt *in nghiêng*, _gạch chân_, thoại chồng (Dual Dialogue) và tiêu đề cảnh không cần INT/EXT để giữ nhịp đọc nhanh như điện ảnh." />
+  </ScriptNotes>
+</FinalDraft>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 129" width="100" height="129">
+  <title>Trụ bảng rổ sân trường</title>
+  <g transform="translate(42.9 77)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-28.9,23 0,37.4 0,29.6 -28.9,15.2" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="28.9,23 0,37.4 0,29.6 28.9,15.2" fill="#111827" stroke="#111827" stroke-width="2" />
+        <polygon points="0,0.7 28.9,15.2 0,29.6 -28.9,15.2" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <line x1="0" y1="15.3" x2="0" y2="-52.3" stroke="#111827" stroke-width="3.4" />
+        <line x1="0" y1="-52.3" x2="18.4" y2="-43.1" stroke="#111827" stroke-width="3" />
+        <polygon points="-0.7,-20.1 4.1,-17.7 4.1,-41.6 -0.7,-44" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="42.2,-36.7 4.1,-17.7 4.1,-41.6 42.2,-60.6" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="37.4,-63 42.2,-60.6 4.1,-41.6 -0.7,-44" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="29.9,-34.2 16.3,-27.4 16.3,-36.8 29.9,-43.6" fill="#E5E7EB" stroke="#111827" stroke-width="1.5" />
+        <ellipse cx="32" cy="-25.4" rx="9.7" ry="4.8" fill="none" stroke="#111827" stroke-width="2.4" />
+      </g>
+</svg>

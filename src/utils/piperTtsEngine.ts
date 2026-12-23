@@ -79,12 +79,186 @@ export const VIETNAMESE_PIPER_VOICES: PiperVoicePreset[] = VIETNAMESE_VOICE_MANI
   trainingHours: v.trainingHours,
 }));
 
-// Keep VAIS-1000 as the rock-solid baseline default for backward compatibility.
-export const DEFAULT_VIETNAMESE_VOICE_ID: PiperVietnameseVoiceId = BASELINE_FALLBACK_VOICE_ID;
-export const DEFAULT_FEMALE_VOICE_ID: PiperVietnameseVoiceId = BASELINE_FALLBACK_VOICE_ID;
-export const DEFAULT_MALE_VOICE_ID: PiperVietnameseVoiceId = 'vi_VN-25hours_single-low';
-export const DEFAULT_NARRATION_VOICE_ID: PiperVietnameseVoiceId = 'vi_VN-25hours_single-low';
+// Default to VITS v3 (257h, 5 speakers: female=0 Ngọc Lan, male/narration=2 Quang Huy).
+// BASELINE_FALLBACK_VOICE_ID (VAIS-1000) stays intact for automatic runtime fallback on errors.
 export const RECOMMENDED_V3_VOICE_ID: PiperVietnameseVoiceId = 'vi_VN-csa-voice-piper-v3-medium';
+export const DEFAULT_VIETNAMESE_VOICE_ID: PiperVietnameseVoiceId = RECOMMENDED_V3_VOICE_ID;
+export const DEFAULT_FEMALE_VOICE_ID: PiperVietnameseVoiceId = RECOMMENDED_V3_VOICE_ID;
+export const DEFAULT_MALE_VOICE_ID: PiperVietnameseVoiceId = RECOMMENDED_V3_VOICE_ID;
+export const DEFAULT_NARRATION_VOICE_ID: PiperVietnameseVoiceId = RECOMMENDED_V3_VOICE_ID;
+
+export const TTS_GLOBAL_DEFAULTS_KEY = 'phancanhvn_tts_defaults_v1';
+
+export interface GlobalTtsDefaults {
+  narrationVoiceId: PiperVietnameseVoiceId;
+  femaleVoiceId: PiperVietnameseVoiceId;
+  maleVoiceId: PiperVietnameseVoiceId;
+  narrationSpeakerId: number;
+  femaleSpeakerId: number;
+  maleSpeakerId: number;
+  narrationTone: NarrationTone;
+  normalizeNumbers: boolean;
+  narrationInference: TtsInferenceParams;
+  dialogueInference: TtsInferenceParams;
+}
+
+export function getBuiltInTtsDefaults(): GlobalTtsDefaults {
+  const narrManifest = getVoiceManifestById(DEFAULT_NARRATION_VOICE_ID);
+  const femaleManifest = getVoiceManifestById(DEFAULT_FEMALE_VOICE_ID);
+  const maleManifest = getVoiceManifestById(DEFAULT_MALE_VOICE_ID);
+
+  return {
+    narrationVoiceId: DEFAULT_NARRATION_VOICE_ID,
+    femaleVoiceId: DEFAULT_FEMALE_VOICE_ID,
+    maleVoiceId: DEFAULT_MALE_VOICE_ID,
+    narrationSpeakerId:
+      narrManifest.speakers.find((s) => s.gender === 'male')?.id ?? narrManifest.defaultSpeakerId,
+    femaleSpeakerId:
+      femaleManifest.speakers.find((s) => s.gender === 'female')?.id ??
+      femaleManifest.defaultSpeakerId,
+    maleSpeakerId:
+      maleManifest.speakers.find((s) => s.gender === 'male')?.id ?? maleManifest.defaultSpeakerId,
+    narrationTone: 'warm',
+    normalizeNumbers: true,
+    narrationInference: { ...DEFAULT_NARRATION_INFERENCE },
+    dialogueInference: { ...DEFAULT_DIALOGUE_INFERENCE },
+  };
+}
+
+function sanitizeVoiceId(raw: unknown, fallback: PiperVietnameseVoiceId): PiperVietnameseVoiceId {
+  if (typeof raw === 'string' && VIETNAMESE_VOICE_MANIFEST.some((v) => v.id === raw)) {
+    return raw as PiperVietnameseVoiceId;
+  }
+  return fallback;
+}
+
+export function loadGlobalTtsDefaults(): GlobalTtsDefaults {
+  const base = getBuiltInTtsDefaults();
+  if (typeof window === 'undefined') return base;
+  try {
+    const raw = window.localStorage.getItem(TTS_GLOBAL_DEFAULTS_KEY);
+    if (!raw) return base;
+    const parsed = JSON.parse(raw) as Partial<GlobalTtsDefaults>;
+    if (!parsed || typeof parsed !== 'object') return base;
+
+    const narrationVoiceId = sanitizeVoiceId(parsed.narrationVoiceId, base.narrationVoiceId);
+    const femaleVoiceId = sanitizeVoiceId(parsed.femaleVoiceId, base.femaleVoiceId);
+    const maleVoiceId = sanitizeVoiceId(parsed.maleVoiceId, base.maleVoiceId);
+
+    const narrManifest = getVoiceManifestById(narrationVoiceId);
+    const femaleManifest = getVoiceManifestById(femaleVoiceId);
+    const maleManifest = getVoiceManifestById(maleVoiceId);
+
+    const validTone: NarrationTone =
+      parsed.narrationTone === 'warm' ||
+      parsed.narrationTone === 'steady' ||
+      parsed.narrationTone === 'deep'
+        ? parsed.narrationTone
+        : base.narrationTone;
+
+    return {
+      narrationVoiceId,
+      femaleVoiceId,
+      maleVoiceId,
+      narrationSpeakerId: clampSpeakerId(
+        typeof parsed.narrationSpeakerId === 'number'
+          ? parsed.narrationSpeakerId
+          : narrManifest.speakers.find((s) => s.gender === 'male')?.id ??
+              narrManifest.defaultSpeakerId,
+        narrManifest
+      ),
+      femaleSpeakerId: clampSpeakerId(
+        typeof parsed.femaleSpeakerId === 'number'
+          ? parsed.femaleSpeakerId
+          : femaleManifest.speakers.find((s) => s.gender === 'female')?.id ??
+              femaleManifest.defaultSpeakerId,
+        femaleManifest
+      ),
+      maleSpeakerId: clampSpeakerId(
+        typeof parsed.maleSpeakerId === 'number'
+          ? parsed.maleSpeakerId
+          : maleManifest.speakers.find((s) => s.gender === 'male')?.id ??
+              maleManifest.defaultSpeakerId,
+        maleManifest
+      ),
+      narrationTone: validTone,
+      normalizeNumbers:
+        typeof parsed.normalizeNumbers === 'boolean'
+          ? parsed.normalizeNumbers
+          : base.normalizeNumbers,
+      narrationInference: clampInferenceParams(
+        parsed.narrationInference,
+        base.narrationInference
+      ),
+      dialogueInference: clampInferenceParams(
+        parsed.dialogueInference,
+        base.dialogueInference
+      ),
+    };
+  } catch {
+    return base;
+  }
+}
+
+export function saveGlobalTtsDefaults(partial: Partial<GlobalTtsDefaults>): GlobalTtsDefaults {
+  const current = loadGlobalTtsDefaults();
+  const narrationVoiceId = sanitizeVoiceId(partial.narrationVoiceId, current.narrationVoiceId);
+  const femaleVoiceId = sanitizeVoiceId(partial.femaleVoiceId, current.femaleVoiceId);
+  const maleVoiceId = sanitizeVoiceId(partial.maleVoiceId, current.maleVoiceId);
+
+  const narrManifest = getVoiceManifestById(narrationVoiceId);
+  const femaleManifest = getVoiceManifestById(femaleVoiceId);
+  const maleManifest = getVoiceManifestById(maleVoiceId);
+
+  const next: GlobalTtsDefaults = {
+    narrationVoiceId,
+    femaleVoiceId,
+    maleVoiceId,
+    narrationSpeakerId: clampSpeakerId(
+      partial.narrationSpeakerId ?? current.narrationSpeakerId,
+      narrManifest
+    ),
+    femaleSpeakerId: clampSpeakerId(
+      partial.femaleSpeakerId ?? current.femaleSpeakerId,
+      femaleManifest
+    ),
+    maleSpeakerId: clampSpeakerId(
+      partial.maleSpeakerId ?? current.maleSpeakerId,
+      maleManifest
+    ),
+    narrationTone: partial.narrationTone ?? current.narrationTone,
+    normalizeNumbers: partial.normalizeNumbers ?? current.normalizeNumbers,
+    narrationInference: clampInferenceParams(
+      partial.narrationInference ?? current.narrationInference,
+      DEFAULT_NARRATION_INFERENCE
+    ),
+    dialogueInference: clampInferenceParams(
+      partial.dialogueInference ?? current.dialogueInference,
+      DEFAULT_DIALOGUE_INFERENCE
+    ),
+  };
+
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(TTS_GLOBAL_DEFAULTS_KEY, JSON.stringify(next));
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn localStorage
+    }
+  }
+  return next;
+}
+
+export function resetGlobalTtsDefaults(): GlobalTtsDefaults {
+  const base = getBuiltInTtsDefaults();
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.removeItem(TTS_GLOBAL_DEFAULTS_KEY);
+    } catch {
+      // ignore
+    }
+  }
+  return base;
+}
 
 export const VOICE_NUM_SYMBOLS: Record<PiperVietnameseVoiceId, number> = Object.fromEntries(
   VIETNAMESE_VOICE_MANIFEST.map((v) => [v.id, v.numSymbols])
@@ -1364,19 +1538,30 @@ export function getProjectVoiceSettings(project: Project): {
   normalizeNumbers: boolean;
   narrationTone: NarrationTone;
 } {
-  const narrationVoiceId = project.ttsNarrationVoiceId || DEFAULT_NARRATION_VOICE_ID;
-  const femaleVoiceId = project.ttsFemaleVoiceId || project.ttsVoiceId || DEFAULT_FEMALE_VOICE_ID;
-  const maleVoiceId = project.ttsMaleVoiceId || DEFAULT_MALE_VOICE_ID;
+  const globalDefaults = loadGlobalTtsDefaults();
+  const narrationVoiceId = project.ttsNarrationVoiceId || globalDefaults.narrationVoiceId;
+  const femaleVoiceId =
+    project.ttsFemaleVoiceId || project.ttsVoiceId || globalDefaults.femaleVoiceId;
+  const maleVoiceId = project.ttsMaleVoiceId || globalDefaults.maleVoiceId;
 
   const narrManifest = getVoiceManifestById(narrationVoiceId);
   const femaleManifest = getVoiceManifestById(femaleVoiceId);
   const maleManifest = getVoiceManifestById(maleVoiceId);
 
   // Sensible multi-speaker defaults on VITS v3 (Quang Huy=2 for male/narration, Ngọc Lan=0 for female)
-  const defaultMaleSid =
-    maleManifest.speakers.find((s) => s.gender === 'male')?.id ?? maleManifest.defaultSpeakerId;
   const defaultNarrSid =
-    narrManifest.speakers.find((s) => s.gender === 'male')?.id ?? narrManifest.defaultSpeakerId;
+    narrationVoiceId === globalDefaults.narrationVoiceId
+      ? globalDefaults.narrationSpeakerId
+      : narrManifest.speakers.find((s) => s.gender === 'male')?.id ?? narrManifest.defaultSpeakerId;
+  const defaultFemaleSid =
+    femaleVoiceId === globalDefaults.femaleVoiceId
+      ? globalDefaults.femaleSpeakerId
+      : femaleManifest.speakers.find((s) => s.gender === 'female')?.id ??
+        femaleManifest.defaultSpeakerId;
+  const defaultMaleSid =
+    maleVoiceId === globalDefaults.maleVoiceId
+      ? globalDefaults.maleSpeakerId
+      : maleManifest.speakers.find((s) => s.gender === 'male')?.id ?? maleManifest.defaultSpeakerId;
 
   return {
     narrationVoiceId,
@@ -1387,7 +1572,7 @@ export function getProjectVoiceSettings(project: Project): {
       narrManifest
     ),
     femaleSpeakerId: clampSpeakerId(
-      project.ttsFemaleSpeakerId ?? femaleManifest.defaultSpeakerId,
+      project.ttsFemaleSpeakerId ?? defaultFemaleSid,
       femaleManifest
     ),
     maleSpeakerId: clampSpeakerId(
@@ -1396,14 +1581,14 @@ export function getProjectVoiceSettings(project: Project): {
     ),
     narrationInference: clampInferenceParams(
       project.ttsNarrationInference,
-      DEFAULT_NARRATION_INFERENCE
+      globalDefaults.narrationInference
     ),
     dialogueInference: clampInferenceParams(
       project.ttsDialogueInference,
-      DEFAULT_DIALOGUE_INFERENCE
+      globalDefaults.dialogueInference
     ),
-    normalizeNumbers: Boolean(project.ttsNormalizeNumbers),
-    narrationTone: project.ttsNarrationTone || 'warm',
+    normalizeNumbers: project.ttsNormalizeNumbers ?? globalDefaults.normalizeNumbers,
+    narrationTone: project.ttsNarrationTone || globalDefaults.narrationTone,
   };
 }
 

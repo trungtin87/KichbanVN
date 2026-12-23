@@ -5044,5 +5044,1140 @@ export const STORYBOARD_SPRITE_META: Record<string, StoryboardSpriteMetaEntry> =
       "showcase",
       "pedestal"
     ]
+  },
+  "iso_yt_giuong_benh": {
+    "name": "Giường bệnh viện & Truyền dịch",
+    "group": "Isometric · Y tế & Thể thao",
+    "groupKey": "iso_yt",
+    "category": "prop",
+    "aspect": 1.0352,
+    "viewBox": "0 0 147 142",
+    "tags": [
+      "iso",
+      "yt",
+      "giuong",
+      "benh",
+      "vien",
+      "hospital",
+      "bed",
+      "iv",
+      "stand"
+    ]
+  },
+  "iso_yt_xe_lan": {
+    "name": "Xe lăn y tế",
+    "group": "Isometric · Y tế & Thể thao",
+    "groupKey": "iso_yt",
+    "category": "prop",
+    "aspect": 1.0926,
+    "viewBox": "0 0 118 108",
+    "tags": [
+      "iso",
+      "yt",
+      "xe",
+      "lan",
+      "y",
+      "te",
+      "benh",
+      "vien",
+      "wheelchair"
+    ]
+  },
+  "iso_yt_tu_thuoc": {
+    "name": "Tủ thuốc y tế chữ thập",
+    "group": "Isometric · Y tế & Thể thao",
+    "groupKey": "iso_yt",
+    "category": "prop",
+    "aspect": 0.8456,
+    "viewBox": "0 0 126 149",
+    "tags": [
+      "iso",
+      "yt",
+      "tu",
+      "thuoc",
+      "y",
+      "te",
+      "benh",
+      "vien",
+      "medicine",
+      "cabinet"
+    ]
+  },
+  "iso_yt_ghe_nha_khoa": {
+    "name": "Ghế khám phòng mạch",
+    "group": "Isometric · Y tế & Thể thao",
+    "groupKey": "iso_yt",
+    "category": "prop",
+    "aspect": 1.1538,
+    "viewBox": "0 0 120 104",
+    "tags": [
+      "iso",
+      "yt",
+      "ghe",
+      "kham",
+      "phong",
+      "mach",
+      "nha",
+      "khoa",
+      "clinic",
+      "chair"
+    ]
+  },
+  "iso_yt_ban_giao_vien": {
+    "name": "Bục giảng & Bàn giáo viên",
+    "group": "Isometric · Y tế & Thể thao",
+    "groupKey": "iso_yt",
+    "category": "prop",
+    "aspect": 1.3071,
+    "viewBox": "0 0 166 127",
+    "tags": [
+      "iso",
+      "yt",
+      "ban",
+      "giao",
+      "vien",
+      "buc",
+      "giang",
+      "classroom",
+      "teacher",
+      "desk"
+    ]
+  },
+  "iso_yt_gia_thi_nghiem": {
+    "name": "Bàn đọc thư viện 2 mặt",
+    "group": "Isometric · Y tế & Thể thao",
+    "groupKey": "iso_yt",
+    "category": "prop",
+    "aspect": 1.3629,
+    "viewBox": "0 0 169 124",
+    "tags": [
+      "iso",
+      "yt",
+      "ban",
+      "doc",
+      "thu",
+      "vien",
+      "library",
+      "table",
+      "lamp"
+    ]
+  },
+  "iso_yt_cot_bong_ro": {
+    "name": "Trụ bảng rổ sân trường",
+    "group": "Isometric · Y tế & Thể thao",
+    "groupKey": "iso_yt",
+    "category": "prop",
+    "aspect": 0.7752,
+    "viewBox": "0 0 100 129",
+    "tags": [
+      "iso",
+      "yt",
+      "cot",
+      "bong",
+      "ro",
+      "the",
+      "thao",
+      "basketball",
+      "hoop"
+    ]
+  },
+  "iso_yt_khung_thanh_bong": {
+    "name": "Khung thành bóng đá mini",
+    "group": "Isometric · Y tế & Thể thao",
+    "groupKey": "iso_yt",
+    "category": "prop",
+    "aspect": 1.1404,
+    "viewBox": "0 0 130 114",
+    "tags": [
+      "iso",
+      "yt",
+      "khung",
+      "thanh",
+      "bong",
+      "da",
+      "the",
+      "thao",
+      "soccer",
+      "goal"
+    ]
+  },
+  "iso_yt_may_chay_bo": {
+    "name": "Máy chạy bộ phòng gym",
+    "group": "Isometric · Y tế & Thể thao",
+    "groupKey": "iso_yt",
+    "category": "prop",
+    "aspect": 1.4516,
+    "viewBox": "0 0 135 93",
+    "tags": [
+      "iso",
+      "yt",
+      "may",
+      "chay",
+      "bo",
+      "gym",
+      "treadmill",
+      "fitness"
+    ]
+  },
+  "iso_yt_ghe_ta_gym": {
+    "name": "Ghế đẩy tạ & Thanh tạ",
+    "group": "Isometric · Y tế & Thể thao",
+    "groupKey": "iso_yt",
+    "category": "prop",
+    "aspect": 1.2857,
+    "viewBox": "0 0 126 98",
+    "tags": [
+      "iso",
+      "yt",
+      "ghe",
+      "day",
+      "ta",
+      "gym",
+      "bench",
+      "press"
+    ]
+  },
+  "iso_yt_ban_bong_ban": {
+    "name": "Bàn bóng bàn có lưới",
+    "group": "Isometric · Y tế & Thể thao",
+    "groupKey": "iso_yt",
+    "category": "prop",
+    "aspect": 1.4386,
+    "viewBox": "0 0 164 114",
+    "tags": [
+      "iso",
+      "yt",
+      "ban",
+      "bong",
+      "ban",
+      "the",
+      "thao",
+      "ping",
+      "pong",
+      "table"
+    ]
+  },
+  "iso_yt_cup_vinh_danh": {
+    "name": "Bục trao giải 1–2–3",
+    "group": "Isometric · Y tế & Thể thao",
+    "groupKey": "iso_yt",
+    "category": "prop",
+    "aspect": 1.3667,
+    "viewBox": "0 0 164 120",
+    "tags": [
+      "iso",
+      "yt",
+      "buc",
+      "trao",
+      "giai",
+      "podium",
+      "winners",
+      "123"
+    ]
+  },
+  "iso_ch_ke_sieu_thi": {
+    "name": "Kệ hàng siêu thị 2 mặt",
+    "group": "Isometric · Cửa hàng & Siêu thị",
+    "groupKey": "iso_ch",
+    "category": "prop",
+    "aspect": 1.127,
+    "viewBox": "0 0 142 126",
+    "tags": [
+      "iso",
+      "ch",
+      "ke",
+      "hang",
+      "sieu",
+      "thi",
+      "gondola",
+      "supermarket",
+      "shelf"
+    ]
+  },
+  "iso_ch_tu_mat_nuoc": {
+    "name": "Tủ mát cửa kính bán nước",
+    "group": "Isometric · Cửa hàng & Siêu thị",
+    "groupKey": "iso_ch",
+    "category": "prop",
+    "aspect": 0.8582,
+    "viewBox": "0 0 121 141",
+    "tags": [
+      "iso",
+      "ch",
+      "tu",
+      "mat",
+      "cua",
+      "kinh",
+      "sieu",
+      "thi",
+      "drink",
+      "cooler"
+    ]
+  },
+  "iso_ch_tu_banh_kem": {
+    "name": "Tủ kính bánh ngọt cafe",
+    "group": "Isometric · Cửa hàng & Siêu thị",
+    "groupKey": "iso_ch",
+    "category": "prop",
+    "aspect": 1.2478,
+    "viewBox": "0 0 141 113",
+    "tags": [
+      "iso",
+      "ch",
+      "tu",
+      "kinh",
+      "banh",
+      "ngot",
+      "cafe",
+      "bakery",
+      "display"
+    ]
+  },
+  "iso_ch_xe_day_sieu_thi": {
+    "name": "Xe đẩy siêu thị",
+    "group": "Isometric · Cửa hàng & Siêu thị",
+    "groupKey": "iso_ch",
+    "category": "prop",
+    "aspect": 1.1038,
+    "viewBox": "0 0 117 106",
+    "tags": [
+      "iso",
+      "ch",
+      "xe",
+      "day",
+      "sieu",
+      "thi",
+      "shopping",
+      "cart"
+    ]
+  },
+  "iso_ch_quay_tinh_tien": {
+    "name": "Quầy thu ngân băng chuyền",
+    "group": "Isometric · Cửa hàng & Siêu thị",
+    "groupKey": "iso_ch",
+    "category": "prop",
+    "aspect": 1.2566,
+    "viewBox": "0 0 142 113",
+    "tags": [
+      "iso",
+      "ch",
+      "quay",
+      "thu",
+      "ngan",
+      "bang",
+      "chuyen",
+      "checkout"
+    ]
+  },
+  "iso_ch_gia_treo_quan_ao": {
+    "name": "Giá treo quần áo shop",
+    "group": "Isometric · Cửa hàng & Siêu thị",
+    "groupKey": "iso_ch",
+    "category": "prop",
+    "aspect": 0.8803,
+    "viewBox": "0 0 103 117",
+    "tags": [
+      "iso",
+      "ch",
+      "gia",
+      "treo",
+      "quan",
+      "ao",
+      "shop",
+      "thoi",
+      "trang",
+      "rack"
+    ]
+  },
+  "iso_ch_ma_no_canh_shop": {
+    "name": "Bục ma-nơ-canh trưng bày",
+    "group": "Isometric · Cửa hàng & Siêu thị",
+    "groupKey": "iso_ch",
+    "category": "prop",
+    "aspect": 1.0526,
+    "viewBox": "0 0 120 114",
+    "tags": [
+      "iso",
+      "ch",
+      "ma",
+      "no",
+      "canh",
+      "shop",
+      "thoi",
+      "trang",
+      "mannequin"
+    ]
+  },
+  "iso_ch_ke_giay_dep": {
+    "name": "Kệ trưng bày giày dép",
+    "group": "Isometric · Cửa hàng & Siêu thị",
+    "groupKey": "iso_ch",
+    "category": "prop",
+    "aspect": 1.0833,
+    "viewBox": "0 0 130 120",
+    "tags": [
+      "iso",
+      "ch",
+      "ke",
+      "giay",
+      "dep",
+      "shop",
+      "shoe",
+      "display"
+    ]
+  },
+  "iso_ch_may_pha_ca_phe": {
+    "name": "Máy pha cà phê Espresso",
+    "group": "Isometric · Cửa hàng & Siêu thị",
+    "groupKey": "iso_ch",
+    "category": "prop",
+    "aspect": 1.1966,
+    "viewBox": "0 0 140 117",
+    "tags": [
+      "iso",
+      "ch",
+      "may",
+      "pha",
+      "ca",
+      "phe",
+      "espresso",
+      "coffee",
+      "machine"
+    ]
+  },
+  "iso_ch_may_tinh_tien_pos": {
+    "name": "Máy POS bán hàng & Két tiền",
+    "group": "Isometric · Cửa hàng & Siêu thị",
+    "groupKey": "iso_ch",
+    "category": "prop",
+    "aspect": 1.1792,
+    "viewBox": "0 0 125 106",
+    "tags": [
+      "iso",
+      "ch",
+      "may",
+      "tinh",
+      "tien",
+      "pos",
+      "ket",
+      "tien",
+      "cash",
+      "register"
+    ]
+  },
+  "iso_ch_thung_kem_tu_dong": {
+    "name": "Tủ kem nằm ngang mặt kính",
+    "group": "Isometric · Cửa hàng & Siêu thị",
+    "groupKey": "iso_ch",
+    "category": "prop",
+    "aspect": 1.2566,
+    "viewBox": "0 0 142 113",
+    "tags": [
+      "iso",
+      "ch",
+      "tu",
+      "kem",
+      "nam",
+      "ngang",
+      "ice",
+      "cream",
+      "freezer"
+    ]
+  },
+  "iso_ch_bang_menu_chu_a": {
+    "name": "Bảng menu chữ A đặt cửa",
+    "group": "Isometric · Cửa hàng & Siêu thị",
+    "groupKey": "iso_ch",
+    "category": "prop",
+    "aspect": 1.0103,
+    "viewBox": "0 0 98 97",
+    "tags": [
+      "iso",
+      "ch",
+      "bang",
+      "menu",
+      "chu",
+      "a",
+      "sidewalk",
+      "signboard"
+    ]
+  },
+  "iso_gd_bon_cau": {
+    "name": "Bồn cầu sứ nhà vệ sinh",
+    "group": "Isometric · Gia dụng & WC",
+    "groupKey": "iso_gd",
+    "category": "prop",
+    "aspect": 0.9065,
+    "viewBox": "0 0 97 107",
+    "tags": [
+      "iso",
+      "gd",
+      "bon",
+      "cau",
+      "nha",
+      "ve",
+      "sinh",
+      "wc",
+      "toilet"
+    ]
+  },
+  "iso_gd_lavabo_guong": {
+    "name": "Lavabo rửa mặt & Gương",
+    "group": "Isometric · Gia dụng & WC",
+    "groupKey": "iso_gd",
+    "category": "prop",
+    "aspect": 0.7926,
+    "viewBox": "0 0 107 135",
+    "tags": [
+      "iso",
+      "gd",
+      "lavabo",
+      "rua",
+      "mat",
+      "guong",
+      "nha",
+      "ve",
+      "sinh",
+      "sink",
+      "mirror"
+    ]
+  },
+  "iso_gd_voi_sen_tam": {
+    "name": "Khoang tắm đứng kính",
+    "group": "Isometric · Gia dụng & WC",
+    "groupKey": "iso_gd",
+    "category": "prop",
+    "aspect": 0.9536,
+    "viewBox": "0 0 144 151",
+    "tags": [
+      "iso",
+      "gd",
+      "voi",
+      "sen",
+      "tam",
+      "dung",
+      "shower",
+      "cabin"
+    ]
+  },
+  "iso_gd_dieu_hoa_treo": {
+    "name": "Máy điều hòa gắn tường",
+    "group": "Isometric · Gia dụng & WC",
+    "groupKey": "iso_gd",
+    "category": "prop",
+    "aspect": 1.3333,
+    "viewBox": "0 0 128 96",
+    "tags": [
+      "iso",
+      "gd",
+      "may",
+      "lanh",
+      "dieu",
+      "hoa",
+      "gan",
+      "tuong",
+      "ac",
+      "unit"
+    ]
+  },
+  "iso_gd_cuc_nong_dieu_hoa": {
+    "name": "Cục nóng điều hòa ban công",
+    "group": "Isometric · Gia dụng & WC",
+    "groupKey": "iso_gd",
+    "category": "prop",
+    "aspect": 1.1481,
+    "viewBox": "0 0 124 108",
+    "tags": [
+      "iso",
+      "gd",
+      "cuc",
+      "nong",
+      "dieu",
+      "hoa",
+      "ac",
+      "condenser"
+    ]
+  },
+  "iso_gd_quat_dung": {
+    "name": "Quạt cây đứng",
+    "group": "Isometric · Gia dụng & WC",
+    "groupKey": "iso_gd",
+    "category": "prop",
+    "aspect": 0.6504,
+    "viewBox": "0 0 80 123",
+    "tags": [
+      "iso",
+      "gd",
+      "quat",
+      "cay",
+      "dung",
+      "fan",
+      "standing"
+    ]
+  },
+  "iso_gd_tivi_treo_tuong": {
+    "name": "Tivi treo tường mỏng",
+    "group": "Isometric · Gia dụng & WC",
+    "groupKey": "iso_gd",
+    "category": "prop",
+    "aspect": 1.055,
+    "viewBox": "0 0 115 109",
+    "tags": [
+      "iso",
+      "gd",
+      "tivi",
+      "treo",
+      "tuong",
+      "wall",
+      "tv",
+      "flat",
+      "screen"
+    ]
+  },
+  "iso_gd_ke_giay_dep": {
+    "name": "Tủ giày lối vào nhà",
+    "group": "Isometric · Gia dụng & WC",
+    "groupKey": "iso_gd",
+    "category": "prop",
+    "aspect": 1.1304,
+    "viewBox": "0 0 130 115",
+    "tags": [
+      "iso",
+      "gd",
+      "tu",
+      "giay",
+      "loi",
+      "vao",
+      "shoe",
+      "cabinet"
+    ]
+  },
+  "iso_gd_gia_phoi_do": {
+    "name": "Giá phơi quần áo ban công",
+    "group": "Isometric · Gia dụng & WC",
+    "groupKey": "iso_gd",
+    "category": "prop",
+    "aspect": 1.1273,
+    "viewBox": "0 0 124 110",
+    "tags": [
+      "iso",
+      "gd",
+      "gia",
+      "phoi",
+      "quan",
+      "ao",
+      "ban",
+      "cong",
+      "drying",
+      "rack"
+    ]
+  },
+  "iso_gd_noi_com_bep_mini": {
+    "name": "Bếp gas mini & Nồi nấu",
+    "group": "Isometric · Gia dụng & WC",
+    "groupKey": "iso_gd",
+    "category": "prop",
+    "aspect": 1.5281,
+    "viewBox": "0 0 136 89",
+    "tags": [
+      "iso",
+      "gd",
+      "bep",
+      "gas",
+      "mini",
+      "noi",
+      "nau",
+      "stove",
+      "pot"
+    ]
+  },
+  "iso_gd_lo_vi_song": {
+    "name": "Lò vi sóng đặt bàn",
+    "group": "Isometric · Gia dụng & WC",
+    "groupKey": "iso_gd",
+    "category": "prop",
+    "aspect": 1.2252,
+    "viewBox": "0 0 136 111",
+    "tags": [
+      "iso",
+      "gd",
+      "lo",
+      "vi",
+      "song",
+      "microwave",
+      "kitchen"
+    ]
+  },
+  "iso_gd_thung_nuoc_binh": {
+    "name": "Cây nước nóng lạnh",
+    "group": "Isometric · Gia dụng & WC",
+    "groupKey": "iso_gd",
+    "category": "prop",
+    "aspect": 0.8,
+    "viewBox": "0 0 100 125",
+    "tags": [
+      "iso",
+      "gd",
+      "cay",
+      "nuoc",
+      "nong",
+      "lanh",
+      "van",
+      "phong",
+      "water",
+      "dispenser"
+    ]
+  },
+  "iso_cn_cum_server_3": {
+    "name": "Cụm 3 tủ Server trung tâm",
+    "group": "Isometric · Công nghệ & Sci-Fi",
+    "groupKey": "iso_cn",
+    "category": "prop",
+    "aspect": 1.0268,
+    "viewBox": "0 0 153 149",
+    "tags": [
+      "iso",
+      "cn",
+      "cum",
+      "3",
+      "tu",
+      "server",
+      "data",
+      "center",
+      "cloud"
+    ]
+  },
+  "iso_cn_tram_sac_xe_dien": {
+    "name": "Trụ sạc xe điện (EV)",
+    "group": "Isometric · Công nghệ & Sci-Fi",
+    "groupKey": "iso_cn",
+    "category": "prop",
+    "aspect": 0.8291,
+    "viewBox": "0 0 97 117",
+    "tags": [
+      "iso",
+      "cn",
+      "tru",
+      "sac",
+      "xe",
+      "dien",
+      "ev",
+      "charger",
+      "station"
+    ]
+  },
+  "iso_cn_tuabin_gio": {
+    "name": "Cột tua-bin điện gió",
+    "group": "Isometric · Công nghệ & Sci-Fi",
+    "groupKey": "iso_cn",
+    "category": "prop",
+    "aspect": 0.7848,
+    "viewBox": "0 0 124 158",
+    "tags": [
+      "iso",
+      "cn",
+      "tuabin",
+      "dien",
+      "gio",
+      "nang",
+      "luong",
+      "sach",
+      "wind",
+      "turbine"
+    ]
+  },
+  "iso_cn_tram_radar": {
+    "name": "Chảo ăng-ten vệ tinh",
+    "group": "Isometric · Công nghệ & Sci-Fi",
+    "groupKey": "iso_cn",
+    "category": "prop",
+    "aspect": 0.8214,
+    "viewBox": "0 0 115 140",
+    "tags": [
+      "iso",
+      "cn",
+      "chao",
+      "ang",
+      "ten",
+      "ve",
+      "tinh",
+      "radar",
+      "satellite",
+      "dish"
+    ]
+  },
+  "iso_cn_robot_canh_tay": {
+    "name": "Cánh tay robot công nghiệp",
+    "group": "Isometric · Công nghệ & Sci-Fi",
+    "groupKey": "iso_cn",
+    "category": "prop",
+    "aspect": 0.9175,
+    "viewBox": "0 0 89 97",
+    "tags": [
+      "iso",
+      "cn",
+      "canh",
+      "tay",
+      "robot",
+      "cong",
+      "nghiep",
+      "robotic",
+      "arm"
+    ]
+  },
+  "iso_cn_bang_chuyen_thung": {
+    "name": "Băng chuyền có thùng hàng",
+    "group": "Isometric · Công nghệ & Sci-Fi",
+    "groupKey": "iso_cn",
+    "category": "prop",
+    "aspect": 1.3534,
+    "viewBox": "0 0 157 116",
+    "tags": [
+      "iso",
+      "cn",
+      "bang",
+      "chuyen",
+      "nha",
+      "may",
+      "conveyor",
+      "belt"
+    ]
+  },
+  "iso_cn_tram_phat_song": {
+    "name": "Tháp phát sóng viễn thông",
+    "group": "Isometric · Công nghệ & Sci-Fi",
+    "groupKey": "iso_cn",
+    "category": "prop",
+    "aspect": 0.7706,
+    "viewBox": "0 0 131 170",
+    "tags": [
+      "iso",
+      "cn",
+      "thap",
+      "phat",
+      "song",
+      "vien",
+      "thong",
+      "telecom",
+      "tower"
+    ]
+  },
+  "iso_cn_drone_bay": {
+    "name": "Drone giao hàng / quay phim",
+    "group": "Isometric · Công nghệ & Sci-Fi",
+    "groupKey": "iso_cn",
+    "category": "prop",
+    "aspect": 1.4472,
+    "viewBox": "0 0 178 123",
+    "tags": [
+      "iso",
+      "cn",
+      "drone",
+      "bay",
+      "giao",
+      "hang",
+      "uav",
+      "quadcopter"
+    ]
+  },
+  "iso_cn_buong_thang_may": {
+    "name": "Cửa thang máy 2 cánh",
+    "group": "Isometric · Công nghệ & Sci-Fi",
+    "groupKey": "iso_cn",
+    "category": "prop",
+    "aspect": 0.7877,
+    "viewBox": "0 0 115 146",
+    "tags": [
+      "iso",
+      "cn",
+      "cua",
+      "thang",
+      "may",
+      "chung",
+      "cu",
+      "van",
+      "phong",
+      "elevator"
+    ]
+  },
+  "iso_cn_cong_an_ninh": {
+    "name": "Barie kiểm soát ra vào",
+    "group": "Isometric · Công nghệ & Sci-Fi",
+    "groupKey": "iso_cn",
+    "category": "prop",
+    "aspect": 1.4674,
+    "viewBox": "0 0 135 92",
+    "tags": [
+      "iso",
+      "cn",
+      "barie",
+      "kiem",
+      "soat",
+      "ra",
+      "vao",
+      "security",
+      "gate"
+    ]
+  },
+  "iso_cn_cay_kiosk_cam_ung": {
+    "name": "Kiosk màn hình cảm ứng",
+    "group": "Isometric · Công nghệ & Sci-Fi",
+    "groupKey": "iso_cn",
+    "category": "prop",
+    "aspect": 0.8487,
+    "viewBox": "0 0 101 119",
+    "tags": [
+      "iso",
+      "cn",
+      "kiosk",
+      "man",
+      "hinh",
+      "cam",
+      "ung",
+      "tra",
+      "cuu"
+    ]
+  },
+  "iso_cn_tram_may_tinh_tron": {
+    "name": "Trạm điều khiển đa màn hình",
+    "group": "Isometric · Công nghệ & Sci-Fi",
+    "groupKey": "iso_cn",
+    "category": "prop",
+    "aspect": 0.9565,
+    "viewBox": "0 0 110 115",
+    "tags": [
+      "iso",
+      "cn",
+      "tram",
+      "dieu",
+      "khien",
+      "trung",
+      "tam",
+      "control",
+      "desk"
+    ]
+  },
+  "iso_dp_tru_nuoc_cuu_hoa": {
+    "name": "Trụ nước cứu hỏa vỉa hè",
+    "group": "Isometric · Đường phố & Dã ngoại",
+    "groupKey": "iso_dp",
+    "category": "prop",
+    "aspect": 0.9302,
+    "viewBox": "0 0 80 86",
+    "tags": [
+      "iso",
+      "dp",
+      "tru",
+      "nuoc",
+      "cuu",
+      "hoa",
+      "fire",
+      "hydrant"
+    ]
+  },
+  "iso_dp_bien_bao_cam": {
+    "name": "Biển báo giao thông tròn",
+    "group": "Isometric · Đường phố & Dã ngoại",
+    "groupKey": "iso_dp",
+    "category": "prop",
+    "aspect": 0.625,
+    "viewBox": "0 0 80 128",
+    "tags": [
+      "iso",
+      "dp",
+      "bien",
+      "bao",
+      "giao",
+      "thong",
+      "traffic",
+      "sign"
+    ]
+  },
+  "iso_dp_cho_de_xe_dap": {
+    "name": "Giá sắt để xe đạp công cộng",
+    "group": "Isometric · Đường phố & Dã ngoại",
+    "groupKey": "iso_dp",
+    "category": "prop",
+    "aspect": 1.4554,
+    "viewBox": "0 0 147 101",
+    "tags": [
+      "iso",
+      "dp",
+      "gia",
+      "de",
+      "xe",
+      "dap",
+      "cong",
+      "cong",
+      "bike",
+      "rack"
+    ]
+  },
+  "iso_dp_cabin_dien_thoai": {
+    "name": "Buồng điện thoại công cộng",
+    "group": "Isometric · Đường phố & Dã ngoại",
+    "groupKey": "iso_dp",
+    "category": "prop",
+    "aspect": 0.8269,
+    "viewBox": "0 0 129 156",
+    "tags": [
+      "iso",
+      "dp",
+      "buong",
+      "dien",
+      "thoai",
+      "cong",
+      "cong",
+      "phone",
+      "booth"
+    ]
+  },
+  "iso_dp_nap_cong_tron": {
+    "name": "Nắp hố ga mặt đường",
+    "group": "Isometric · Đường phố & Dã ngoại",
+    "groupKey": "iso_dp",
+    "category": "prop",
+    "aspect": 1.3375,
+    "viewBox": "0 0 107 80",
+    "tags": [
+      "iso",
+      "dp",
+      "nap",
+      "ho",
+      "ga",
+      "mat",
+      "duong",
+      "manhole",
+      "cover"
+    ]
+  },
+  "iso_dp_cay_dua_nhiet_doi": {
+    "name": "Cây dừa / cọ ven biển",
+    "group": "Isometric · Đường phố & Dã ngoại",
+    "groupKey": "iso_dp",
+    "category": "prop",
+    "aspect": 0.8276,
+    "viewBox": "0 0 120 145",
+    "tags": [
+      "iso",
+      "dp",
+      "cay",
+      "dua",
+      "co",
+      "ven",
+      "bien",
+      "palm",
+      "tree"
+    ]
+  },
+  "iso_dp_xuong_rong_chau": {
+    "name": "Cụm cây xương rồng",
+    "group": "Isometric · Đường phố & Dã ngoại",
+    "groupKey": "iso_dp",
+    "category": "prop",
+    "aspect": 0.8738,
+    "viewBox": "0 0 90 103",
+    "tags": [
+      "iso",
+      "dp",
+      "xuong",
+      "rong",
+      "sa",
+      "mac",
+      "cactus"
+    ]
+  },
+  "iso_dp_dong_lua_trai": {
+    "name": "Đống lửa trại dã ngoại",
+    "group": "Isometric · Đường phố & Dã ngoại",
+    "groupKey": "iso_dp",
+    "category": "prop",
+    "aspect": 1.15,
+    "viewBox": "0 0 92 80",
+    "tags": [
+      "iso",
+      "dp",
+      "dong",
+      "lua",
+      "trai",
+      "cam",
+      "trai",
+      "campfire"
+    ]
+  },
+  "iso_dp_ban_picnic_go": {
+    "name": "Bàn picnic gỗ công viên",
+    "group": "Isometric · Đường phố & Dã ngoại",
+    "groupKey": "iso_dp",
+    "category": "prop",
+    "aspect": 1.537,
+    "viewBox": "0 0 166 108",
+    "tags": [
+      "iso",
+      "dp",
+      "ban",
+      "picnic",
+      "go",
+      "cong",
+      "vien",
+      "picnic",
+      "table"
+    ]
+  },
+  "iso_dp_cung_duong_da": {
+    "name": "Lối đá bước dạo sân vườn",
+    "group": "Isometric · Đường phố & Dã ngoại",
+    "groupKey": "iso_dp",
+    "category": "prop",
+    "aspect": 1.3563,
+    "viewBox": "0 0 118 87",
+    "tags": [
+      "iso",
+      "dp",
+      "loi",
+      "da",
+      "buoc",
+      "dao",
+      "san",
+      "vuon",
+      "stepping",
+      "stones"
+    ]
+  },
+  "iso_dp_ngoi_den_da_nhat": {
+    "name": "Đèn đá sân vườn Á Đông",
+    "group": "Isometric · Đường phố & Dã ngoại",
+    "groupKey": "iso_dp",
+    "category": "prop",
+    "aspect": 0.8889,
+    "viewBox": "0 0 96 108",
+    "tags": [
+      "iso",
+      "dp",
+      "den",
+      "da",
+      "san",
+      "vuon",
+      "stone",
+      "lantern"
+    ]
+  },
+  "iso_dp_cua_hang_xang": {
+    "name": "Trụ bơm xăng (Gas Pump)",
+    "group": "Isometric · Đường phố & Dã ngoại",
+    "groupKey": "iso_dp",
+    "category": "prop",
+    "aspect": 0.8803,
+    "viewBox": "0 0 103 117",
+    "tags": [
+      "iso",
+      "dp",
+      "tru",
+      "bom",
+      "xang",
+      "gas",
+      "station",
+      "pump"
+    ]
   }
 };

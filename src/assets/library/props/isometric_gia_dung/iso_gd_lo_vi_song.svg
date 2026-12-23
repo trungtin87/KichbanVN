@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 136 111" width="136" height="111">
+  <title>Lò vi sóng đặt bàn</title>
+  <g transform="translate(56 42.5)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-42,21 23.1,53.6 23.1,25 -42,-7.5" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="65.1,32.6 23.1,53.6 23.1,25 65.1,4.1" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-28.5 65.1,4.1 23.1,25 -42,-7.5" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-36.1,18.5 2.1,37.7 2.1,19.6 -36.1,0.5" fill="#E5E7EB" stroke="#111827" stroke-width="1.7" />
+        <polygon points="6.7,40 17.6,45.4 17.6,27.4 6.7,22" fill="#9CA3AF" stroke="#111827" stroke-width="1.4" />
+      </g>
+</svg>

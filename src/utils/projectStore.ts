@@ -1,13 +1,13 @@
 import { Project } from '../types/storyboard';
-import { createSintelOfficialProject } from '../data/sintelPreset';
+import { BRICK_STEEL_PROJECT_ID, createBrickSteelOfficialProject } from '../data/brickSteelPreset';
 
 export const LEGACY_PROJECTS_KEY = 'inkboard_projects_v4';
 const DB_NAME = 'inkboard_projects_db';
 const DB_VERSION = 1;
 const PROJECTS_STORE = 'projects';
 const META_STORE = 'meta';
-const OFFICIAL_SAMPLE_MIGRATION_KEY = 'official_template_sintel_v1';
-const LEGACY_DEMO_ID = 'proj_demo_cafe';
+const OFFICIAL_SAMPLE_MIGRATION_KEY = 'official_template_brick_steel_v1';
+const LEGACY_DEMO_IDS = new Set(['proj_demo_cafe', 'proj_sintel_official']);
 
 export function cloneSnapshot<T>(value: T): T {
   if (typeof structuredClone === 'function') {
@@ -24,17 +24,13 @@ export function migrateLegacyDemoInList(list: Project[]): {
   projects: Project[];
   changed: boolean;
 } {
-  const hasOfficial = list.some((p) => p.id === 'proj_sintel_official');
-  const hasLegacyDemo = list.some((p) => p.id === LEGACY_DEMO_ID);
+  const hasOfficial = list.some((p) => p.id === BRICK_STEEL_PROJECT_ID);
   if (hasOfficial) {
     return { projects: list, changed: false };
   }
-  const sintel = createSintelOfficialProject();
-  if (hasLegacyDemo) {
-    const remaining = list.filter((p) => p.id !== LEGACY_DEMO_ID);
-    return { projects: [sintel, ...remaining], changed: true };
-  }
-  return { projects: [sintel, ...list], changed: true };
+  const brickSteel = createBrickSteelOfficialProject();
+  const remaining = list.filter((p) => !LEGACY_DEMO_IDS.has(p.id));
+  return { projects: [brickSteel, ...remaining], changed: true };
 }
 
 export function readLegacyLocalProjects(): Project[] {

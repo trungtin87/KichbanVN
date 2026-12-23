@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 142 113" width="142" height="113">
+  <title>Quầy thu ngân băng chuyền</title>
+  <g transform="translate(43.4 41.6)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-29.4,14.7 54.6,56.7 54.6,29.1 -29.4,-12.9" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="84,42 54.6,56.7 54.6,29.1 84,14.4" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-27.6 84,14.4 54.6,29.1 -29.4,-12.9" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-0.6,-21.7 48.4,2.8 31.6,11.2 -17.4,-13.3" fill="#111827" stroke="#111827" stroke-width="1.4" />
+        <polygon points="37.2,14 54.6,22.7 54.6,11.9 37.2,3.2" fill="#FFFFFF" stroke="#111827" stroke-width="1.6" />
+        <polygon points="72,14 54.6,22.7 54.6,11.9 72,3.2" fill="#9CA3AF" stroke="#111827" stroke-width="1.6" />
+        <polygon points="54.6,-5.5 72,3.2 54.6,11.9 37.2,3.2" fill="#FFFFFF" stroke="#111827" stroke-width="1.6" />
+      </g>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 164 120" width="164" height="120">
+  <title>Bục trao giải 1–2–3</title>
+  <g transform="translate(48 37.4)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-34,17 0,34 0,10.6 -34,-6.4" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="34,17 0,34 0,10.6 34,-6.4" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-23.4 34,-6.4 0,10.6 -34,-6.4" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,34 34,51 34,15.9 0,-1.1" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="68,34 34,51 34,15.9 68,-1.1" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="34,-18.1 68,-1.1 34,15.9 0,-1.1" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="34,51 68,68 68,51.9 34,34.9" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="102,51 68,68 68,51.9 102,34.9" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="68,17.9 102,34.9 68,51.9 34,34.9" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <text x="17" y="23.8" text-anchor="middle" font-size="18" font-weight="800" fill="#111827">1</text>
+        <text x="-17" y="13.8" text-anchor="middle" font-size="16" font-weight="800" fill="#111827">2</text>
+        <text x="51" y="51.7" text-anchor="middle" font-size="15" font-weight="800" fill="#111827">3</text>
+      </g>
+</svg>

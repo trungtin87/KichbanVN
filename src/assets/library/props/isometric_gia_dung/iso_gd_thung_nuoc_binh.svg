@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 125" width="100" height="125">
+  <title>Cây nước nóng lạnh</title>
+  <g transform="translate(49.7 64.1)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-35.7,28.4 0,46.2 0,-3.3 -35.7,-21.1" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="35.7,28.4 0,46.2 0,-3.3 35.7,-21.1" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-39 35.7,-21.1 0,-3.3 -35.7,-21.1" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-30.2,4.7 -5.9,16.9 -5.9,0.7 -30.2,-11.5" fill="#E5E7EB" stroke="#111827" stroke-width="1.5" />
+        <path d="M -14.5 -42.8 L -14.5 -20.9 A 14.5 7.3 0 0 0 14.5 -20.9 L 14.5 -42.8 Z" fill="#E5E7EB" stroke="#111827" stroke-width="1.8" />
+        <path d="M 0 -35.6 L 0 -13.7 A 14.5 7.3 0 0 0 14.5 -20.9 L 14.5 -42.8 A 14.5 7.3 0 0 1 0 -35.6 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M -14.5 -42.8 L -14.5 -20.9 A 14.5 7.3 0 0 0 14.5 -20.9 L 14.5 -42.8 Z" fill="none" stroke="#111827" stroke-width="1.8" />
+        <ellipse cx="0" cy="-42.8" rx="14.5" ry="7.3" fill="#E5E7EB" stroke="#111827" stroke-width="1.8" />
+      </g>
+</svg>
