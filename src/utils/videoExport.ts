@@ -43,15 +43,32 @@ import {
 import { findMouthPack, resolveMouthVariant } from './mouthPacks';
 import { MouthGraphic } from '../components/vector/MouthGraphic';
 import { VectorCharacter } from '../components/vector/VectorCharacter';
+import {
+  cleanupFfmpegWorkDir,
+  deleteFfmpegFilesSafe,
+  encodeAudioBufferToWav,
+  getSharedFFmpeg,
+  isFfmpegMemoryError,
+  resetSharedFFmpeg,
+} from './ffmpegLoader';
+
+export type VideoExportStage = 'tts' | 'load' | 'render' | 'encode' | 'mux' | 'done';
+export type VideoExportResolution = '720p' | '1080p';
+export type VideoExportScope = 'all' | 'current';
 
 export interface VideoRenderProgress {
+  stage: VideoExportStage;
   currentShot: number;
   totalShots: number;
   percent: number;
   status: string;
+  coreModeLabel?: string;
 }
 
 export interface VideoRenderOptions {
+  scope?: VideoExportScope;
+  currentShotIndex?: number;
+  resolution?: VideoExportResolution;
   speed?: number;
   showSubtitles?: boolean;
   enableLipSync?: boolean;
@@ -73,67 +90,8 @@ export interface VideoRenderOptions {
   onProgress?: (progress: VideoRenderProgress) => void;
 }
 
-function pickMimeCandidates(hasAudio: boolean): Array<{ mimeType: string; ext: string }> {
-  if (typeof MediaRecorder === 'undefined') return [];
-  // Prefer VP8 first because software/mobile/iframe WebM encoders handle VP8 far more reliably than VP9.
-  const candidates = hasAudio
-    ? [
-        { mimeType: 'video/webm;codecs=vp8,opus', ext: 'webm' },
-        { mimeType: 'video/webm;codecs=vp9,opus', ext: 'webm' },
-        { mimeType: 'video/webm', ext: 'webm' },
-        { mimeType: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', ext: 'mp4' },
-        { mimeType: 'video/mp4', ext: 'mp4' },
-      ]
-    : [
-        { mimeType: 'video/webm;codecs=vp8', ext: 'webm' },
-        { mimeType: 'video/webm;codecs=vp9', ext: 'webm' },
-        { mimeType: 'video/webm', ext: 'webm' },
-        { mimeType: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4' },
-        { mimeType: 'video/mp4', ext: 'mp4' },
-      ];
-  const supported = candidates.filter((c) => {
-    try {
-      return MediaRecorder.isTypeSupported(c.mimeType);
-    } catch {
-      return false;
-    }
-  });
-  return [...supported, { mimeType: '', ext: 'webm' }];
-}
-
-function createMediaRecorderWithFallback(
-  stream: MediaStream,
-  hasAudio: boolean,
-  targetBitrate: number
-): { recorder: MediaRecorder; ext: string; mimeType: string } {
-  const candidates = pickMimeCandidates(hasAudio);
-  if (candidates.length === 0) {
-    throw new Error('Trình duyệt này chưa hỗ trợ ghi hình MediaRecorder.');
-  }
-  let lastErr: unknown = null;
-  for (const cand of candidates) {
-    try {
-      const options: MediaRecorderOptions = cand.mimeType
-        ? { mimeType: cand.mimeType, videoBitsPerSecond: targetBitrate }
-        : { videoBitsPerSecond: targetBitrate };
-      const recorder = new MediaRecorder(stream, options);
-      const inferredExt = (recorder.mimeType || cand.mimeType || '').includes('mp4') ? 'mp4' : cand.ext;
-      return { recorder, ext: inferredExt, mimeType: recorder.mimeType || cand.mimeType };
-    } catch (err) {
-      lastErr = err;
-    }
-  }
-  try {
-    const recorder = new MediaRecorder(stream);
-    const inferredExt = (recorder.mimeType || '').includes('mp4') ? 'mp4' : 'webm';
-    return { recorder, ext: inferredExt, mimeType: recorder.mimeType || '' };
-  } catch (err) {
-    lastErr = err;
-  }
-  throw new Error(
-    `Không thể khởi tạo bộ ghi video trên trình duyệt (${lastErr instanceof Error ? lastErr.message : 'không rõ lỗi'}).`
-  );
-}
+const WORK_DIR = '/work';
+const SAMPLE_RATE = 44100;
 
 function loadSvgAsImage(svgMarkup: string, label = 'khung hình'): Promise<HTMLImageElement> {
   const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
@@ -160,14 +118,38 @@ function loadSvgAsImage(svgMarkup: string, label = 'khung hình'): Promise<HTMLI
       settled = true;
       window.clearTimeout(timer);
       URL.revokeObjectURL(url);
-      reject(new Error(`Không thể giải mã SVG khi xuất video (${label}). Hãy kiểm tra ảnh hoặc bộ miệng tùy chỉnh.`));
+      reject(new Error(`Không thể giải mã hình ảnh SVG (${label}). Hãy kiểm tra tài sản SVG/PNG trong cảnh này.`));
     };
     img.src = url;
   });
 }
 
+function wrapSubtitleLines(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number
+): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const lines: string[] = [];
+  let line = words[0];
+  for (let i = 1; i < words.length; i++) {
+    const candidate = `${line} ${words[i]}`;
+    if (ctx.measureText(candidate).width <= maxWidth) {
+      line = candidate;
+    } else {
+      lines.push(line);
+      line = words[i];
+    }
+  }
+  lines.push(line);
+  return lines.slice(0, 3);
+}
+
 interface CachedSubtitleLayout {
-  key: string;
+  text: string;
+  width: number;
+  height: number;
   lines: string[];
   boxX: number;
   boxY: number;
@@ -186,44 +168,29 @@ function drawSubtitleOverlay(
   height: number,
   cacheRef?: { current: CachedSubtitleLayout | null }
 ) {
-  const trimmed = text.trim();
-  if (!trimmed) return;
-  const cacheKey = `${width}x${height}:${trimmed}`;
-  let layout = cacheRef?.current?.key === cacheKey ? cacheRef.current : null;
-
-  const fontSize = layout
-    ? layout.fontSize
-    : Math.max(16, Math.round(Math.min(width, height) * 0.036));
-  ctx.font = `600 ${fontSize}px "Plus Jakarta Sans", Arial, sans-serif`;
+  const clean = text.trim();
+  if (!clean) return;
+  const fontSize = Math.max(16, Math.round(height * 0.036));
+  const lineH = Math.round(fontSize * 1.32);
+  ctx.font = `600 ${fontSize}px "Plus Jakarta Sans", "Inter", system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  if (!layout) {
-    const maxBoxW = width * 0.86;
-    const words = trimmed.split(/\s+/).filter(Boolean);
-    const lines: string[] = [];
-    let line = '';
-    for (const w of words) {
-      const test = line ? `${line} ${w}` : w;
-      if (ctx.measureText(test).width <= maxBoxW - 36) {
-        line = test;
-      } else {
-        if (line) lines.push(line);
-        line = w;
-      }
-    }
-    if (line) lines.push(line);
-
-    const lineH = fontSize * 1.32;
-    const padX = Math.round(fontSize * 0.9);
-    const padY = Math.round(fontSize * 0.5);
-    const textW = Math.max(...lines.map((ln) => ctx.measureText(ln).width), 40);
-    const boxW = Math.min(maxBoxW, textW + padX * 2);
+  let layout = cacheRef?.current;
+  if (!layout || layout.text !== clean || layout.width !== width || layout.height !== height) {
+    const lines = wrapSubtitleLines(ctx, clean, width * 0.8);
+    if (lines.length === 0) return;
+    const padX = Math.round(fontSize * 1.15);
+    const padY = Math.round(fontSize * 0.48);
+    const maxLineW = Math.max(...lines.map((l) => ctx.measureText(l).width));
+    const boxW = Math.min(width * 0.92, maxLineW + padX * 2);
     const boxH = lines.length * lineH + padY * 2;
     const boxX = (width - boxW) / 2;
-    const boxY = height - boxH - Math.round(height * 0.045);
+    const boxY = height - boxH - Math.round(height * 0.055);
     layout = {
-      key: cacheKey,
+      text: clean,
+      width,
+      height,
       lines,
       boxX,
       boxY,
@@ -239,7 +206,7 @@ function drawSubtitleOverlay(
 
   ctx.save();
   ctx.fillStyle = 'rgba(0, 0, 0, 0.74)';
-  const { boxX, boxY, boxW, boxH, radius: r, lines, padY, lineH } = layout;
+  const { boxX, boxY, boxW, boxH, radius: r, lines, padY } = layout;
   ctx.beginPath();
   if (typeof ctx.roundRect === 'function') {
     ctx.roundRect(boxX, boxY, boxW, boxH, r);
@@ -277,22 +244,6 @@ async function runWithConcurrency<T>(
   await Promise.all(workers);
 }
 
-interface PreparedShotFrames {
-  shot: Shot;
-  plan: ShotLipSyncPlan;
-  hasVisemes: boolean;
-  hasPackOverrides: boolean;
-  effectiveSec: number;
-  durationMs: number;
-  startTimelineMs: number;
-  fallbackSubtitle: string;
-  bg: string;
-  idleImg: HTMLImageElement;
-  imagesByState: Map<string, HTMLImageElement>;
-  cameraMotion: ShotCameraMotion;
-  transitionOut: ShotTransition;
-}
-
 function drawShotImageWithCamera(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
@@ -320,21 +271,88 @@ function drawShotImageWithCamera(
   ctx.restore();
 }
 
+function canvasToJpegBytes(canvas: HTMLCanvasElement, quality = 0.9): Promise<Uint8Array> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      async (blob) => {
+        if (!blob) {
+          reject(new Error('Không thể chụp khung hình JPEG từ canvas.'));
+          return;
+        }
+        try {
+          resolve(new Uint8Array(await blob.arrayBuffer()));
+        } catch (err) {
+          reject(err);
+        }
+      },
+      'image/jpeg',
+      quality
+    );
+  });
+}
+
+function quantizeCameraKey(rect: CameraKeyframeRect): string {
+  return `${rect.x.toFixed(4)}:${rect.y.toFixed(4)}:${rect.zoom.toFixed(4)}`;
+}
+
+interface ShotPlanMeta {
+  shot: Shot;
+  originalIndex: number;
+  plan: ShotLipSyncPlan;
+  hasVisemes: boolean;
+  hasPackOverrides: boolean;
+  effectiveSec: number;
+  durationMs: number;
+  frameCount: number;
+  startTimelineMs: number;
+  fallbackSubtitle: string;
+  bg: string;
+  cameraMotion: ShotCameraMotion;
+  transitionOut: ShotTransition;
+}
+
+const BUILTIN_NARRATOR_CHARS = new Set([
+  'adult-male',
+  'adult-female',
+  'kid-male',
+  'kid-female',
+  'trixcy',
+  'jim',
+  'niko',
+  'luna',
+  'alex',
+  'maya',
+  'mina',
+]);
+
 /**
- * Renders the full storyboard animatic directly in the browser using pure SVG -> Canvas -> MediaRecorder.
- * Includes script-driven lip-sync viseme animation and auto-aligned dialogue timing.
+ * Kết xuất video storyboard trực tiếp thành file .mp4 bằng FFmpeg.wasm.
+ * - Lazy-load FFmpeg.wasm chỉ khi bấm xuất (không làm phình bundle khởi động hay PWA precache).
+ * - Trộn giọng đọc Piper WASM + nhạc nền bằng OfflineAudioContext thành WAV 16-bit PCM.
+ * - Render và mã hóa H.264 từng cảnh một, xóa frame JPEG tạm ngay sau mỗi cảnh để tiết kiệm RAM.
  */
 export async function exportProjectToVideo(
   project: Project,
   options: VideoRenderOptions = {}
-): Promise<{ ext: string; filename: string; warning?: string }> {
+): Promise<{
+  ext: 'mp4';
+  filename: string;
+  warning?: string;
+  modeLabel: string;
+  resolution: VideoExportResolution;
+  fps: number;
+  shotCount: number;
+}> {
   const defaultVoices = getProjectVoiceSettings(project);
   const {
+    scope = 'all',
+    currentShotIndex = 0,
+    resolution = '720p',
     speed = 1,
     showSubtitles = true,
     enableLipSync = true,
     autoExtendDuration = true,
-    fps = 30,
+    fps: requestedFps,
     audioTrackBlob = null,
     audioVolume = 0.85,
     audioMuted = false,
@@ -346,14 +364,33 @@ export async function exportProjectToVideo(
     ttsNarrationTone = defaultVoices.narrationTone,
     ttsReadNarration = project.ttsReadNarration ?? true,
     ttsReadDialogue = project.ttsReadDialogue ?? true,
-    ttsVolume = project.ttsVolume ?? 0.95,
+    ttsVolume = project.ttsVolume ?? 1,
     signal,
     onProgress,
   } = options;
-  const shots = project.shots;
-  if (shots.length === 0) {
+
+  if (project.shots.length === 0) {
     throw new Error('Chưa có cảnh quay nào để xuất video.');
   }
+
+  const targetEntries: Array<{ shot: Shot; originalIndex: number }> =
+    scope === 'current'
+      ? [
+          {
+            shot: project.shots[Math.max(0, Math.min(project.shots.length - 1, currentShotIndex))],
+            originalIndex: Math.max(0, Math.min(project.shots.length - 1, currentShotIndex)),
+          },
+        ]
+      : project.shots.map((shot, idx) => ({ shot, originalIndex: idx }));
+
+  const totalShots = targetEntries.length;
+  const fps = requestedFps ?? (resolution === '1080p' ? 30 : 24);
+  const srcW = Math.max(1, project.canvasWidth);
+  const srcH = Math.max(1, project.canvasHeight);
+  const targetLongEdge = resolution === '1080p' ? 1920 : 1280;
+  const scale = targetLongEdge / Math.max(srcW, srcH);
+  const outW = Math.max(2, Math.round((srcW * scale) / 2) * 2);
+  const outH = Math.max(2, Math.round((srcH * scale) / 2) * 2);
 
   const effectiveProject: Project = {
     ...project,
@@ -364,29 +401,9 @@ export async function exportProjectToVideo(
     ttsNarrationTone,
   };
 
-  const totalShots = shots.length;
+  const warnings: string[] = [];
 
-  // Unlock AudioContext immediately inside the user-click gesture stack (before async TTS awaits)
-  // so Chrome/Safari/iOS never freeze audio tracks in 'suspended' state.
-  let audioCtx: AudioContext | null = null;
-  const wantsBgAudio = Boolean(audioTrackBlob && !audioMuted && audioVolume > 0);
-  if (wantsBgAudio || (enableTtsVoice && ttsVolume > 0)) {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (AudioCtx) {
-      try {
-        audioCtx = new AudioCtx();
-        if (audioCtx.state === 'suspended') {
-          audioCtx.resume().catch(() => {});
-        }
-      } catch {
-        audioCtx = null;
-      }
-    }
-  }
-
-  // Step 0: Synthesize or read cached local Piper WASM voice clips for narration + dialogue
+  // Bước 0: Tổng hợp giọng đọc Piper WASM & trộn âm thanh ngoại tuyến thành WAV 16-bit PCM
   const lineDurationOverrides: Record<string, number> = {};
   const rmsEnvelopes: Record<string, AudioRmsEnvelope> = {};
   const ttsRawBuffers = new Map<string, ArrayBuffer>();
@@ -401,17 +418,15 @@ export async function exportProjectToVideo(
       normalizeNumbers: boolean;
     };
   }[] = [];
-  const warnings: string[] = [];
-  let failedTtsCount = 0;
 
   if (enableTtsVoice && ttsVolume > 0) {
-    for (const s of shots) {
-      const prePlan = buildShotLipSyncPlan(s, effectiveProject, {
+    for (const { shot } of targetEntries) {
+      const prePlan = buildShotLipSyncPlan(shot, effectiveProject, {
         includeNarration: ttsReadNarration,
         includeDialogue: ttsReadDialogue,
       });
       for (const cue of prePlan.cues) {
-        const resolved = resolveCueVoiceConfig(cue, s, effectiveProject);
+        const resolved = resolveCueVoiceConfig(cue, shot, effectiveProject);
         const synthOptions = {
           speakerId: resolved.speakerId,
           inference: resolved.inference,
@@ -426,7 +441,6 @@ export async function exportProjectToVideo(
       }
     }
 
-    // Deduplicate synthesis calls by clipKey so identical lines aren't synthesized twice
     const uniqueSynthJobs: typeof cueJobs = [];
     const seenClipKeys = new Set<string>();
     for (const job of cueJobs) {
@@ -435,12 +449,14 @@ export async function exportProjectToVideo(
       uniqueSynthJobs.push(job);
     }
 
+    let failedTtsCount = 0;
     for (let idx = 0; idx < uniqueSynthJobs.length; idx++) {
       if (signal?.aborted) throw new Error('Đã hủy xuất video.');
       const { cue, voiceId, clipKey, synthOptions } = uniqueSynthJobs[idx];
-      const basePct = Math.round((idx / Math.max(1, uniqueSynthJobs.length)) * 18);
-      const stepPct = Math.round(18 / Math.max(1, uniqueSynthJobs.length));
+      const basePct = Math.round((idx / Math.max(1, uniqueSynthJobs.length)) * 14);
+      const stepPct = Math.round(14 / Math.max(1, uniqueSynthJobs.length));
       onProgress?.({
+        stage: 'tts',
         currentShot: 1,
         totalShots,
         percent: basePct,
@@ -452,9 +468,10 @@ export async function exportProjectToVideo(
           voiceId,
           (info) => {
             onProgress?.({
+              stage: 'tts',
               currentShot: 1,
               totalShots,
-              percent: Math.min(18, basePct + Math.round(((info.percent || 0) / 100) * stepPct)),
+              percent: Math.min(14, basePct + Math.round(((info.percent || 0) / 100) * stepPct)),
               status: `TTS (${idx + 1}/${uniqueSynthJobs.length}): ${info.detail || 'Đang xử lý...'}`,
             });
           },
@@ -465,905 +482,872 @@ export async function exportProjectToVideo(
         }
       } catch (err) {
         failedTtsCount += 1;
-        console.warn('TTS cue failed during video export:', cue.id, err);
+        console.warn('Lỗi TTS trong lúc xuất MP4:', cue.id, err);
       }
     }
 
     if (failedTtsCount > 0) {
       warnings.push(
-        `Không tạo được ${failedTtsCount}/${uniqueSynthJobs.length} đoạn giọng đọc TTS (có thể đang ngoại tuyến hoặc chưa tải model); video vẫn được xuất bình thường.`
+        `Không tạo được ${failedTtsCount}/${uniqueSynthJobs.length} câu giọng đọc TTS (kiểm tra mạng/model); video vẫn được xuất bình thường.`
       );
     }
   }
 
-  // Decode optional background music and synthesized TTS clips via Web Audio API
-  let audioBuffer: AudioBuffer | null = null;
-  const decodedTtsBuffers = new Map<string, AudioBuffer>();
+  // Giải mã WAV / nhạc nền và tính thời lượng thật của từng cảnh (kể cả tự nới theo giọng đọc)
+  const wantsBgAudio = Boolean(audioTrackBlob && !audioMuted && audioVolume > 0);
   const wantsTtsAudio = Boolean(enableTtsVoice && ttsVolume > 0 && ttsRawBuffers.size > 0);
+
+  let mixedWavBytes: Uint8Array | null = null;
+  let shotMetas: ShotPlanMeta[] = [];
+  let totalFramesAll = 0;
+  let totalDurationSec = 0;
+
+  const buildShotMetas = () => {
+    const metas: ShotPlanMeta[] = [];
+    let runningMs = 0;
+    let frameSum = 0;
+    for (let i = 0; i < targetEntries.length; i++) {
+      const { shot, originalIndex } = targetEntries[i];
+      const plan = buildShotLipSyncPlan(shot, effectiveProject, {
+        includeNarration: enableTtsVoice && ttsReadNarration,
+        includeDialogue: ttsReadDialogue,
+        lineDurationOverrides,
+        rmsEnvelopes,
+      });
+      const effectiveSec = autoExtendDuration
+        ? Math.max(shot.properties.duration || 2, plan.recommendedDurationSec)
+        : shot.properties.duration || 2;
+      const durationMs = Math.max(300, Math.round((effectiveSec * 1000) / speed));
+      const frameCount = Math.max(1, Math.round((durationMs / 1000) * fps));
+      const exactSegmentMs = (frameCount / fps) * 1000;
+
+      metas.push({
+        shot,
+        originalIndex,
+        plan,
+        hasVisemes: enableLipSync && plan.cues.some((c) => c.targetElementId && c.keyframes.length > 0),
+        hasPackOverrides: enableLipSync && plan.cues.some((c) => Boolean(c.mouthPackOverrideId)),
+        effectiveSec,
+        durationMs: exactSegmentMs,
+        frameCount,
+        startTimelineMs: runningMs,
+        fallbackSubtitle: getShotPrimaryText(shot),
+        bg: shot.background || '#FFFFFF',
+        cameraMotion: resolveShotCameraMotion(shot),
+        transitionOut: resolveShotTransition(shot),
+      });
+      runningMs += exactSegmentMs;
+      frameSum += frameCount;
+    }
+    shotMetas = metas;
+    totalFramesAll = frameSum;
+    totalDurationSec = runningMs / 1000;
+  };
 
   if (wantsBgAudio || wantsTtsAudio) {
     onProgress?.({
+      stage: 'tts',
       currentShot: 1,
       totalShots,
-      percent: 19,
-      status: 'Đang giải mã âm thanh & đồng bộ khẩu hình...',
-    });
-    if (!audioCtx) {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (AudioCtx) {
-        try {
-          audioCtx = new AudioCtx();
-        } catch {
-          audioCtx = null;
-        }
-      }
-    }
-    if (audioCtx) {
-      if (wantsBgAudio && audioTrackBlob) {
-        try {
-          const rawBuf = await audioTrackBlob.arrayBuffer();
-          audioBuffer = await audioCtx.decodeAudioData(rawBuf.slice(0));
-        } catch {
-          audioBuffer = null;
-        }
-      }
-      if (wantsTtsAudio) {
-        for (const [k, wavBuf] of ttsRawBuffers.entries()) {
-          if (signal?.aborted) {
-            audioCtx.close().catch(() => {});
-            throw new Error('Đã hủy xuất video.');
-          }
-          try {
-            const decoded = await audioCtx.decodeAudioData(wavBuf.slice(0));
-            decodedTtsBuffers.set(k, decoded);
-          } catch {
-            // skip malformed audio buffer
-          }
-        }
-        const envByClipKey = new Map<string, AudioRmsEnvelope>();
-        for (const { cue, clipKey } of cueJobs) {
-          const decoded = decodedTtsBuffers.get(clipKey);
-          if (decoded) {
-            lineDurationOverrides[cue.id] = Math.max(200, Math.round(decoded.duration * 1000));
-            let env = envByClipKey.get(clipKey);
-            if (!env) {
-              env = computeAudioRmsEnvelope(decoded, 33);
-              envByClipKey.set(clipKey, env);
-            }
-            rmsEnvelopes[cue.id] = env;
-          }
-        }
-      }
-      if (!audioBuffer && decodedTtsBuffers.size === 0) {
-        audioCtx.close().catch(() => {});
-        audioCtx = null;
-      }
-    }
-  }
-
-  if (typeof MediaRecorder === 'undefined') {
-    if (audioCtx) audioCtx.close().catch(() => {});
-    throw new Error('Trình duyệt này chưa hỗ trợ ghi hình MediaRecorder.');
-  }
-
-  // Use crisp 720p HD on mobile/smaller screens for reliability & memory safety, 1080p on desktop.
-  const isCompactDevice =
-    typeof navigator !== 'undefined' &&
-    /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
-  const maxEdge = isCompactDevice ? 1280 : 1920;
-  const targetBitrate = isCompactDevice ? 2_200_000 : 2_800_000;
-  const srcW = Math.max(1, project.canvasWidth);
-  const srcH = Math.max(1, project.canvasHeight);
-  const scale = Math.min(1, maxEdge / Math.max(srcW, srcH));
-  const outW = Math.max(2, Math.round((srcW * scale) / 2) * 2);
-  const outH = Math.max(2, Math.round((srcH * scale) / 2) * 2);
-
-  // Step 1: Pre-render all shot viseme states into decoded HTMLImageElements
-  const dataUrlCache = new Map<string, string>();
-  const frames: PreparedShotFrames[] = [];
-  let runningTimelineMs = 0;
-  const basePercent = enableTtsVoice ? 18 : 0;
-  const prepSpan = enableTtsVoice ? 22 : 30;
-
-  for (let i = 0; i < totalShots; i++) {
-    if (signal?.aborted) {
-      if (audioCtx) audioCtx.close().catch(() => {});
-      throw new Error('Đã hủy xuất video.');
-    }
-    const shot = shots[i];
-    const plan = buildShotLipSyncPlan(shot, effectiveProject, {
-      includeNarration: enableTtsVoice && ttsReadNarration,
-      includeDialogue: ttsReadDialogue,
-      lineDurationOverrides,
-      rmsEnvelopes,
-    });
-    const effectiveSec = autoExtendDuration
-      ? Math.max(shot.properties.duration || 2, plan.recommendedDurationSec)
-      : shot.properties.duration || 2;
-    const durationMs = Math.max(300, Math.round((effectiveSec * 1000) / speed));
-
-    const shotBasePct = basePercent + Math.round((i / totalShots) * prepSpan);
-    const shotSpanPct = prepSpan / totalShots;
-
-    onProgress?.({
-      currentShot: i + 1,
-      totalShots,
-      percent: shotBasePct,
-      status:
-        enableLipSync && plan.cues.some((c) => c.targetElementId && c.keyframes.length > 0)
-          ? `Đang dựng khẩu hình lip-sync cảnh ${i + 1}/${totalShots}...`
-          : `Đang chuẩn bị khung hình ${i + 1}/${totalShots}...`,
+      percent: 15,
+      status: 'Đang giải mã & trộn âm thanh WAV...',
     });
 
-    const imagesByState = new Map<string, HTMLImageElement>();
-    const hasShotVisemes =
-      enableLipSync &&
-      plan.cues.some(
-        (c) =>
-          c.targetElementId &&
-          c.targetElementId !== NARRATOR_AVATAR_TARGET_ID &&
-          c.keyframes.length > 0
-      );
-    if (hasShotVisemes) {
-      const stateEntries = collectPlanLipSyncStates(plan, effectiveSec);
-      const uniqueJobs: Array<{
-        cleanKey: string;
-        sceneVis: Record<string, VisemeKey>;
-        sceneOv: Record<string, string>;
-      }> = [];
-      const seenKeys = new Set<string>();
-      for (const [, st] of stateEntries.entries()) {
-        const sceneVis: Record<string, VisemeKey> = {};
-        for (const [k, v] of Object.entries(st.visemes)) {
-          if (k !== NARRATOR_AVATAR_TARGET_ID) sceneVis[k] = v;
-        }
-        const sceneOv: Record<string, string> = {};
-        for (const [k, v] of Object.entries(st.packOverrides)) {
-          if (k !== NARRATOR_AVATAR_TARGET_ID) sceneOv[k] = v;
-        }
-        const cleanKey = serializeVisemeMapKey(sceneVis, sceneOv);
-        if (seenKeys.has(cleanKey)) continue;
-        seenKeys.add(cleanKey);
-        uniqueJobs.push({ cleanKey, sceneVis, sceneOv });
-      }
+    const OfflineCtx =
+      window.OfflineAudioContext ||
+      (window as unknown as { webkitOfflineAudioContext?: typeof OfflineAudioContext })
+        .webkitOfflineAudioContext;
 
-      let completedJobs = 0;
-      await runWithConcurrency(uniqueJobs, 4, async ({ cleanKey, sceneVis, sceneOv }) => {
-        if (signal?.aborted) {
-          if (audioCtx) audioCtx.close().catch(() => {});
-          throw new Error('Đã hủy xuất video.');
-        }
-        const svg = await buildShotSvgString(
-          effectiveProject,
-          shot,
-          i,
-          sceneVis,
-          sceneOv,
-          dataUrlCache
-        );
-        const img = await loadSvgAsImage(svg, `cảnh ${i + 1}`);
-        imagesByState.set(cleanKey, img);
-        completedJobs += 1;
-        onProgress?.({
-          currentShot: i + 1,
-          totalShots,
-          percent: Math.min(38, shotBasePct + Math.round((completedJobs / Math.max(1, uniqueJobs.length)) * shotSpanPct)),
-          status: `Đang dựng khẩu hình cảnh ${i + 1}/${totalShots} (${completedJobs}/${uniqueJobs.length})...`,
-        });
-      });
+    if (!OfflineCtx) {
+      warnings.push('Trình duyệt không hỗ trợ OfflineAudioContext; video sẽ xuất không kèm âm thanh.');
+      buildShotMetas();
     } else {
-      const svg = await buildShotSvgString(
-        effectiveProject,
-        shot,
-        i,
-        undefined,
-        undefined,
-        dataUrlCache
-      );
-      const img = await loadSvgAsImage(svg, `cảnh ${i + 1}`);
-      imagesByState.set('idle', img);
+      // Dùng ngữ cảnh phụ 1 giây để giải mã AudioBuffer mà không cần mở khóa autoplay như AudioContext trực tiếp
+      let decoderCtx: OfflineAudioContext | AudioContext | null = null;
+      let bgAudioBuffer: AudioBuffer | null = null;
+      const decodedTtsBuffers = new Map<string, AudioBuffer>();
+
+      try {
+        decoderCtx = new OfflineCtx(2, SAMPLE_RATE, SAMPLE_RATE);
+
+        if (wantsBgAudio && audioTrackBlob) {
+          try {
+            const rawBuf = await audioTrackBlob.arrayBuffer();
+            bgAudioBuffer = await decoderCtx.decodeAudioData(rawBuf.slice(0));
+          } catch {
+            bgAudioBuffer = null;
+            warnings.push('Không giải mã được tệp nhạc nền; đã bỏ qua nhạc nền.');
+          }
+        }
+
+        if (wantsTtsAudio) {
+          for (const [k, wavBuf] of ttsRawBuffers.entries()) {
+            if (signal?.aborted) throw new Error('Đã hủy xuất video.');
+            try {
+              const decoded = await decoderCtx.decodeAudioData(wavBuf.slice(0));
+              decodedTtsBuffers.set(k, decoded);
+            } catch {
+              // bỏ qua buffer lỗi
+            }
+          }
+
+          const envByClipKey = new Map<string, AudioRmsEnvelope>();
+          for (const { cue, clipKey } of cueJobs) {
+            const decoded = decodedTtsBuffers.get(clipKey);
+            if (decoded) {
+              lineDurationOverrides[cue.id] = Math.max(200, Math.round(decoded.duration * 1000));
+              let env = envByClipKey.get(clipKey);
+              if (!env) {
+                env = computeAudioRmsEnvelope(decoded, 33);
+                envByClipKey.set(clipKey, env);
+              }
+              rmsEnvelopes[cue.id] = env;
+            }
+          }
+        }
+      } catch (err) {
+        if (signal?.aborted) throw err;
+        warnings.push('Không thể giải mã âm thanh; video sẽ xuất không kèm âm thanh.');
+      } finally {
+        decoderCtx = null;
+      }
+
+      // Giải phóng bản raw ngay khi đã decode
+      ttsRawBuffers.clear();
+
+      // Tính chính xác thời lượng từng cảnh sau khi biết thời lượng WAV thật
+      buildShotMetas();
+
+      const hasAnyAudioToMix = Boolean(bgAudioBuffer || decodedTtsBuffers.size > 0);
+      if (hasAnyAudioToMix && totalDurationSec > 0) {
+        try {
+          const totalSamples = Math.max(1, Math.ceil(totalDurationSec * SAMPLE_RATE));
+          const offlineCtx = new OfflineCtx(2, totalSamples, SAMPLE_RATE);
+
+          if (bgAudioBuffer) {
+            const bgGain = offlineCtx.createGain();
+            bgGain.gain.value = Math.max(0, Math.min(1, audioVolume));
+            const bgSrc = offlineCtx.createBufferSource();
+            bgSrc.buffer = bgAudioBuffer;
+            bgSrc.playbackRate.value = speed;
+            bgSrc.connect(bgGain);
+            bgGain.connect(offlineCtx.destination);
+            bgSrc.start(0);
+          }
+
+          if (decodedTtsBuffers.size > 0) {
+            const ttsGain = offlineCtx.createGain();
+            ttsGain.gain.value = Math.max(0, Math.min(1.5, ttsVolume));
+            ttsGain.connect(offlineCtx.destination);
+
+            for (const m of shotMetas) {
+              const shotStartSec = m.startTimelineMs / 1000;
+              const shotEndSec = (m.startTimelineMs + m.durationMs) / 1000;
+              let lastAudioEndSec = shotStartSec;
+              let prevRole: 'narration' | 'dialogue' | null = null;
+
+              for (const cue of m.plan.cues) {
+                const resolved = resolveCueVoiceConfig(cue, m.shot, effectiveProject);
+                const clipKey = makeTtsClipKey(resolved.voiceId, cue.text, {
+                  speakerId: resolved.speakerId,
+                  inference: resolved.inference,
+                  normalizeNumbers: resolved.normalizeNumbers,
+                });
+                const buf = decodedTtsBuffers.get(clipKey);
+                if (!buf) continue;
+
+                const rate = Math.max(0.6, Math.min(1.8, cue.speechRate ?? 1));
+                const playbackRate = Math.max(0.35, Math.min(4.0, rate * speed));
+                const nominalStartSec = (m.startTimelineMs + cue.startMs / speed) / 1000;
+                const minGapSec =
+                  prevRole === null
+                    ? 0
+                    : (prevRole === 'narration' && cue.role === 'dialogue'
+                        ? NARRATION_TO_DIALOGUE_PAUSE_MS
+                        : 180) /
+                      1000 /
+                      speed;
+                const scheduledStartSec =
+                  prevRole === null
+                    ? nominalStartSec
+                    : Math.max(nominalStartSec, lastAudioEndSec + minGapSec);
+
+                if (!autoExtendDuration && scheduledStartSec >= shotEndSec - 0.05) {
+                  continue;
+                }
+
+                const src = offlineCtx.createBufferSource();
+                src.buffer = buf;
+                src.playbackRate.value = playbackRate;
+                src.detune.value = resolved.detuneCents;
+                src.connect(ttsGain);
+                src.start(scheduledStartSec);
+
+                const clipDurationSec = buf.duration / playbackRate;
+                if (!autoExtendDuration && scheduledStartSec + clipDurationSec > shotEndSec) {
+                  src.stop(Math.max(scheduledStartSec + 0.02, shotEndSec));
+                }
+
+                lastAudioEndSec = scheduledStartSec + clipDurationSec;
+                prevRole = cue.role;
+              }
+            }
+          }
+
+          onProgress?.({
+            stage: 'tts',
+            currentShot: 1,
+            totalShots,
+            percent: 17,
+            status: 'Đang kết xuất bản trộn âm thanh WAV 16-bit...',
+          });
+
+          const renderedAudio = await offlineCtx.startRendering();
+          mixedWavBytes = encodeAudioBufferToWav(renderedAudio);
+        } catch (err) {
+          console.warn('Không trộn được WAV bằng OfflineAudioContext:', err);
+          warnings.push('Không trộn được âm thanh (có thể thiếu RAM trên thiết bị); video xuất không kèm âm thanh.');
+          mixedWavBytes = null;
+        }
+      }
+
+      decodedTtsBuffers.clear();
+      bgAudioBuffer = null;
     }
-
-    const idleImg =
-      imagesByState.get('idle') || imagesByState.values().next().value!;
-
-    frames.push({
-      shot,
-      plan,
-      hasVisemes: enableLipSync && plan.cues.some((c) => c.targetElementId && c.keyframes.length > 0),
-      hasPackOverrides: enableLipSync && plan.cues.some((c) => Boolean(c.mouthPackOverrideId)),
-      effectiveSec,
-      durationMs,
-      startTimelineMs: runningTimelineMs,
-      fallbackSubtitle: getShotPrimaryText(shot),
-      bg: shot.background || '#FFFFFF',
-      idleImg,
-      imagesByState,
-      cameraMotion: resolveShotCameraMotion(shot),
-      transitionOut: resolveShotTransition(shot),
-    });
-    runningTimelineMs += durationMs;
+  } else {
+    buildShotMetas();
   }
 
   if (signal?.aborted) {
-    if (audioCtx) audioCtx.close().catch(() => {});
     throw new Error('Đã hủy xuất video.');
   }
 
-  // Step 1b: Pre-render narrator avatar badge assets if enabled
-  const narratorCfg: NarratorAvatarConfig | undefined = project.narratorAvatar?.enabled
-    ? project.narratorAvatar
-    : undefined;
-  const narratorBaseImg: HTMLImageElement | null = await (async () => {
-    if (!narratorCfg || narratorCfg.characterOrPackId !== 'custom-image' || !narratorCfg.customImageDataUrl) {
-      return null;
-    }
-    try {
-      return await new Promise<HTMLImageElement>((resolve, reject) => {
-        const el = new Image();
-        el.onload = () => resolve(el);
-        el.onerror = (err) => reject(err);
-        el.src = narratorCfg.customImageDataUrl!;
+  // Bước 1: Lazy-load FFmpeg.wasm (tự chọn đa luồng hoặc đơn luồng)
+  onProgress?.({
+    stage: 'load',
+    currentShot: 1,
+    totalShots,
+    percent: 18,
+    status: 'Đang chuẩn bị nhân FFmpeg.wasm...',
+  });
+
+  const ffHandle = await getSharedFFmpeg({
+    signal,
+    onProgress: (p) => {
+      onProgress?.({
+        stage: 'load',
+        currentShot: 1,
+        totalShots,
+        percent: 18 + Math.round((p.percent / 100) * 12),
+        status: p.detail,
       });
+    },
+  });
+
+  const { ffmpeg, coreLabel } = ffHandle;
+  const recentLogs: string[] = [];
+  const onLog = ({ message }: { message: string }) => {
+    if (!message) return;
+    recentLogs.push(message);
+    if (recentLogs.length > 18) recentLogs.shift();
+  };
+  ffmpeg.on('log', onLog);
+
+  // Chuẩn bị thư mục làm việc ảo trong MEMFS
+  try {
+    await cleanupFfmpegWorkDir(ffmpeg, WORK_DIR);
+    try {
+      await ffmpeg.createDir(WORK_DIR);
     } catch {
-      return null;
+      // thư mục đã tồn tại
     }
-  })();
-  const narratorMouthImgs = new Map<string, HTMLImageElement>();
-  const narratorCharImgs = new Map<string, HTMLImageElement>();
-  const BUILTIN_NARRATOR_CHARS = new Set([
-    'adult-male',
-    'adult-female',
-    'kid-male',
-    'kid-female',
-    'trixcy',
-    'jim',
-    'niko',
-    'luna',
-    'alex',
-    'maya',
-    'mina',
-  ]);
-  if (narratorCfg) {
-    const packIds = new Set<string>([narratorCfg.mouthPackId]);
-    for (const f of frames) {
-      for (const c of f.plan.cues) {
-        if (c.targetElementId === NARRATOR_AVATAR_TARGET_ID && c.mouthPackOverrideId) {
-          packIds.add(c.mouthPackOverrideId);
+
+    // Chuẩn bị ảnh nhân vật dẫn truyện (nếu bật)
+    const narratorCfg: NarratorAvatarConfig | undefined = project.narratorAvatar?.enabled
+      ? project.narratorAvatar
+      : undefined;
+    const narratorBaseImg: HTMLImageElement | null = await (async () => {
+      if (!narratorCfg || narratorCfg.characterOrPackId !== 'custom-image' || !narratorCfg.customImageDataUrl) {
+        return null;
+      }
+      try {
+        return await new Promise<HTMLImageElement>((resolve, reject) => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = (err) => reject(err);
+          el.src = narratorCfg.customImageDataUrl!;
+        });
+      } catch {
+        return null;
+      }
+    })();
+
+    const narratorMouthImgs = new Map<string, HTMLImageElement>();
+    const narratorCharImgs = new Map<string, HTMLImageElement>();
+    if (narratorCfg) {
+      const packIds = new Set<string>([narratorCfg.mouthPackId]);
+      for (const m of shotMetas) {
+        for (const c of m.plan.cues) {
+          if (c.targetElementId === NARRATOR_AVATAR_TARGET_ID && c.mouthPackOverrideId) {
+            packIds.add(c.mouthPackOverrideId);
+          }
         }
       }
-    }
-    onProgress?.({
-      currentShot: totalShots,
-      totalShots,
-      percent: 39,
-      status: 'Đang chuẩn bị nhân vật dẫn truyện...',
-    });
-    const isCharNarrator = BUILTIN_NARRATOR_CHARS.has(narratorCfg.characterOrPackId);
-    const narratorJobs: Array<{ pid: string; v: VisemeKey }> = [];
-    for (const pid of packIds) {
-      for (const v of ALL_VISEME_KEYS) {
-        narratorJobs.push({ pid, v });
+      const isCharNarrator = BUILTIN_NARRATOR_CHARS.has(narratorCfg.characterOrPackId);
+      const narratorJobs: Array<{ pid: string; v: VisemeKey }> = [];
+      for (const pid of packIds) {
+        for (const v of ALL_VISEME_KEYS) {
+          narratorJobs.push({ pid, v });
+        }
       }
-    }
-    await runWithConcurrency(narratorJobs, 4, async ({ pid, v }) => {
-      const pack = findMouthPack(pid, project.customMouthPacks);
-      const key = `${pid}:${v}`;
-      try {
-        if (isCharNarrator) {
-          const rawChar = renderToStaticMarkup(
-            React.createElement(VectorCharacter, {
-              characterId: narratorCfg.characterOrPackId as CharacterId,
-              pose: 'stand',
-              expression: 'happy',
-              headTurn: 0,
-              crop: 'closeup',
-              mouthViseme: v,
-              mouthPack: pack,
-              mouthAnchor: {
-                x: 0,
-                y: 0,
-                scale: 1,
-                rotation: narratorCfg.anchor.rotation || 0,
-                zOrder: 'above_overlay',
-                patchShape: 'none',
-              },
-            })
-          );
-          const normalizedChar = normalizeStandaloneSvg(rawChar, 200, 200, false);
-          narratorCharImgs.set(key, await loadSvgAsImage(normalizedChar, `nhân vật dẫn ${v}`));
-        } else {
-          const variant = resolveMouthVariant(pack, 'front', v);
-          if (variant) {
-            const rawMouth = renderToStaticMarkup(
-              React.createElement(MouthGraphic, {
-                variant,
-                anchor:
-                  narratorCfg.characterOrPackId === 'custom-image'
-                    ? {
-                        patchShape: narratorCfg.anchor.patchShape,
-                        patchColor: narratorCfg.anchor.patchColor,
-                        patchScaleX: narratorCfg.anchor.patchScaleX,
-                        patchScaleY: narratorCfg.anchor.patchScaleY,
-                        rotation: 0,
-                        scale: 1,
-                      }
-                    : undefined,
+      await runWithConcurrency(narratorJobs, 4, async ({ pid, v }) => {
+        const pack = findMouthPack(pid, project.customMouthPacks);
+        const key = `${pid}:${v}`;
+        try {
+          if (isCharNarrator) {
+            const rawChar = renderToStaticMarkup(
+              React.createElement(VectorCharacter, {
+                characterId: narratorCfg.characterOrPackId as CharacterId,
+                pose: 'stand',
+                expression: 'happy',
+                headTurn: 0,
+                crop: 'closeup',
+                mouthViseme: v,
+                mouthPack: pack,
+                mouthAnchor: {
+                  x: 0,
+                  y: 0,
+                  scale: 1,
+                  rotation: narratorCfg.anchor.rotation || 0,
+                  zOrder: 'above_overlay',
+                  patchShape: 'none',
+                },
               })
             );
-            const wrapped = normalizeStandaloneSvg(rawMouth, 160, 106, true);
-            narratorMouthImgs.set(key, await loadSvgAsImage(wrapped, `miệng dẫn ${v}`));
-          }
-        }
-      } catch {
-        // ignore single viseme error
-      }
-    });
-  }
-
-  // Step 2: Set up offscreen canvas + Web Audio mixing + MediaRecorder stream
-  const canvas = document.createElement('canvas');
-  canvas.width = outW;
-  canvas.height = outH;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) {
-    if (audioCtx) audioCtx.close().catch(() => {});
-    throw new Error('Không thể khởi tạo canvas kết xuất video.');
-  }
-
-  if (typeof canvas.captureStream !== 'function') {
-    if (audioCtx) audioCtx.close().catch(() => {});
-    throw new Error('Trình duyệt này chưa hỗ trợ canvas.captureStream để ghi video.');
-  }
-  const videoStream = canvas.captureStream(fps);
-  if (videoStream.getVideoTracks().length === 0) {
-    if (audioCtx) audioCtx.close().catch(() => {});
-    throw new Error('Không thể tạo luồng hình ảnh từ khung vẽ canvas.');
-  }
-  let bgAudioSource: AudioBufferSourceNode | null = null;
-  const scheduledTtsSources: AudioBufferSourceNode[] = [];
-  let stream: MediaStream = videoStream;
-  let audioStartOffsetSec = 0;
-
-  let audioMuxActive = false;
-  if (audioCtx && (audioBuffer || decodedTtsBuffers.size > 0)) {
-    if (audioCtx.state === 'suspended') {
-      await Promise.race([
-        audioCtx.resume().catch(() => {}),
-        new Promise<void>((r) => window.setTimeout(r, 800)),
-      ]);
-    }
-    if (audioCtx.state === 'running') {
-      audioMuxActive = true;
-    } else {
-      warnings.push(
-        'Trình duyệt đang tạm khóa âm thanh tự động (AudioContext suspended) nên video được xuất không kèm track âm thanh để tránh lỗi 0 byte.'
-      );
-      audioCtx.close().catch(() => {});
-      audioCtx = null;
-    }
-  }
-
-  if (audioCtx && audioMuxActive && (audioBuffer || decodedTtsBuffers.size > 0)) {
-    const dest = audioCtx.createMediaStreamDestination();
-
-    if (audioBuffer) {
-      const bgGain = audioCtx.createGain();
-      bgGain.gain.value = Math.max(0, Math.min(1, audioVolume));
-      bgAudioSource = audioCtx.createBufferSource();
-      bgAudioSource.buffer = audioBuffer;
-      bgAudioSource.playbackRate.value = speed;
-      bgAudioSource.connect(bgGain);
-      bgGain.connect(dest);
-    }
-
-    if (decodedTtsBuffers.size > 0) {
-      const ttsGain = audioCtx.createGain();
-      ttsGain.gain.value = Math.max(0, Math.min(1.5, ttsVolume));
-      ttsGain.connect(dest);
-
-      audioStartOffsetSec = audioCtx.currentTime + 0.04;
-      for (const f of frames) {
-        const shotStartSec = audioStartOffsetSec + f.startTimelineMs / 1000;
-        const shotEndSec = audioStartOffsetSec + (f.startTimelineMs + f.durationMs) / 1000;
-        let lastAudioEndSec = shotStartSec;
-        let prevRole: 'narration' | 'dialogue' | null = null;
-
-        for (const cue of f.plan.cues) {
-          const resolved = resolveCueVoiceConfig(cue, f.shot, effectiveProject);
-          const clipKey = makeTtsClipKey(resolved.voiceId, cue.text, {
-            speakerId: resolved.speakerId,
-            inference: resolved.inference,
-            normalizeNumbers: resolved.normalizeNumbers,
-          });
-          const buf = decodedTtsBuffers.get(clipKey);
-          if (!buf) continue;
-
-          const rate = Math.max(0.6, Math.min(1.8, cue.speechRate ?? 1));
-          const playbackRate = Math.max(0.35, Math.min(4.0, rate * speed));
-          const nominalStartSec =
-            audioStartOffsetSec + (f.startTimelineMs + cue.startMs / speed) / 1000;
-          const minGapSec =
-            prevRole === null
-              ? 0
-              : (prevRole === 'narration' && cue.role === 'dialogue'
-                  ? NARRATION_TO_DIALOGUE_PAUSE_MS
-                  : 180) /
-                1000 /
-                speed;
-          const scheduledStartSec =
-            prevRole === null
-              ? nominalStartSec
-              : Math.max(nominalStartSec, lastAudioEndSec + minGapSec);
-
-          if (!autoExtendDuration && scheduledStartSec >= shotEndSec - 0.05) {
-            continue;
-          }
-
-          const src = audioCtx.createBufferSource();
-          src.buffer = buf;
-          src.playbackRate.value = playbackRate;
-          src.detune.value = resolved.detuneCents;
-          src.connect(ttsGain);
-          scheduledTtsSources.push(src);
-
-          const clipDurationSec = buf.duration / playbackRate;
-          const tagged = src as AudioBufferSourceNode & {
-            __startAt?: number;
-            __stopAt?: number;
-          };
-          tagged.__startAt = scheduledStartSec;
-          if (!autoExtendDuration && scheduledStartSec + clipDurationSec > shotEndSec) {
-            tagged.__stopAt = shotEndSec;
-          }
-          lastAudioEndSec = scheduledStartSec + clipDurationSec;
-          prevRole = cue.role;
-        }
-      }
-    } else {
-      audioStartOffsetSec = audioCtx.currentTime + 0.02;
-    }
-
-    stream = new MediaStream([
-      ...videoStream.getVideoTracks(),
-      ...dest.stream.getAudioTracks(),
-    ]);
-  }
-
-  const cleanupMedia = () => {
-    if (bgAudioSource) {
-      try {
-        bgAudioSource.stop();
-      } catch {
-        // ignore if already stopped
-      }
-      bgAudioSource = null;
-    }
-    for (const s of scheduledTtsSources) {
-      try {
-        s.stop();
-      } catch {
-        // ignore
-      }
-    }
-    scheduledTtsSources.length = 0;
-    stream.getTracks().forEach((t) => t.stop());
-    videoStream.getTracks().forEach((t) => t.stop());
-    if (audioCtx) {
-      audioCtx.close().catch(() => {});
-      audioCtx = null;
-    }
-  };
-
-  let recorder: MediaRecorder;
-  let chosenExt = 'webm';
-  let chosenMimeType = '';
-  try {
-    const created = createMediaRecorderWithFallback(stream, audioMuxActive, targetBitrate);
-    recorder = created.recorder;
-    chosenExt = created.ext;
-    chosenMimeType = created.mimeType;
-  } catch (err) {
-    cleanupMedia();
-    throw err;
-  }
-  const chunks: BlobPart[] = [];
-  let recorderErr: Error | null = null;
-
-  recorder.ondataavailable = (ev) => {
-    if (ev.data && ev.data.size > 0) chunks.push(ev.data);
-  };
-
-  const stopPromise = new Promise<Blob>((resolve, reject) => {
-    let settled = false;
-    const finish = (fn: () => void) => {
-      if (settled) return;
-      settled = true;
-      window.clearTimeout(timeoutId);
-      fn();
-    };
-    const timeoutId = window.setTimeout(() => {
-      finish(() => {
-        if (chunks.length > 0) {
-          resolve(new Blob(chunks, { type: chosenMimeType || recorder.mimeType || 'video/webm' }));
-        } else {
-          reject(new Error('Quá thời gian đóng gói tệp video trên trình duyệt. Hãy thử xuất lại bằng Chrome hoặc tắt bớt tab nặng.'));
-        }
-      });
-    }, 10_000);
-
-    recorder.onstop = () => {
-      finish(() => {
-        if (chunks.length > 0) {
-          resolve(new Blob(chunks, { type: chosenMimeType || recorder.mimeType || 'video/webm' }));
-        } else if (recorderErr) {
-          reject(recorderErr);
-        } else {
-          resolve(new Blob(chunks, { type: chosenMimeType || recorder.mimeType || 'video/webm' }));
-        }
-      });
-    };
-    recorder.onerror = (ev) => {
-      const detail = (ev as ErrorEvent & { error?: DOMException })?.error?.message;
-      recorderErr = new Error(
-        detail ? `Lỗi khi ghi video: ${detail}` : 'Lỗi khi ghi video trên trình duyệt.'
-      );
-      finish(() => reject(recorderErr!));
-    };
-  });
-  // Ngăn unhandled rejection nếu recorder.onerror phát sinh trước khi await stopPromise
-  stopPromise.catch(() => {});
-
-  const subtitleCacheRef: { current: CachedSubtitleLayout | null } = { current: null };
-
-  const drawFrameAt = (shotIndex: number, timelineElapsedMs: number) => {
-    const f = frames[shotIndex];
-    const visemes = f.hasVisemes
-      ? getVisemesAtTime(f.plan, timelineElapsedMs, f.effectiveSec)
-      : {};
-    const packOverrides = f.hasPackOverrides
-      ? getMouthPackOverridesAtTime(f.plan, timelineElapsedMs, f.effectiveSec)
-      : {};
-    const sceneVisemes: Record<string, VisemeKey> = {};
-    for (const [k, v] of Object.entries(visemes)) {
-      if (k !== NARRATOR_AVATAR_TARGET_ID) sceneVisemes[k] = v;
-    }
-    const scenePackOverrides: Record<string, string> = {};
-    for (const [k, v] of Object.entries(packOverrides)) {
-      if (k !== NARRATOR_AVATAR_TARGET_ID) scenePackOverrides[k] = v;
-    }
-    const stateKey = serializeVisemeMapKey(sceneVisemes, scenePackOverrides);
-    const img = f.imagesByState.get(stateKey) || f.idleImg;
-
-    const shotTotalMs = Math.max(300, f.effectiveSec * 1000);
-    const ratio = Math.max(0, Math.min(1, timelineElapsedMs / shotTotalMs));
-    const activeCameraRect = evaluateCameraAtRatio(f.cameraMotion, ratio);
-
-    const nextFrame = shotIndex < frames.length - 1 ? frames[shotIndex + 1] : null;
-    const nextTotalMs = nextFrame ? Math.max(300, nextFrame.effectiveSec * 1000) : 0;
-    const transitionMs =
-      nextFrame && f.transitionOut.type !== 'cut'
-        ? Math.min(
-            f.transitionOut.durationSec * 1000,
-            shotTotalMs * 0.45,
-            nextTotalMs * 0.45
-          )
-        : 0;
-    const inTransition = Boolean(
-      nextFrame && transitionMs > 0 && timelineElapsedMs >= shotTotalMs - transitionMs
-    );
-    const transProgress = inTransition
-      ? Math.max(0, Math.min(1, (timelineElapsedMs - (shotTotalMs - transitionMs)) / transitionMs))
-      : 0;
-    const trType = inTransition ? f.transitionOut.type : 'cut';
-
-    if (!inTransition || !nextFrame || trType === 'cut') {
-      drawShotImageWithCamera(ctx, img, f.bg, activeCameraRect, srcW, srcH, outW, outH);
-    } else {
-      const nextCameraRect = evaluateCameraAtRatio(nextFrame.cameraMotion, 0);
-      if (trType === 'dissolve') {
-        drawShotImageWithCamera(ctx, img, f.bg, activeCameraRect, srcW, srcH, outW, outH);
-        ctx.save();
-        ctx.globalAlpha = transProgress;
-        drawShotImageWithCamera(
-          ctx,
-          nextFrame.idleImg,
-          nextFrame.bg,
-          nextCameraRect,
-          srcW,
-          srcH,
-          outW,
-          outH
-        );
-        ctx.restore();
-      } else if (trType === 'fade-black' || trType === 'fade-white') {
-        const showNext = transProgress >= 0.5;
-        const overlayAlpha = transProgress < 0.5 ? transProgress * 2 : (1 - transProgress) * 2;
-        if (showNext) {
-          drawShotImageWithCamera(
-            ctx,
-            nextFrame.idleImg,
-            nextFrame.bg,
-            nextCameraRect,
-            srcW,
-            srcH,
-            outW,
-            outH
-          );
-        } else {
-          drawShotImageWithCamera(ctx, img, f.bg, activeCameraRect, srcW, srcH, outW, outH);
-        }
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, Math.min(1, overlayAlpha));
-        ctx.fillStyle = trType === 'fade-white' ? '#FFFFFF' : '#000000';
-        ctx.fillRect(0, 0, outW, outH);
-        ctx.restore();
-      } else if (trType === 'slide-left' || trType === 'slide-right') {
-        const dir = trType === 'slide-left' ? -1 : 1;
-        ctx.fillStyle = '#09090B';
-        ctx.fillRect(0, 0, outW, outH);
-
-        ctx.save();
-        ctx.translate(dir * transProgress * outW, 0);
-        drawShotImageWithCamera(ctx, img, f.bg, activeCameraRect, srcW, srcH, outW, outH);
-        ctx.restore();
-
-        ctx.save();
-        ctx.translate(-dir * (1 - transProgress) * outW, 0);
-        drawShotImageWithCamera(
-          ctx,
-          nextFrame.idleImg,
-          nextFrame.bg,
-          nextCameraRect,
-          srcW,
-          srcH,
-          outW,
-          outH
-        );
-        ctx.restore();
-      } else if (trType === 'wipe-left') {
-        drawShotImageWithCamera(ctx, img, f.bg, activeCameraRect, srcW, srcH, outW, outH);
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect((1 - transProgress) * outW, 0, transProgress * outW, outH);
-        ctx.clip();
-        drawShotImageWithCamera(
-          ctx,
-          nextFrame.idleImg,
-          nextFrame.bg,
-          nextCameraRect,
-          srcW,
-          srcH,
-          outW,
-          outH
-        );
-        ctx.restore();
-      } else {
-        drawShotImageWithCamera(ctx, img, f.bg, activeCameraRect, srcW, srcH, outW, outH);
-      }
-    }
-
-    if (narratorCfg) {
-      const nViseme: VisemeKey = visemes[NARRATOR_AVATAR_TARGET_ID] || 'closed';
-      const nPackId = packOverrides[NARRATOR_AVATAR_TARGET_ID] || narratorCfg.mouthPackId;
-      const nSpeaking = Boolean(visemes[NARRATOR_AVATAR_TARGET_ID] && nViseme !== 'closed');
-      const unitScale = Math.min(outW, outH) / 720;
-      const radius = Math.round(48 * Math.max(0.6, Math.min(1.8, narratorCfg.scale || 1)) * unitScale);
-      const pad = Math.round(22 * unitScale);
-      const cx = narratorCfg.position.endsWith('right') ? outW - pad - radius : pad + radius;
-      const cy = narratorCfg.position.startsWith('top') ? pad + radius : outH - pad - radius;
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.fillStyle = '#FAF8F4';
-      ctx.fill();
-      ctx.clip();
-
-      const key = `${nPackId}:${nViseme}`;
-      const charImg = narratorCharImgs.get(key);
-      const mouthImg = narratorMouthImgs.get(key);
-      try {
-        if (narratorCfg.characterOrPackId === 'custom-image' && narratorBaseImg) {
-          const size = radius * 2;
-          ctx.drawImage(narratorBaseImg, cx - radius, cy - radius, size, size);
-          if (mouthImg) {
-            const mw = size * 0.32 * Math.max(0.3, Math.min(3, narratorCfg.anchor.scale || 1));
-            const mh = mw * (16 / 24);
-            const mx = cx - radius + (narratorCfg.anchor.x / 100) * size;
-            const my = cy - radius + (narratorCfg.anchor.y / 100) * size;
-            ctx.save();
-            ctx.translate(mx, my);
-            ctx.rotate(((narratorCfg.anchor.rotation || 0) * Math.PI) / 180);
-            ctx.drawImage(mouthImg, -mw / 2, -mh / 2, mw, mh);
-            ctx.restore();
-          }
-        } else if (charImg) {
-          const size = radius * 2;
-          ctx.drawImage(charImg, cx - radius, cy - radius + size * 0.04, size, size);
-        } else if (mouthImg) {
-          const mw = radius * 1.45;
-          const mh = mw * (16 / 24);
-          ctx.drawImage(mouthImg, cx - mw / 2, cy - mh / 2, mw, mh);
-        }
-      } catch {
-        // skip frame draw error for optional narrator badge
-      }
-      ctx.restore();
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.lineWidth = Math.max(2, (nSpeaking ? 4 : 2) * unitScale);
-      ctx.strokeStyle = nSpeaking ? '#34D399' : 'rgba(255,255,255,0.75)';
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    if (showSubtitles) {
-      const subText = getActiveDialogueSubtitle(
-        f.plan,
-        f.shot,
-        timelineElapsedMs,
-        f.effectiveSec,
-        f.fallbackSubtitle
-      );
-      if (subText) {
-        drawSubtitleOverlay(ctx, subText, outW, outH, subtitleCacheRef);
-      }
-    }
-  };
-
-  const videoTrack = videoStream.getVideoTracks()[0] as MediaStreamTrack & {
-    requestFrame?: () => void;
-  };
-  const flushVideoFrame = () => {
-    if (typeof videoTrack?.requestFrame === 'function') {
-      try {
-        videoTrack.requestFrame();
-      } catch {
-        // ignore
-      }
-    }
-  };
-
-  // Prime first frame before starting recorder so frame 0 is never black
-  try {
-    drawFrameAt(0, 0);
-    flushVideoFrame();
-  } catch (err) {
-    cleanupMedia();
-    throw new Error(
-      `Không thể vẽ khung hình đầu tiên lên canvas (${err instanceof Error ? err.message : 'lỗi hình ảnh'}). Hãy kiểm tra ảnh SVG/PNG trong cảnh 1.`
-    );
-  }
-  try {
-    recorder.start(250);
-  } catch (err) {
-    cleanupMedia();
-    throw new Error(
-      `Không thể bắt đầu ghi video (${err instanceof Error ? err.message : 'không rõ lỗi'}).`
-    );
-  }
-
-  if (audioCtx) {
-    const syncStart = audioCtx.currentTime + 0.03;
-    const shift = syncStart - audioStartOffsetSec;
-    if (bgAudioSource) {
-      try {
-        bgAudioSource.start(syncStart);
-      } catch {
-        // ignore start error
-      }
-    }
-    for (const s of scheduledTtsSources) {
-      const tagged = s as AudioBufferSourceNode & { __startAt?: number; __stopAt?: number };
-      const startAt = Math.max(syncStart, (tagged.__startAt ?? syncStart) + shift);
-      try {
-        s.start(startAt);
-        if (typeof tagged.__stopAt === 'number') {
-          s.stop(Math.max(startAt + 0.02, tagged.__stopAt + shift));
-        }
-      } catch {
-        // ignore start error
-      }
-    }
-  }
-
-  const totalDurationMs = Math.max(1, runningTimelineMs);
-  const renderStartWallMs = performance.now();
-  const frameIntervalMs = Math.max(16, 1000 / Math.min(Math.max(12, fps), 30));
-  let lastProgressEmitMs = 0;
-  let lastProgressShot = -1;
-  let lastProgressPct = -1;
-
-  try {
-    for (let i = 0; i < frames.length; i++) {
-      const f = frames[i];
-      const shotEndWallMs = renderStartWallMs + f.startTimelineMs + f.durationMs;
-      let nextFrameAtMs = performance.now();
-
-      while (performance.now() < shotEndWallMs) {
-        if (signal?.aborted) {
-          if (recorder.state !== 'inactive') {
-            try {
-              recorder.stop();
-            } catch {
-              // ignore
+            narratorCharImgs.set(key, await loadSvgAsImage(normalizeStandaloneSvg(rawChar, 200, 200, false), `người dẫn ${v}`));
+          } else {
+            const variant = resolveMouthVariant(pack, 'front', v);
+            if (variant) {
+              const rawMouth = renderToStaticMarkup(
+                React.createElement(MouthGraphic, {
+                  variant,
+                  anchor:
+                    narratorCfg.characterOrPackId === 'custom-image'
+                      ? {
+                          patchShape: narratorCfg.anchor.patchShape,
+                          patchColor: narratorCfg.anchor.patchColor,
+                          patchScaleX: narratorCfg.anchor.patchScaleX,
+                          patchScaleY: narratorCfg.anchor.patchScaleY,
+                          rotation: 0,
+                          scale: 1,
+                        }
+                      : undefined,
+                })
+              );
+              narratorMouthImgs.set(key, await loadSvgAsImage(normalizeStandaloneSvg(rawMouth, 160, 106, true), `miệng dẫn ${v}`));
             }
           }
-          cleanupMedia();
-          throw new Error('Đã hủy xuất video.');
+        } catch {
+          // bỏ qua 1 viseme phụ lỗi
         }
-        if (recorderErr) {
-          throw recorderErr;
+      });
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = outW;
+    canvas.height = outH;
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx) {
+      throw new Error('Không thể khởi tạo canvas kết xuất video.');
+    }
+
+    const dataUrlCache = new Map<string, string>();
+    const subtitleCacheRef: { current: CachedSubtitleLayout | null } = { current: null };
+    const segmentPaths: string[] = [];
+
+    // Giữ lại ảnh idle của cảnh kế tiếp nếu cảnh trước có transition cần pha trộn
+    let cachedNextIdle: { shotIndex: number; img: HTMLImageElement } | null = null;
+    const renderBasePct = 30;
+    const renderSpanPct = 60;
+    let renderedFramesDone = 0;
+
+    // Bước 2: Dựng khung hình & mã hóa H.264 từng cảnh một để tránh tràn RAM
+    for (let i = 0; i < shotMetas.length; i++) {
+      if (signal?.aborted) throw new Error('Đã hủy xuất video.');
+
+      const m = shotMetas[i];
+      const nextMeta = i < shotMetas.length - 1 ? shotMetas[i + 1] : null;
+      const imagesByState = new Map<string, HTMLImageElement>();
+
+      const shotStartPct = renderBasePct + Math.round((renderedFramesDone / Math.max(1, totalFramesAll)) * renderSpanPct);
+      onProgress?.({
+        stage: 'render',
+        currentShot: i + 1,
+        totalShots,
+        percent: Math.min(89, shotStartPct),
+        status: `Đang chuẩn bị hình ảnh cảnh ${i + 1}/${totalShots}...`,
+        coreModeLabel: coreLabel,
+      });
+
+      const hasShotVisemes =
+        enableLipSync &&
+        m.plan.cues.some(
+          (c) =>
+            c.targetElementId &&
+            c.targetElementId !== NARRATOR_AVATAR_TARGET_ID &&
+            c.keyframes.length > 0
+        );
+
+      if (hasShotVisemes) {
+        const stateEntries = collectPlanLipSyncStates(m.plan, m.effectiveSec);
+        const uniqueJobs: Array<{
+          cleanKey: string;
+          sceneVis: Record<string, VisemeKey>;
+          sceneOv: Record<string, string>;
+        }> = [];
+        const seenKeys = new Set<string>();
+        for (const [, st] of stateEntries.entries()) {
+          const sceneVis: Record<string, VisemeKey> = {};
+          for (const [k, v] of Object.entries(st.visemes)) {
+            if (k !== NARRATOR_AVATAR_TARGET_ID) sceneVis[k] = v;
+          }
+          const sceneOv: Record<string, string> = {};
+          for (const [k, v] of Object.entries(st.packOverrides)) {
+            if (k !== NARRATOR_AVATAR_TARGET_ID) sceneOv[k] = v;
+          }
+          const cleanKey = serializeVisemeMapKey(sceneVis, sceneOv);
+          if (seenKeys.has(cleanKey)) continue;
+          seenKeys.add(cleanKey);
+          uniqueJobs.push({ cleanKey, sceneVis, sceneOv });
         }
-        const nowMs = performance.now();
-        const rawShotElapsed = Math.max(0, nowMs - (renderStartWallMs + f.startTimelineMs));
-        drawFrameAt(i, rawShotElapsed * speed);
-        flushVideoFrame();
-        const curElapsed = nowMs - renderStartWallMs;
-        const ratio = Math.min(1, curElapsed / totalDurationMs);
-        const pct = Math.min(99, 40 + Math.round(ratio * 59));
-        // Throttle UI progress updates to avoid re-rendering VideoView every single frame
-        if (
-          nowMs - lastProgressEmitMs >= 100 ||
-          i !== lastProgressShot ||
-          pct >= lastProgressPct + 2
-        ) {
-          lastProgressEmitMs = nowMs;
-          lastProgressShot = i;
-          lastProgressPct = pct;
+
+        await runWithConcurrency(uniqueJobs, 4, async ({ cleanKey, sceneVis, sceneOv }) => {
+          if (signal?.aborted) throw new Error('Đã hủy xuất video.');
+          if (cleanKey === 'idle' && cachedNextIdle && cachedNextIdle.shotIndex === i) {
+            imagesByState.set(cleanKey, cachedNextIdle.img);
+            return;
+          }
+          const svg = await buildShotSvgString(
+            effectiveProject,
+            m.shot,
+            m.originalIndex,
+            sceneVis,
+            sceneOv,
+            dataUrlCache
+          );
+          const img = await loadSvgAsImage(svg, `cảnh ${m.originalIndex + 1}`);
+          imagesByState.set(cleanKey, img);
+        });
+      } else if (cachedNextIdle && cachedNextIdle.shotIndex === i) {
+        imagesByState.set('idle', cachedNextIdle.img);
+      } else {
+        const svg = await buildShotSvgString(
+          effectiveProject,
+          m.shot,
+          m.originalIndex,
+          undefined,
+          undefined,
+          dataUrlCache
+        );
+        const img = await loadSvgAsImage(svg, `cảnh ${m.originalIndex + 1}`);
+        imagesByState.set('idle', img);
+      }
+
+      if (cachedNextIdle && cachedNextIdle.shotIndex === i) {
+        cachedNextIdle = null;
+      }
+
+      const idleImg = imagesByState.get('idle') || imagesByState.values().next().value!;
+
+      // Nếu cảnh này có chuyển cảnh sang cảnh sau, dựng sẵn ảnh idle của cảnh kế tiếp
+      let nextIdleImg: HTMLImageElement | null = null;
+      const shotTotalMs = Math.max(300, m.effectiveSec * 1000);
+      const nextTotalMs = nextMeta ? Math.max(300, nextMeta.effectiveSec * 1000) : 0;
+      const transitionMs =
+        nextMeta && m.transitionOut.type !== 'cut'
+          ? Math.min(m.transitionOut.durationSec * 1000, shotTotalMs * 0.45, nextTotalMs * 0.45)
+          : 0;
+      if (nextMeta && transitionMs > 0) {
+        const nextSvg = await buildShotSvgString(
+          effectiveProject,
+          nextMeta.shot,
+          nextMeta.originalIndex,
+          undefined,
+          undefined,
+          dataUrlCache
+        );
+        nextIdleImg = await loadSvgAsImage(nextSvg, `cảnh ${nextMeta.originalIndex + 1}`);
+        cachedNextIdle = { shotIndex: i + 1, img: nextIdleImg };
+      }
+
+      const frameFiles: string[] = [];
+      let lastSignature = '';
+      let lastJpegBytes: Uint8Array | null = null;
+      const frameQuality = resolution === '1080p' ? 0.92 : 0.88;
+      let lastEmitMs = 0;
+
+      for (let fIdx = 0; fIdx < m.frameCount; fIdx++) {
+        if (signal?.aborted) throw new Error('Đã hủy xuất video.');
+
+        const wallShotElapsedMs = (fIdx / fps) * 1000;
+        const timelineElapsedMs = wallShotElapsedMs * speed;
+
+        const visemes = m.hasVisemes
+          ? getVisemesAtTime(m.plan, timelineElapsedMs, m.effectiveSec)
+          : {};
+        const packOverrides = m.hasPackOverrides
+          ? getMouthPackOverridesAtTime(m.plan, timelineElapsedMs, m.effectiveSec)
+          : {};
+        const sceneVisemes: Record<string, VisemeKey> = {};
+        for (const [k, v] of Object.entries(visemes)) {
+          if (k !== NARRATOR_AVATAR_TARGET_ID) sceneVisemes[k] = v;
+        }
+        const scenePackOverrides: Record<string, string> = {};
+        for (const [k, v] of Object.entries(packOverrides)) {
+          if (k !== NARRATOR_AVATAR_TARGET_ID) scenePackOverrides[k] = v;
+        }
+        const stateKey = serializeVisemeMapKey(sceneVisemes, scenePackOverrides);
+        const activeImg = imagesByState.get(stateKey) || idleImg;
+
+        const ratio = Math.max(0, Math.min(1, timelineElapsedMs / shotTotalMs));
+        const activeCameraRect = evaluateCameraAtRatio(m.cameraMotion, ratio);
+        const inTransition = Boolean(
+          nextMeta && nextIdleImg && transitionMs > 0 && timelineElapsedMs >= shotTotalMs - transitionMs
+        );
+        const transProgress = inTransition
+          ? Math.max(0, Math.min(1, (timelineElapsedMs - (shotTotalMs - transitionMs)) / transitionMs))
+          : 0;
+        const trType = inTransition ? m.transitionOut.type : 'cut';
+        const subText = showSubtitles
+          ? getActiveDialogueSubtitle(
+              m.plan,
+              m.shot,
+              timelineElapsedMs,
+              m.effectiveSec,
+              m.fallbackSubtitle
+            )
+          : '';
+        const nViseme: VisemeKey = visemes[NARRATOR_AVATAR_TARGET_ID] || 'closed';
+        const nPackId = packOverrides[NARRATOR_AVATAR_TARGET_ID] || narratorCfg?.mouthPackId || '';
+        const nSpeaking = Boolean(visemes[NARRATOR_AVATAR_TARGET_ID] && nViseme !== 'closed');
+
+        // Tạo khóa nhận diện khung hình: giống hệt khung trước thì tái sử dụng JPEG bytes
+        const frameSignature = [
+          stateKey,
+          quantizeCameraKey(activeCameraRect),
+          inTransition ? `${trType}:${transProgress.toFixed(3)}` : 'cut',
+          subText,
+          narratorCfg ? `${nPackId}:${nViseme}:${nSpeaking ? 1 : 0}` : '',
+        ].join('|');
+
+        let jpegBytes: Uint8Array;
+        if (frameSignature === lastSignature && lastJpegBytes) {
+          jpegBytes = lastJpegBytes;
+        } else {
+          if (!inTransition || !nextMeta || !nextIdleImg || trType === 'cut') {
+            drawShotImageWithCamera(ctx, activeImg, m.bg, activeCameraRect, srcW, srcH, outW, outH);
+          } else {
+            const nextCameraRect = evaluateCameraAtRatio(nextMeta.cameraMotion, 0);
+            if (trType === 'dissolve') {
+              drawShotImageWithCamera(ctx, activeImg, m.bg, activeCameraRect, srcW, srcH, outW, outH);
+              ctx.save();
+              ctx.globalAlpha = transProgress;
+              drawShotImageWithCamera(ctx, nextIdleImg, nextMeta.bg, nextCameraRect, srcW, srcH, outW, outH);
+              ctx.restore();
+            } else if (trType === 'fade-black' || trType === 'fade-white') {
+              const showNext = transProgress >= 0.5;
+              const overlayAlpha = transProgress < 0.5 ? transProgress * 2 : (1 - transProgress) * 2;
+              if (showNext) {
+                drawShotImageWithCamera(ctx, nextIdleImg, nextMeta.bg, nextCameraRect, srcW, srcH, outW, outH);
+              } else {
+                drawShotImageWithCamera(ctx, activeImg, m.bg, activeCameraRect, srcW, srcH, outW, outH);
+              }
+              ctx.save();
+              ctx.globalAlpha = Math.max(0, Math.min(1, overlayAlpha));
+              ctx.fillStyle = trType === 'fade-white' ? '#FFFFFF' : '#000000';
+              ctx.fillRect(0, 0, outW, outH);
+              ctx.restore();
+            } else if (trType === 'slide-left' || trType === 'slide-right') {
+              const dir = trType === 'slide-left' ? -1 : 1;
+              ctx.fillStyle = '#09090B';
+              ctx.fillRect(0, 0, outW, outH);
+              ctx.save();
+              ctx.translate(dir * transProgress * outW, 0);
+              drawShotImageWithCamera(ctx, activeImg, m.bg, activeCameraRect, srcW, srcH, outW, outH);
+              ctx.restore();
+              ctx.save();
+              ctx.translate(-dir * (1 - transProgress) * outW, 0);
+              drawShotImageWithCamera(ctx, nextIdleImg, nextMeta.bg, nextCameraRect, srcW, srcH, outW, outH);
+              ctx.restore();
+            } else if (trType === 'wipe-left') {
+              drawShotImageWithCamera(ctx, activeImg, m.bg, activeCameraRect, srcW, srcH, outW, outH);
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect((1 - transProgress) * outW, 0, transProgress * outW, outH);
+              ctx.clip();
+              drawShotImageWithCamera(ctx, nextIdleImg, nextMeta.bg, nextCameraRect, srcW, srcH, outW, outH);
+              ctx.restore();
+            } else {
+              drawShotImageWithCamera(ctx, activeImg, m.bg, activeCameraRect, srcW, srcH, outW, outH);
+            }
+          }
+
+          if (narratorCfg) {
+            const unitScale = Math.min(outW, outH) / 720;
+            const radius = Math.round(48 * Math.max(0.6, Math.min(1.8, narratorCfg.scale || 1)) * unitScale);
+            const pad = Math.round(22 * unitScale);
+            const cx = narratorCfg.position.endsWith('right') ? outW - pad - radius : pad + radius;
+            const cy = narratorCfg.position.startsWith('top') ? pad + radius : outH - pad - radius;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+            ctx.fillStyle = '#FAF8F4';
+            ctx.fill();
+            ctx.clip();
+
+            const nKey = `${nPackId}:${nViseme}`;
+            const charImg = narratorCharImgs.get(nKey);
+            const mouthImg = narratorMouthImgs.get(nKey);
+            try {
+              if (narratorCfg.characterOrPackId === 'custom-image' && narratorBaseImg) {
+                const size = radius * 2;
+                ctx.drawImage(narratorBaseImg, cx - radius, cy - radius, size, size);
+                if (mouthImg) {
+                  const mw = size * 0.32 * Math.max(0.3, Math.min(3, narratorCfg.anchor.scale || 1));
+                  const mh = mw * (16 / 24);
+                  const mx = cx - radius + (narratorCfg.anchor.x / 100) * size;
+                  const my = cy - radius + (narratorCfg.anchor.y / 100) * size;
+                  ctx.save();
+                  ctx.translate(mx, my);
+                  ctx.rotate(((narratorCfg.anchor.rotation || 0) * Math.PI) / 180);
+                  ctx.drawImage(mouthImg, -mw / 2, -mh / 2, mw, mh);
+                  ctx.restore();
+                }
+              } else if (charImg) {
+                const size = radius * 2;
+                ctx.drawImage(charImg, cx - radius, cy - radius + size * 0.04, size, size);
+              } else if (mouthImg) {
+                const mw = radius * 1.45;
+                const mh = mw * (16 / 24);
+                ctx.drawImage(mouthImg, cx - mw / 2, cy - mh / 2, mw, mh);
+              }
+            } catch {
+              // bỏ qua lỗi nhỏ của huy hiệu người dẫn
+            }
+            ctx.restore();
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+            ctx.lineWidth = Math.max(2, (nSpeaking ? 4 : 2) * unitScale);
+            ctx.strokeStyle = nSpeaking ? '#34D399' : 'rgba(255,255,255,0.75)';
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          if (showSubtitles && subText) {
+            drawSubtitleOverlay(ctx, subText, outW, outH, subtitleCacheRef);
+          }
+
+          jpegBytes = await canvasToJpegBytes(canvas, frameQuality);
+          lastSignature = frameSignature;
+          lastJpegBytes = jpegBytes;
+        }
+
+        const frameName = `${WORK_DIR}/f_${String(fIdx).padStart(5, '0')}.jpg`;
+        // transfer: false để không làm rỗng mảng jpegBytes khi tái sử dụng cho các khung hình tĩnh kế tiếp
+        await ffmpeg.writeFile(frameName, jpegBytes, { transfer: false });
+        frameFiles.push(frameName);
+
+        renderedFramesDone += 1;
+        const now = performance.now();
+        if (now - lastEmitMs > 120 || fIdx === m.frameCount - 1) {
+          lastEmitMs = now;
+          const pct = renderBasePct + Math.round((renderedFramesDone / Math.max(1, totalFramesAll)) * renderSpanPct * 0.72);
           onProgress?.({
+            stage: 'render',
             currentShot: i + 1,
             totalShots,
-            percent: pct,
-            status: `Đang kết xuất cảnh ${i + 1}/${totalShots}...`,
+            percent: Math.min(82, pct),
+            status: `Đang dựng khung hình cảnh ${i + 1}/${totalShots} (${fIdx + 1}/${m.frameCount})...`,
+            coreModeLabel: coreLabel,
           });
         }
-        nextFrameAtMs += frameIntervalMs;
-        const sleepMs = Math.max(8, Math.round(nextFrameAtMs - performance.now()));
-        if (nextFrameAtMs < performance.now() - frameIntervalMs * 2) {
-          nextFrameAtMs = performance.now();
-        }
-        await new Promise((r) => window.setTimeout(r, sleepMs));
       }
+
+      // Giải phóng bộ nhớ ảnh HTMLImageElement & bytes của cảnh ngay sau khi ghi xong frame
+      imagesByState.clear();
+      lastJpegBytes = null;
+
+      // Mã hóa H.264 riêng cho cảnh này
+      const segPath = `${WORK_DIR}/seg_${String(i).padStart(3, '0')}.mp4`;
+      const encodePct =
+        renderBasePct +
+        Math.round(
+          ((i + 0.85) / Math.max(1, totalShots)) * renderSpanPct
+        );
+      onProgress?.({
+        stage: 'encode',
+        currentShot: i + 1,
+        totalShots,
+        percent: Math.min(89, Math.max(shotStartPct, encodePct)),
+        status: `Đang mã hóa H.264 cảnh ${i + 1}/${totalShots} (${resolution}@${fps}fps)...`,
+        coreModeLabel: coreLabel,
+      });
+
+      const encodeExit = await ffmpeg.exec(
+        [
+          '-framerate',
+          String(fps),
+          '-start_number',
+          '0',
+          '-i',
+          `${WORK_DIR}/f_%05d.jpg`,
+          '-c:v',
+          'libx264',
+          '-preset',
+          'ultrafast',
+          '-crf',
+          resolution === '1080p' ? '21' : '23',
+          '-pix_fmt',
+          'yuv420p',
+          '-g',
+          String(fps * 2),
+          '-movflags',
+          '+faststart',
+          '-an',
+          segPath,
+        ],
+        -1,
+        { signal }
+      );
+
+      // Xóa ngay toàn bộ ảnh JPEG tạm của cảnh khỏi MEMFS để giữ RAM thấp
+      await deleteFfmpegFilesSafe(ffmpeg, frameFiles);
+      frameFiles.length = 0;
+
+      if (signal?.aborted) throw new Error('Đã hủy xuất video.');
+      if (encodeExit !== 0) {
+        const tail = recentLogs.slice(-3).join(' | ');
+        throw new Error(
+          `FFmpeg lỗi khi mã hóa cảnh ${i + 1}/${totalShots} (mã ${encodeExit})${tail ? `: ${tail}` : ''}`
+        );
+      }
+
+      segmentPaths.push(segPath);
     }
 
-    // Hold final frame briefly so video tail closes cleanly
+    // Dọn cache narrator sau khi kết thúc tất cả cảnh
+    narratorCharImgs.clear();
+    narratorMouthImgs.clear();
+    dataUrlCache.clear();
+    cachedNextIdle = null;
+
+    // Bước 3: Nối các segment H.264 + ghép âm thanh WAV (AAC) -> MP4 cuối cùng
     onProgress?.({
+      stage: 'mux',
       currentShot: totalShots,
       totalShots,
-      percent: 99,
-      status: 'Đang hoàn tất đóng gói tệp video...',
+      percent: 92,
+      status: mixedWavBytes
+        ? 'Đang nối cảnh & ghép âm thanh AAC vào tệp .mp4...'
+        : 'Đang nối các cảnh thành tệp .mp4...',
+      coreModeLabel: coreLabel,
     });
-    const lastFrame = frames[frames.length - 1];
-    drawFrameAt(frames.length - 1, lastFrame.effectiveSec * 1000);
-    flushVideoFrame();
-    await new Promise((r) => window.setTimeout(r, 220));
 
-    // Flush final chunk & wait for onstop BEFORE tearing down tracks / AudioContext
-    if (recorder.state === 'recording') {
-      try {
-        recorder.requestData();
-      } catch {
-        // ignore if unsupported
-      }
-      recorder.stop();
+    const concatTxt = segmentPaths.map((p) => `file '${p}'`).join('\n');
+    const concatPath = `${WORK_DIR}/concat.txt`;
+    await ffmpeg.writeFile(concatPath, new TextEncoder().encode(concatTxt));
+
+    const outputPath = `${WORK_DIR}/output.mp4`;
+    const audioPath = `${WORK_DIR}/audio.wav`;
+
+    let muxArgs: string[];
+    if (mixedWavBytes && mixedWavBytes.byteLength > 44) {
+      await ffmpeg.writeFile(audioPath, mixedWavBytes);
+      mixedWavBytes = null;
+      muxArgs = [
+        '-f',
+        'concat',
+        '-safe',
+        '0',
+        '-i',
+        concatPath,
+        '-i',
+        audioPath,
+        '-map',
+        '0:v:0',
+        '-map',
+        '1:a:0',
+        '-c:v',
+        'copy',
+        '-c:a',
+        'aac',
+        '-b:a',
+        '128k',
+        '-ar',
+        String(SAMPLE_RATE),
+        '-ac',
+        '2',
+        '-t',
+        totalDurationSec.toFixed(3),
+        '-movflags',
+        '+faststart',
+        outputPath,
+      ];
+    } else {
+      muxArgs = [
+        '-f',
+        'concat',
+        '-safe',
+        '0',
+        '-i',
+        concatPath,
+        '-c:v',
+        'copy',
+        '-movflags',
+        '+faststart',
+        outputPath,
+      ];
     }
 
-    const blob = await stopPromise;
-    cleanupMedia();
-
-    if (!blob || blob.size === 0) {
-      throw new Error('Tệp video kết xuất bị rỗng (0 byte). Hãy thử tắt tăng tốc phần cứng trong trình duyệt, giảm bớt tab hoặc mở trực tiếp bằng Chrome/Edge.');
+    const muxExit = await ffmpeg.exec(muxArgs, -1, { signal });
+    if (signal?.aborted) throw new Error('Đã hủy xuất video.');
+    if (muxExit !== 0) {
+      const tail = recentLogs.slice(-3).join(' | ');
+      throw new Error(
+        `FFmpeg lỗi khi đóng gói MP4 (mã ${muxExit})${tail ? `: ${tail}` : ''}`
+      );
     }
 
-    const ext = blob.type.includes('mp4') ? 'mp4' : chosenExt;
-    const filename = `${slugify(project.title || 'phan-canh-vn')}-animatic.${ext}`;
-    const url = URL.createObjectURL(blob);
+    onProgress?.({
+      stage: 'mux',
+      currentShot: totalShots,
+      totalShots,
+      percent: 98,
+      status: 'Đang đọc tệp MP4 và chuẩn bị tải về...',
+      coreModeLabel: coreLabel,
+    });
+
+    const outData = await ffmpeg.readFile(outputPath);
+    const mp4Bytes =
+      outData instanceof Uint8Array
+        ? new Uint8Array(outData)
+        : new TextEncoder().encode(String(outData));
+
+    if (mp4Bytes.byteLength === 0) {
+      throw new Error('Tệp MP4 kết xuất bị rỗng (0 byte). Hãy thử chuyển sang 720p@24fps hoặc xuất riêng 1 cảnh để kiểm tra.');
+    }
+
+    const mp4Blob = new Blob([mp4Bytes], { type: 'video/mp4' });
+    const suffix =
+      scope === 'current'
+        ? `canh-${String(targetEntries[0].originalIndex + 1).padStart(2, '0')}-${resolution}`
+        : `animatic-${resolution}`;
+    const filename = `${slugify(project.title || 'phan-canh-vn')}-${suffix}.mp4`;
+
+    const url = URL.createObjectURL(mp4Blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = filename;
@@ -1373,26 +1357,39 @@ export async function exportProjectToVideo(
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 
     onProgress?.({
+      stage: 'done',
       currentShot: totalShots,
       totalShots,
       percent: 100,
-      status: 'Hoàn tất xuất video!',
+      status: 'Hoàn tất xuất tệp .mp4!',
+      coreModeLabel: coreLabel,
     });
 
     return {
-      ext,
+      ext: 'mp4',
       filename,
       warning: warnings.length > 0 ? warnings.join(' ') : undefined,
+      modeLabel: coreLabel,
+      resolution,
+      fps,
+      shotCount: totalShots,
     };
   } catch (err) {
-    if (recorder.state !== 'inactive') {
-      try {
-        recorder.stop();
-      } catch {
-        // ignore stop errors
-      }
+    if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) {
+      resetSharedFFmpeg();
+      throw new Error('Đã hủy xuất video.');
     }
-    cleanupMedia();
+    if (isFfmpegMemoryError(err)) {
+      resetSharedFFmpeg();
+      throw new Error(
+        'Trình duyệt hết bộ nhớ RAM khi mã hóa video WASM. Hãy chọn chất lượng 720p@24fps, đóng bớt tab nặng hoặc xuất theo "Cảnh đang chọn".'
+      );
+    }
     throw err;
+  } finally {
+    ffmpeg.off('log', onLog);
+    if (ffmpeg.loaded) {
+      await cleanupFfmpegWorkDir(ffmpeg, WORK_DIR);
+    }
   }
 }

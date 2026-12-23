@@ -106,6 +106,20 @@ export default defineConfig(() => {
                 },
               },
             },
+            {
+              urlPattern: /^https:\/\/(?:cdn\.jsdelivr\.net\/npm|unpkg\.com)\/@ffmpeg\/core(?:-mt)?@.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'ffmpeg-core-wasm',
+                expiration: {
+                  maxEntries: 10,
+                  maxAgeSeconds: 60 * 60 * 24 * 90,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
           ],
         },
         devOptions: {
@@ -157,7 +171,12 @@ export default defineConfig(() => {
       },
     ],
     optimizeDeps: {
-      exclude: ['@mintplex-labs/piper-tts-web', 'onnxruntime-web'],
+      exclude: [
+        '@mintplex-labs/piper-tts-web',
+        'onnxruntime-web',
+        '@ffmpeg/ffmpeg',
+        '@ffmpeg/util',
+      ],
     },
     resolve: {
       alias: {

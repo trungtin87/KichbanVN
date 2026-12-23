@@ -61,7 +61,13 @@ import { LOOK_STYLES } from '../../data/presets';
 import { ShotArtboardPreview } from '../canvas/ShotArtboardPreview';
 import { ProcessingOverlay } from '../ui/ProcessingOverlay';
 import { getShotPrimaryText } from '../../utils/export';
-import { exportProjectToVideo, VideoRenderProgress } from '../../utils/videoExport';
+import {
+  exportProjectToVideo,
+  VideoExportResolution,
+  VideoExportScope,
+  VideoExportStage,
+  VideoRenderProgress,
+} from '../../utils/videoExport';
 import { exportStoryboardPdf, PRINT_LAYOUT_META, PrintColumns } from '../../utils/pdfExport';
 import {
   AudioRmsEnvelope,
@@ -136,6 +142,8 @@ export const VideoView: React.FC<VideoViewProps> = ({
   const [autoExtendDuration, setAutoExtendDuration] = useState(true);
   const [speed, setSpeed] = useState(1);
   const [elapsedShotMs, setElapsedShotMs] = useState(0);
+  const [exportResolution, setExportResolution] = useState<VideoExportResolution>('720p');
+  const [exportScope, setExportScope] = useState<VideoExportScope>('all');
   const [isRendering, setIsRendering] = useState(false);
   const [renderProgress, setRenderProgress] = useState<VideoRenderProgress | null>(null);
   const [renderNotice, setRenderNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -1262,15 +1270,24 @@ export const VideoView: React.FC<VideoViewProps> = ({
     const controller = new AbortController();
     abortRef.current = controller;
     setIsRendering(true);
+    const exportFps = exportResolution === '1080p' ? 30 : 24;
+    const expectedShots = exportScope === 'current' ? 1 : project.shots.length;
     setRenderProgress({
+      stage: ttsEnabled ? 'tts' : 'load',
       currentShot: 1,
-      totalShots: project.shots.length,
+      totalShots: expectedShots,
       percent: 0,
-      status: 'Đang khởi tạo...',
+      status: ttsEnabled
+        ? 'Đang chuẩn bị giọng đọc Piper WASM...'
+        : 'Đang khởi tạo FFmpeg.wasm...',
     });
 
     try {
       const res = await exportProjectToVideo(project, {
+        scope: exportScope,
+        currentShotIndex: safeIdx,
+        resolution: exportResolution,
+        fps: exportFps,
         speed,
         showSubtitles,
         enableLipSync,
@@ -1291,13 +1308,13 @@ export const VideoView: React.FC<VideoViewProps> = ({
         onProgress: (p) => setRenderProgress(p),
       });
       const hasBg = Boolean(audioBlob && !audioMuted && audioVolume > 0);
-      const features: string[] = [];
+      const features: string[] = [`${res.resolution}@${res.fps}fps`, `${res.shotCount} cảnh`];
       if (enableLipSync) features.push('lip-sync');
-      if (ttsEnabled) features.push('giọng đọc Piper WASM');
+      if (ttsEnabled) features.push('giọng Piper WASM');
       if (hasBg) features.push('nhạc nền');
       setRenderNotice({
         type: 'ok',
-        text: `Đã xuất tệp ${res.filename} (${res.ext.toUpperCase()})${features.length ? ` kèm ${features.join(', ')}` : ''}.${res.warning ? ` Lưu ý: ${res.warning}` : ''}`,
+        text: `Đã xuất ${res.filename} (${features.join(' · ')}) bằng ${res.modeLabel}.${res.warning ? ` Lưu ý: ${res.warning}` : ''}`,
       });
       setTimeout(() => setRenderProgress(null), 900);
     } catch (err) {
@@ -1306,7 +1323,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
         console.error('[VideoExport]', err);
         setRenderNotice({
           type: 'err',
-          text: err instanceof Error ? err.message : 'Không thể xuất video.',
+          text: err instanceof Error ? err.message : 'Không thể xuất video MP4.',
         });
       }
     } finally {
@@ -1436,10 +1453,10 @@ export const VideoView: React.FC<VideoViewProps> = ({
     : undefined;
 
   return (
-    <div className="print-root flex-1 flex flex-col min-h-0 ledger-grid overflow-y-auto studio-scroll">
-      <div className="no-print max-w-[1080px] w-full mx-auto px-3 sm:px-10 py-4 sm:py-8 pb-16 space-y-4 sm:space-y-6">
+    <div className="print-root flex-1 flex flex-col min-h-0 min-w-0 ledger-grid overflow-y-auto overflow-x-hidden studio-scroll">
+      <div className="no-print max-w-[1080px] w-full min-w-0 mx-auto px-2.5 sm:px-6 lg:px-10 py-3.5 sm:py-7 pb-16 space-y-4 sm:space-y-6">
         {/* Stage Monitor */}
-        <div className="relative bg-[#1a1a1f] border-2 border-[#363644] shadow-[5px_5px_0_#000000] overflow-hidden">
+        <div className="relative bg-[#1a1a1f] border-2 border-[#363644] shadow-[5px_5px_0_#000000] overflow-hidden min-w-0">
           <div className="mx-auto max-h-[42vh] sm:max-h-[54vh] flex items-center justify-center bg-[#09090B]">
             <div
               className="relative w-full overflow-hidden"
@@ -1584,10 +1601,10 @@ export const VideoView: React.FC<VideoViewProps> = ({
           </div>
 
           {/* Transport Controls */}
-          <div className="px-3 sm:px-5 py-3 sm:py-3.5 bg-[#141418] border-t-2 border-[#363644] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 sm:gap-3">
-            {/* Playback cluster + shot counter */}
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="px-3 sm:px-5 py-3 sm:py-3.5 bg-[#141418] border-t-2 border-[#363644] space-y-2.5 min-w-0">
+            {/* Row 1: Playback cluster + shot counter */}
+            <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                 <button
                   onClick={() => handleSelectShot(Math.max(0, safeIdx - 1))}
                   className="w-9 h-9 border-[1.5px] border-[#363644] bg-[#1c1c24] hover:bg-[#252530] hover:border-[#666678] inline-flex items-center justify-center text-white/85 cursor-pointer shrink-0 shadow-[2px_2px_0_#000000]"
@@ -1607,11 +1624,11 @@ export const VideoView: React.FC<VideoViewProps> = ({
                     }
                     setIsPlaying((p) => !p);
                   }}
-                  className="btn-ink-solid inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 h-9 font-mono text-[11px] font-bold uppercase tracking-[0.05em] whitespace-nowrap cursor-pointer"
+                  className="btn-ink-solid inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 h-9 font-mono text-[11px] font-bold uppercase tracking-[0.05em] whitespace-nowrap cursor-pointer shrink-0"
                 >
                   {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                   <span className="sm:hidden">{isPlaying ? 'Dừng' : 'Phát'}</span>
-                  <span className="hidden sm:inline">{isPlaying ? 'Tạm dừng' : 'Phát thử chuyển cảnh'}</span>
+                  <span className="hidden sm:inline">{isPlaying ? 'Tạm dừng' : 'Phát thử'}</span>
                 </button>
                 <button
                   onClick={() => handleSelectShot((safeIdx + 1) % project.shots.length)}
@@ -1622,20 +1639,20 @@ export const VideoView: React.FC<VideoViewProps> = ({
                 </button>
               </div>
 
-              <div className="font-mono text-[11px] sm:text-xs font-bold uppercase tracking-[0.04em] sm:tracking-[0.06em] tabular-nums text-white/85 text-right leading-tight lg:ml-3">
-                <span className="block sm:inline">
+              <div className="font-mono text-[11px] sm:text-xs font-bold uppercase tracking-[0.04em] sm:tracking-[0.06em] tabular-nums text-white/85 text-right leading-tight">
+                <span>
                   Cảnh {pad2(safeIdx + 1)}/{pad2(project.shots.length)}
                 </span>
-                <span className="hidden sm:inline text-white/40"> · </span>
-                <span className="block sm:inline text-[10px] sm:text-xs text-white/55 sm:text-white/75">
-                  Tổng {totalDuration.toFixed(1)} giây
+                <span className="text-white/40"> · </span>
+                <span className="text-[10px] sm:text-xs text-white/60 sm:text-white/75 whitespace-nowrap">
+                  {totalDuration.toFixed(1)}s
                 </span>
               </div>
             </div>
 
-            {/* Utility toggles + export/print actions */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-1.5 pt-2.5 lg:pt-0 border-t lg:border-t-0 border-dashed border-[#363644]">
-              <div className="flex items-center gap-1.5 flex-wrap">
+            {/* Row 2: Utility toggles (wrap cleanly on phone & narrow preview) */}
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 pt-2.5 border-t border-dashed border-[#363644] min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                 <button
                   onClick={() =>
                     onUpdateProject((prev) => ({
@@ -1643,7 +1660,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
                       ttsEnabled: !prev.ttsEnabled,
                     }))
                   }
-                  className={`h-9 px-2.5 border-[1.5px] inline-flex items-center justify-center gap-1.5 font-mono text-[10px] font-bold uppercase transition-colors cursor-pointer ${
+                  className={`h-8 sm:h-9 px-2.5 border-[1.5px] inline-flex items-center justify-center gap-1.5 font-mono text-[10px] font-bold uppercase whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     ttsEnabled
                       ? 'bg-white text-[#121214] border-white shadow-[2px_2px_0_#000000]'
                       : 'bg-[#1c1c24] text-white/75 border-[#363644] hover:bg-[#252530] hover:text-white'
@@ -1655,7 +1672,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
                 </button>
                 <button
                   onClick={() => setEnableLipSync((v) => !v)}
-                  className={`h-9 px-2.5 border-[1.5px] inline-flex items-center justify-center gap-1.5 font-mono text-[10px] font-bold uppercase transition-colors cursor-pointer ${
+                  className={`h-8 sm:h-9 px-2.5 border-[1.5px] inline-flex items-center justify-center gap-1.5 font-mono text-[10px] font-bold uppercase whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     enableLipSync
                       ? 'bg-white text-[#121214] border-white shadow-[2px_2px_0_#000000]'
                       : 'bg-[#1c1c24] text-white/75 border-[#363644] hover:bg-[#252530] hover:text-white'
@@ -1667,7 +1684,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
                 </button>
                 <button
                   onClick={() => setAutoExtendDuration((v) => !v)}
-                  className={`h-9 px-2.5 border-[1.5px] inline-flex items-center justify-center gap-1.5 font-mono text-[10px] font-bold uppercase transition-colors cursor-pointer ${
+                  className={`h-8 sm:h-9 px-2.5 border-[1.5px] inline-flex items-center justify-center gap-1.5 font-mono text-[10px] font-bold uppercase whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     autoExtendDuration
                       ? 'bg-white text-[#121214] border-white shadow-[2px_2px_0_#000000]'
                       : 'bg-[#1c1c24] text-white/75 border-[#363644] hover:bg-[#252530] hover:text-white'
@@ -1679,33 +1696,33 @@ export const VideoView: React.FC<VideoViewProps> = ({
                 </button>
                 <button
                   onClick={() => setShowSubtitles((v) => !v)}
-                  className={`h-9 px-2.5 sm:w-9 sm:px-0 border-[1.5px] inline-flex items-center justify-center gap-1.5 font-mono text-[10px] font-bold uppercase transition-colors cursor-pointer ${
+                  className={`h-8 sm:h-9 px-2.5 border-[1.5px] inline-flex items-center justify-center gap-1.5 font-mono text-[10px] font-bold uppercase whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     showSubtitles
                       ? 'bg-white text-[#121214] border-white shadow-[2px_2px_0_#000000]'
                       : 'bg-[#1c1c24] text-white/75 border-[#363644] hover:bg-[#252530] hover:text-white'
                   }`}
                   title="Bật/tắt phụ đề"
                 >
-                  <Subtitles className="w-4 h-4 shrink-0" />
-                  <span className="sm:hidden">Phụ đề</span>
+                  <Subtitles className="w-3.5 h-3.5 shrink-0" />
+                  <span className="sm:hidden lg:hidden xl:inline">Phụ đề</span>
                 </button>
                 <button
                   onClick={() => setLoop((v) => !v)}
-                  className={`h-9 px-2.5 sm:w-9 sm:px-0 border-[1.5px] inline-flex items-center justify-center gap-1.5 font-mono text-[10px] font-bold uppercase transition-colors cursor-pointer ${
+                  className={`h-8 sm:h-9 px-2.5 border-[1.5px] inline-flex items-center justify-center gap-1.5 font-mono text-[10px] font-bold uppercase whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     loop
                       ? 'bg-white text-[#121214] border-white shadow-[2px_2px_0_#000000]'
                       : 'bg-[#1c1c24] text-white/75 border-[#363644] hover:bg-[#252530] hover:text-white'
                   }`}
                   title="Lặp lại"
                 >
-                  <Repeat className="w-4 h-4 shrink-0" />
-                  <span className="sm:hidden">Lặp</span>
+                  <Repeat className="w-3.5 h-3.5 shrink-0" />
+                  <span className="sm:hidden lg:hidden xl:inline">Lặp</span>
                 </button>
                 <select
                   value={speed}
                   onChange={(e) => setSpeed(Number(e.target.value))}
                   aria-label="Tốc độ phát"
-                  className="h-9 px-2.5 font-mono text-xs font-bold border-[1.5px] border-[#363644] bg-[#1c1c24] outline-none text-white ml-auto sm:ml-0"
+                  className="h-8 sm:h-9 px-2 font-mono text-xs font-bold border-[1.5px] border-[#363644] bg-[#1c1c24] outline-none text-white shrink-0"
                 >
                   <option value={0.5}>0.5x</option>
                   <option value={1}>1.0x</option>
@@ -1714,18 +1731,40 @@ export const VideoView: React.FC<VideoViewProps> = ({
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-1.5">
+              {/* FFmpeg.wasm MP4 Export cluster */}
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-1.5 min-w-0">
+                <select
+                  value={exportScope}
+                  onChange={(e) => setExportScope(e.target.value as VideoExportScope)}
+                  aria-label="Phạm vi xuất video"
+                  disabled={isRendering}
+                  className="h-9 px-2 font-mono text-[11px] font-bold border-[1.5px] border-[#363644] bg-[#1c1c24] text-white outline-none focus:border-white min-w-0"
+                >
+                  <option value="all">Tất cả ({project.shots.length} cảnh)</option>
+                  <option value="current">Cảnh #{pad2(safeIdx + 1)}</option>
+                </select>
+                <select
+                  value={exportResolution}
+                  onChange={(e) => setExportResolution(e.target.value as VideoExportResolution)}
+                  aria-label="Chất lượng xuất MP4"
+                  disabled={isRendering}
+                  className="h-9 px-2 font-mono text-[11px] font-bold border-[1.5px] border-[#363644] bg-[#1c1c24] text-white outline-none focus:border-white min-w-0"
+                >
+                  <option value="720p">720p · 24fps</option>
+                  <option value="1080p">1080p · 30fps</option>
+                </select>
                 <button
                   onClick={handleExportVideo}
                   disabled={isRendering}
                   className="btn-ink-solid inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 h-9 font-mono text-[11px] font-bold uppercase tracking-[0.05em] disabled:opacity-60 whitespace-nowrap cursor-pointer"
+                  title="Xuất trực tiếp tệp .mp4 (H.264/AAC) bằng FFmpeg.wasm cục bộ"
                 >
                   {isRendering ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                   ) : (
                     <Film className="w-3.5 h-3.5 shrink-0" />
                   )}
-                  {isRendering ? 'Đang xuất...' : 'Xuất video'}
+                  {isRendering ? 'Đang xuất...' : 'Xuất MP4'}
                 </button>
                 <button
                   onClick={() => {
@@ -1964,7 +2003,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
             </div>
 
             {/* Separate Voice Selection Row: Narration vs Female Dialogue vs Male Dialogue */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-dashed border-[#282832]">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 pt-2 border-t border-dashed border-[#282832] min-w-0">
               <div className="flex flex-col gap-1 bg-[#15151c] border border-[#2f2f3c] px-2 py-1.5">
                 <div className="flex items-center gap-1.5">
                   <span className="font-mono text-[10px] font-bold uppercase text-sky-300 shrink-0">
@@ -2198,18 +2237,18 @@ export const VideoView: React.FC<VideoViewProps> = ({
               };
 
               return (
-                <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 bg-[#121218] border border-[#2b2b36] font-mono text-[10px]">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 px-2.5 py-2 bg-[#121218] border border-[#2b2b36] font-mono text-[10px] min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap text-white/70 min-w-0">
-                    <span className="px-1.5 py-0.5 bg-sky-500/15 border border-sky-400/40 text-sky-200 text-[9px] font-bold uppercase">
+                    <span className="px-1.5 py-0.5 bg-sky-500/15 border border-sky-400/40 text-sky-200 text-[9px] font-bold uppercase shrink-0">
                       Mặc định đã lưu
                     </span>
-                    <span className="text-white/80 truncate">
+                    <span className="text-white/80 break-words leading-snug">
                       Dẫn: <strong className="text-sky-200">{describeRole(globalTtsDefaults.narrationVoiceId, globalTtsDefaults.narrationSpeakerId)}</strong>
                       {' · '}Nữ: <strong className="text-emerald-200">{describeRole(globalTtsDefaults.femaleVoiceId, globalTtsDefaults.femaleSpeakerId)}</strong>
                       {' · '}Nam: <strong className="text-amber-200">{describeRole(globalTtsDefaults.maleVoiceId, globalTtsDefaults.maleSpeakerId)}</strong>
                     </span>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-1.5 flex-wrap shrink-0">
                     <button
                       type="button"
                       onClick={handleSaveAsDefault}
@@ -2318,44 +2357,83 @@ export const VideoView: React.FC<VideoViewProps> = ({
 
           {/* Inline Video Render Progress / Notice */}
           {(renderProgress || renderNotice) && (
-            <div className="px-3.5 sm:px-5 py-3 bg-[#181820] border-t-2 border-[#363644] space-y-2">
-              {renderProgress && (
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2 font-mono text-xs">
-                    <span className="font-bold text-white">{renderProgress.status}</span>
-                    <div className="flex items-center gap-2">
-                      <span className="tabular-nums text-white/75">
-                        {renderProgress.percent}%
+            <div className="px-3 sm:px-5 py-3 bg-[#181820] border-t-2 border-[#363644] space-y-2 min-w-0">
+              {renderProgress && (() => {
+                const steps: Array<{ id: VideoExportStage[]; label: string }> = [
+                  { id: ['tts', 'load'], label: '1. Nạp Core' },
+                  { id: ['render'], label: '2. Dựng khung' },
+                  { id: ['encode'], label: '3. Mã hóa H.264' },
+                  { id: ['mux', 'done'], label: '4. Ghép MP4' },
+                ];
+                const activeStepIdx = Math.max(
+                  0,
+                  steps.findIndex((st) => st.id.includes(renderProgress.stage))
+                );
+                return (
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs min-w-0">
+                      <span className="font-bold text-white break-words min-w-0">
+                        {renderProgress.status}
                       </span>
-                      {isRendering && (
-                        <button
-                          onClick={() => abortRef.current?.abort()}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 border border-[#363644] bg-[#1c1c24] hover:bg-white hover:text-[#121214] text-white text-[11px] font-bold cursor-pointer"
-                        >
-                          <X className="w-3 h-3" />
-                          Hủy
-                        </button>
-                      )}
+                      <div className="flex items-center gap-2 shrink-0">
+                        {renderProgress.coreModeLabel && (
+                          <span className="hidden sm:inline px-1.5 py-0.5 bg-[#121214] border border-[#363644] text-[10px] text-sky-300">
+                            {renderProgress.coreModeLabel}
+                          </span>
+                        )}
+                        <span className="tabular-nums text-white/80 font-bold">
+                          {renderProgress.percent}%
+                        </span>
+                        {isRendering && (
+                          <button
+                            onClick={() => abortRef.current?.abort()}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 border border-[#363644] bg-[#1c1c24] hover:bg-red-950/70 hover:border-red-400/60 hover:text-red-200 text-white text-[11px] font-bold cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                            Hủy
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-mono text-[10px] uppercase">
+                      {steps.map((st, idx) => {
+                        const isDone = idx < activeStepIdx || renderProgress.stage === 'done';
+                        const isCurrent = idx === activeStepIdx && renderProgress.stage !== 'done';
+                        return (
+                          <div
+                            key={st.label}
+                            className={`px-2 py-1 border text-center truncate ${
+                              isDone
+                                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                                : isCurrent
+                                  ? 'bg-white text-[#121214] border-white font-bold'
+                                  : 'bg-[#121214] border-[#2e2e3a] text-white/45'
+                            }`}
+                          >
+                            {st.label}
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="w-full h-2 bg-[#0d0d10] border border-[#363644] overflow-hidden">
+                      <div
+                        className="h-full bg-white transition-all duration-150"
+                        style={{ width: `${renderProgress.percent}%` }}
+                      />
                     </div>
                   </div>
-                  <div className="w-full h-2 bg-[#0d0d10] border border-[#363644] overflow-hidden">
-                    <div
-                      className="h-full bg-white transition-all duration-150"
-                      style={{ width: `${renderProgress.percent}%` }}
-                    />
-                  </div>
-                </div>
-              )}
+                );
+              })()}
               {!renderProgress && renderNotice && (
                 <div
-                  className={`flex items-center justify-between font-mono text-xs font-bold ${
-                    renderNotice.type === 'ok' ? 'text-white' : 'text-red-400'
+                  className={`flex items-start justify-between gap-2 font-mono text-xs font-bold min-w-0 ${
+                    renderNotice.type === 'ok' ? 'text-emerald-300' : 'text-red-400'
                   }`}
                 >
-                  <span>{renderNotice.text}</span>
+                  <span className="break-words min-w-0 leading-relaxed">{renderNotice.text}</span>
                   <button
                     onClick={() => setRenderNotice(null)}
-                    className="p-0.5 hover:bg-white/10 cursor-pointer"
+                    className="p-0.5 hover:bg-white/10 cursor-pointer shrink-0"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -2495,24 +2573,24 @@ export const VideoView: React.FC<VideoViewProps> = ({
         </div>
 
         {/* Horizontal Timeline Strip */}
-        <div className="bg-[#1a1a1f] border-2 border-[#363644] shadow-[4px_4px_0_#000000] p-3.5 sm:p-5 space-y-3 sm:space-y-4">
+        <div className="bg-[#1a1a1f] border-2 border-[#363644] shadow-[4px_4px_0_#000000] p-3 sm:p-5 space-y-3 sm:space-y-4 min-w-0 overflow-hidden">
           <div className="flex items-center justify-between gap-2 flex-wrap border-b border-dashed border-[#363644] pb-2.5">
             <span className="font-mono text-xs font-bold uppercase tracking-[0.1em] text-white">
-              Dòng thời gian
+              Dòng thời gian ({project.shots.length} cảnh)
             </span>
             <button
               onClick={() => onEditShot(activeShot.id)}
-              className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-white/75 hover:text-white hover:underline cursor-pointer"
+              className="font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.06em] text-white/75 hover:text-white hover:underline cursor-pointer"
             >
-              Chỉnh sửa cảnh #{pad2(safeIdx + 1)} trên bàn dựng →
+              Chỉnh sửa cảnh #{pad2(safeIdx + 1)} →
             </button>
           </div>
-          <div className="flex items-stretch gap-3 overflow-x-auto pb-2 studio-scroll">
+          <div className="flex items-stretch gap-2.5 sm:gap-3 w-full overflow-x-auto overscroll-x-contain pb-2 studio-scroll">
             {project.shots.map((shot, idx) => {
               const active = idx === safeIdx;
               const plan = lipSyncPlans[idx];
               const displayDur = effectiveDurations[idx] || 2;
-              const widthPx = Math.max(130, Math.round(displayDur * 40));
+              const widthPx = Math.max(118, Math.round(displayDur * 36));
               const extendDelta = plan?.needsExtend
                 ? plan.recommendedDurationSec - (shot.properties.duration || 2)
                 : 0;
@@ -2671,7 +2749,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
               <span className="text-white font-bold">Kịch bản</span> để đọc tự động bằng giọng Piper WASM và khớp lip-sync.
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-2.5 min-w-0">
               {activePlan.cues.map((cue) => {
                 const isCueActive =
                   elapsedShotMs >= cue.startMs - 40 && elapsedShotMs <= cue.endMs + 40;
@@ -2690,73 +2768,77 @@ export const VideoView: React.FC<VideoViewProps> = ({
                       stopAllVoicePlayback();
                       setElapsedShotMs(Math.min(activeDurationMs - 50, cue.startMs + 80));
                     }}
-                    className={`p-2.5 border-[1.5px] transition-colors cursor-pointer flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 ${
+                    className={`p-3 border-[1.5px] transition-colors cursor-pointer flex flex-col gap-3 min-w-0 ${
                       isCueActive
                         ? 'border-white bg-[#252530] shadow-[2px_2px_0_#000000]'
                         : 'border-[#363644] bg-[#141418] hover:border-white/55'
                     }`}
                   >
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap font-mono text-[10px] font-bold uppercase">
-                        <span className="px-1.5 py-0.5 bg-[#121214] border border-[#363644] text-white/85 tabular-nums">
-                          {(cue.startMs / 1000).toFixed(1)}s – {(cue.endMs / 1000).toFixed(1)}s
+                    {/* Hàng 1: Metadata (thời gian, nhãn vai, model/giọng, thời lượng WAV) */}
+                    <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap font-mono text-[10px] font-bold uppercase w-full min-w-0">
+                      <span className="px-1.5 py-0.5 bg-[#121214] border border-[#363644] text-white/85 tabular-nums whitespace-nowrap shrink-0">
+                        {(cue.startMs / 1000).toFixed(1)}s – {(cue.endMs / 1000).toFixed(1)}s
+                      </span>
+                      <span
+                        className={`px-1.5 py-0.5 border text-[9px] whitespace-nowrap shrink-0 ${
+                          cue.role === 'narration'
+                            ? 'bg-sky-500/15 border-sky-400/40 text-sky-300'
+                            : 'bg-white/10 border-white/25 text-white'
+                        }`}
+                      >
+                        {cue.role === 'narration' ? 'Lời dẫn' : 'Thoại'}
+                      </span>
+                      <span className="text-white break-words">{cue.speaker}</span>
+                      <span
+                        className={`px-1.5 py-0.5 border text-[9px] whitespace-nowrap shrink-0 ${
+                          resolvedVoice.profile === 'male'
+                            ? 'bg-amber-500/15 border-amber-400/40 text-amber-200'
+                            : resolvedVoice.profile === 'narration'
+                              ? 'bg-sky-500/10 border-sky-400/30 text-sky-200'
+                              : 'bg-emerald-500/10 border-emerald-400/30 text-emerald-200'
+                        }`}
+                      >
+                        {resolvedVoice.profileLabel} · {resolvedVoice.voiceShortLabel}
+                      </span>
+                      {cachedMs && (
+                        <span className="px-1.5 py-0.5 bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 tabular-nums whitespace-nowrap shrink-0">
+                          WAV {(cachedMs / 1000).toFixed(1)}s
                         </span>
-                        <span
-                          className={`px-1.5 py-0.5 border text-[9px] ${
-                            cue.role === 'narration'
-                              ? 'bg-sky-500/15 border-sky-400/40 text-sky-300'
-                              : 'bg-white/10 border-white/25 text-white'
-                          }`}
-                        >
-                          {cue.role === 'narration' ? 'Lời dẫn' : 'Thoại'}
+                      )}
+                      {activeVisemeNow && (
+                        <span className="px-1.5 py-0.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 whitespace-nowrap shrink-0">
+                          Khẩu hình: {activeVisemeNow}
                         </span>
-                        <span className="text-white">{cue.speaker}</span>
-                        <span
-                          className={`px-1.5 py-0.5 border text-[9px] ${
-                            resolvedVoice.profile === 'male'
-                              ? 'bg-amber-500/15 border-amber-400/40 text-amber-200'
-                              : resolvedVoice.profile === 'narration'
-                                ? 'bg-sky-500/10 border-sky-400/30 text-sky-200'
-                                : 'bg-emerald-500/10 border-emerald-400/30 text-emerald-200'
-                          }`}
-                        >
-                          {resolvedVoice.profileLabel} · {resolvedVoice.voiceShortLabel}
+                      )}
+                      {cue.role === 'dialogue' && !cue.targetElementId && (
+                        <span className="px-1.5 py-0.5 bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                          Chưa có nhân vật Stick trên khung hình
                         </span>
-                        {cachedMs && (
-                          <span className="px-1.5 py-0.5 bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 tabular-nums">
-                            WAV {(cachedMs / 1000).toFixed(1)}s
-                          </span>
-                        )}
-                        {activeVisemeNow && (
-                          <span className="px-1.5 py-0.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                            Khẩu hình: {activeVisemeNow}
-                          </span>
-                        )}
-                        {cue.role === 'dialogue' && !cue.targetElementId && (
-                          <span className="px-1.5 py-0.5 bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                            Chưa có nhân vật Stick trên khung hình
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-sm text-white/90 font-serif leading-snug">
+                      )}
+                    </div>
+
+                    {/* Hàng 2: Nội dung lời dẫn / thoại trọn chiều ngang thẻ */}
+                    <div className="w-full min-w-0">
+                      <p className="text-sm sm:text-[15px] text-white/95 font-serif leading-relaxed break-words">
                         “{cue.text}”
                       </p>
                     </div>
 
+                    {/* Hàng 3: Nút Nghe thử & các điều khiển co giãn đều */}
                     <div
-                      className="flex items-center gap-1.5 shrink-0 flex-wrap"
+                      className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 w-full min-w-0 pt-2 border-t border-dashed border-[#2b2b36]"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <button
                         onClick={() => handleAuditionCue(cue)}
                         disabled={ttsBusy || isAuditioning}
-                        className="h-8 px-2.5 border border-[#363644] bg-[#1c1c24] hover:bg-white hover:text-[#121214] text-white font-mono text-[10px] font-bold uppercase inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer"
+                        className="w-full h-8 px-2.5 border border-[#363644] bg-[#1c1c24] hover:bg-white hover:text-[#121214] text-white font-mono text-[10px] font-bold uppercase inline-flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer whitespace-nowrap"
                         title="Nghe thử câu này bằng giọng Piper WASM"
                       >
                         {isAuditioning ? (
-                          <Loader2 className="w-3 h-3 animate-spin" />
+                          <Loader2 className="w-3 h-3 animate-spin shrink-0" />
                         ) : (
-                          <Play className="w-3 h-3" />
+                          <Play className="w-3 h-3 shrink-0" />
                         )}
                         <span>Nghe thử</span>
                       </button>
@@ -2782,7 +2864,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
                                 ),
                               }));
                             }}
-                            className="h-8 px-1.5 font-mono text-[11px] bg-[#121214] border border-[#363644] text-white/85 outline-none focus:border-white"
+                            className="w-full min-w-0 h-8 px-2 font-mono text-[11px] bg-[#121214] border border-[#363644] text-white/90 outline-none focus:border-white"
                           >
                             <option value="auto">Vai: Tự động</option>
                             <option value="female">Giọng Nữ</option>
@@ -2807,7 +2889,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
                                 ),
                               }));
                             }}
-                            className="h-8 px-1.5 font-mono text-[11px] bg-[#121214] border border-[#363644] text-white/85 outline-none focus:border-white"
+                            className="w-full min-w-0 h-8 px-2 font-mono text-[11px] bg-[#121214] border border-[#363644] text-white/90 outline-none focus:border-white"
                           >
                             <option value="">Model: Chung</option>
                             {VIETNAMESE_PIPER_VOICES.map((v) => (
@@ -2831,7 +2913,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
                                   ),
                                 }));
                               }}
-                              className="h-8 px-1.5 font-mono text-[11px] bg-[#121214] border border-violet-500/40 text-violet-200 outline-none focus:border-violet-300"
+                              className="w-full min-w-0 h-8 px-2 font-mono text-[11px] bg-[#121214] border border-violet-500/40 text-violet-200 outline-none focus:border-violet-300"
                             >
                               <option value="">Giọng: Mặc định</option>
                               {getVoiceManifestById(resolvedVoice.voiceId).speakers.map((sp) => (
@@ -2856,7 +2938,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
                                 ),
                               }));
                             }}
-                            className="h-8 px-1.5 font-mono text-[11px] bg-[#121214] border border-[#363644] text-white/85 outline-none focus:border-white tabular-nums"
+                            className="w-full min-w-0 h-8 px-2 font-mono text-[11px] bg-[#121214] border border-[#363644] text-white/90 outline-none focus:border-white tabular-nums"
                           >
                             <option value={0.75}>0.75x chậm</option>
                             <option value={1}>1.0x vừa</option>
@@ -2874,7 +2956,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
                                 ),
                               }));
                             }}
-                            className={`h-8 px-2 border font-mono text-[10px] font-bold uppercase cursor-pointer ${
+                            className={`w-full h-8 px-2 border font-mono text-[10px] font-bold uppercase cursor-pointer whitespace-nowrap ${
                               cue.lipSyncEnabled === false
                                 ? 'bg-[#18181f] border-[#363644] text-white/45 line-through'
                                 : 'bg-emerald-950/50 border-emerald-500/40 text-emerald-200 hover:border-emerald-300'
@@ -2899,7 +2981,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
                                 ),
                               }));
                             }}
-                            className="h-8 px-1.5 font-mono text-[11px] bg-[#121214] border border-emerald-500/35 text-emerald-200 outline-none focus:border-emerald-300"
+                            className="w-full min-w-0 h-8 px-2 font-mono text-[11px] bg-[#121214] border border-emerald-500/35 text-emerald-200 outline-none focus:border-emerald-300"
                           >
                             <option value="">Miệng: Mặc định</option>
                             {allMouthPacks.map((p) => (
@@ -2910,7 +2992,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
                           </select>
 
                           {(shotEligibleSpeakers.length > 0 || narratorAvatar.enabled) && (
-                            <>
+                            <div className="col-span-2 sm:col-span-3 lg:col-span-2 flex items-center gap-1.5 min-w-0">
                               <UserRound className="w-3.5 h-3.5 text-white/55 shrink-0" />
                               <select
                                 aria-label="Chọn nhân vật cử động miệng cho câu này"
@@ -2930,7 +3012,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
                                     ),
                                   }));
                                 }}
-                                className="h-8 px-2 font-mono text-[11px] bg-[#121214] border border-[#363644] text-white outline-none focus:border-white"
+                                className="w-full min-w-0 h-8 px-2 font-mono text-[11px] bg-[#121214] border border-[#363644] text-white outline-none focus:border-white"
                               >
                                 <option value="">
                                   {cue.role === 'narration'
@@ -2951,7 +3033,7 @@ export const VideoView: React.FC<VideoViewProps> = ({
                                   </option>
                                 ))}
                               </select>
-                            </>
+                            </div>
                           )}
                         </>
                       )}
@@ -3183,9 +3265,19 @@ export const VideoView: React.FC<VideoViewProps> = ({
       {/* Global Processing Overlays for Video Export, TTS Synthesis, Voice Download & PDF Export */}
       <ProcessingOverlay
         open={isRendering}
-        stage="XUẤT VIDEO ANIMATIC"
-        title="Đang kết xuất video phân cảnh..."
-        status={renderProgress?.status || 'Đang khởi tạo bộ mã hóa video...'}
+        stage={
+          renderProgress?.stage === 'tts'
+            ? 'TỔNG HỢP GIỌNG ĐỌC'
+            : renderProgress?.stage === 'load'
+              ? 'TẢI FFMPEG.WASM'
+              : renderProgress?.stage === 'encode'
+                ? 'MÃ HÓA H.264'
+                : renderProgress?.stage === 'mux'
+                  ? 'GHÉP MP4 + AAC'
+                  : 'DỰNG KHUNG HÌNH'
+        }
+        title={`Đang xuất tệp .mp4 (${exportResolution}@${exportResolution === '1080p' ? 30 : 24}fps)...`}
+        status={renderProgress?.status || 'Đang khởi tạo FFmpeg.wasm...'}
         percent={renderProgress?.percent ?? 0}
         stepLabel={
           renderProgress
@@ -3193,9 +3285,13 @@ export const VideoView: React.FC<VideoViewProps> = ({
             : undefined
         }
         accent="white"
-        hint="Đang chạy cục bộ trên trình duyệt — không đóng tab cho tới khi tải xong."
+        hint={
+          renderProgress?.coreModeLabel
+            ? `${renderProgress.coreModeLabel} — giải phóng RAM sau mỗi cảnh.`
+            : 'Chạy cục bộ trên trình duyệt — giữ tab mở tới khi tải xong.'
+        }
         onCancel={() => abortRef.current?.abort()}
-        cancelLabel="Hủy xuất video"
+        cancelLabel="Hủy xuất MP4"
         zIndexClass="z-[95]"
       />
 
