@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 93 127" width="93" height="127">
+  <title>Cây thông 3 tầng</title>
+  <g transform="translate(46.4 64.2)" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="0" cy="32.4" rx="32.4" ry="16.2" fill="#E5E7EB" stroke="none" />
+        <path d="M -6.2 10 L -6.2 32.4 A 6.2 3.1 0 0 0 6.2 32.4 L 6.2 10 Z" fill="#E5E7EB" stroke="#111827" stroke-width="1.7" />
+        <path d="M 0 13.1 L 0 35.5 A 6.2 3.1 0 0 0 6.2 32.4 L 6.2 10 A 6.2 3.1 0 0 1 0 13.1 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M -6.2 10 L -6.2 32.4 A 6.2 3.1 0 0 0 6.2 32.4 L 6.2 10 Z" fill="none" stroke="#111827" stroke-width="1.7" />
+        <ellipse cx="0" cy="10" rx="6.2" ry="3.1" fill="#9CA3AF" stroke="#111827" stroke-width="1.7" />
+        <path d="M 0 -17.4 L -31.8 12.2 A 31.8 15.9 0 0 0 31.8 12.2 Z" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <path d="M 0 -17.4 L 0 28.1 A 31.8 15.9 0 0 0 31.8 12.2 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M 0 -17.4 L -31.8 12.2 A 31.8 15.9 0 0 0 31.8 12.2 Z" fill="none" stroke="#111827" stroke-width="2" />
+        <path d="M 0 -34.2 L -25.6 -6.2 A 25.6 12.8 0 0 0 25.6 -6.2 Z" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <path d="M 0 -34.2 L 0 6.5 A 25.6 12.8 0 0 0 25.6 -6.2 Z" fill="#E5E7EB" stroke="none" />
+        <path d="M 0 -34.2 L -25.6 -6.2 A 25.6 12.8 0 0 0 25.6 -6.2 Z" fill="none" stroke="#111827" stroke-width="2" />
+        <path d="M 0 -50.2 L -18 -23 A 18 9 0 0 0 18 -23 Z" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <path d="M 0 -50.2 L 0 -14.1 A 18 9 0 0 0 18 -23 Z" fill="#E5E7EB" stroke="none" />
+        <path d="M 0 -50.2 L -18 -23 A 18 9 0 0 0 18 -23 Z" fill="none" stroke="#111827" stroke-width="2" />
+      </g>
+</svg>

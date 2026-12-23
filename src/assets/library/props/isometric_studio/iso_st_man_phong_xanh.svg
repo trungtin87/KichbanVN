@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 147 148" width="147" height="148">
+  <title>Phông nền chụp ảnh cuộn</title>
+  <g transform="translate(57.5 68.8)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-6,7.5 -1.5,9.7 -1.5,-50.2 -6,-52.5" fill="#E5E7EB" stroke="#111827" stroke-width="1.5" />
+        <polygon points="3,7.5 -1.5,9.7 -1.5,-50.2 3,-52.5" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="-1.5,-54.7 3,-52.5 -1.5,-50.2 -6,-52.5" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="66,43.5 70.5,45.8 70.5,-14.2 66,-16.5" fill="#E5E7EB" stroke="#111827" stroke-width="1.5" />
+        <polygon points="75,43.5 70.5,45.8 70.5,-14.2 75,-16.5" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="70.5,-18.7 75,-16.5 70.5,-14.2 66,-16.5" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <line x1="-2.4" y1="-51.6" x2="70.2" y2="-15.3" stroke="#111827" stroke-width="3" />
+        <polygon points="-1.2,4.8 66.3,38.6 66.3,-14.7 -1.2,-48.5" fill="#E5E7EB" stroke="#111827" stroke-width="1.9" />
+        <polygon points="-1.2,9.6 66.3,43.3 24,64.5 -43.5,30.7" fill="#FFFFFF" stroke="#111827" stroke-width="1.9" />
+      </g>
+</svg>

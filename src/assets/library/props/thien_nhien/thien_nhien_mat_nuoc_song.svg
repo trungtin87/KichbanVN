@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 120" width="280" height="120">
+  <title>Mặt nước &amp; Gợn sóng</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <rect x="6" y="18" width="268" height="88" fill="#E5E7EB" stroke="none" />
+        <!-- Đường bờ ngang -->
+        <line x1="6" y1="18" x2="274" y2="18" stroke="#111827" stroke-width="2.6" />
+        <!-- Gợn sóng trắng & đậm phối cảnh gần/xa -->
+        <path d="M22 34 H78 M112 34 H158 M194 34 H248" fill="none" stroke="#FFFFFF" stroke-width="2.5" />
+        <path d="M40 52 H116 M148 52 H214" fill="none" stroke="#111827" stroke-width="2.2" />
+        <path d="M16 74 H92 M118 74 H196 M218 74 H264" fill="none" stroke="#FFFFFF" stroke-width="3.2" />
+        <path d="M52 94 H142 M168 94 H244" fill="none" stroke="#111827" stroke-width="2.5" />
+        <path d="M84 63 Q96 58 108 63 M192 84 Q206 78 220 84" fill="none" stroke="#9CA3AF" stroke-width="2" />
+      </g>
+</svg>

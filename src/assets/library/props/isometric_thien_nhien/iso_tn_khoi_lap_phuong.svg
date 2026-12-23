@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 163 150" width="163" height="150">
+  <title>Khối lập phương 3D (Blockout)</title>
+  <g transform="translate(81.2 68.4)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-67.2,33.6 0,67.2 0,12.8 -67.2,-20.8" fill="#E5E7EB" stroke="#111827" stroke-width="2.3" />
+        <polygon points="67.2,33.6 0,67.2 0,12.8 67.2,-20.8" fill="#9CA3AF" stroke="#111827" stroke-width="2.3" />
+        <polygon points="0,-54.4 67.2,-20.8 0,12.8 -67.2,-20.8" fill="#FFFFFF" stroke="#111827" stroke-width="2.3" />
+      </g>
+</svg>

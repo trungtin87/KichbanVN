@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 140" width="240" height="140">
+  <title>Đường tốc độ song song</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Dải trắng mảnh nền nhẹ -->
+        <path d="M12 22 H228 M12 118 H228" fill="none" stroke="#E5E7EB" stroke-width="6" />
+        <!-- Các nét song song nhiều độ dày -->
+        <path d="M14 26 H162 M186 26 H226" fill="none" stroke="#111827" stroke-width="3" />
+        <path d="M46 42 H214" fill="none" stroke="#9CA3AF" stroke-width="2.2" />
+        <path d="M10 58 H118 M140 58 H230" fill="none" stroke="#111827" stroke-width="2.8" />
+        <path d="M28 74 H188" fill="none" stroke="#9CA3AF" stroke-width="2" />
+        <path d="M62 90 H226 M16 90 H42" fill="none" stroke="#111827" stroke-width="3" />
+        <path d="M36 106 H168 M188 106 H218" fill="none" stroke="#9CA3AF" stroke-width="2.2" />
+        <path d="M14 120 H144 M168 120 H226" fill="none" stroke="#111827" stroke-width="2.6" />
+      </g>
+</svg>

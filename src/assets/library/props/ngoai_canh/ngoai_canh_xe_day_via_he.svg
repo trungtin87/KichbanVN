@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 180" width="210" height="180">
+  <title>Xe đẩy hàng vỉa hè</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="104" cy="166" rx="76" ry="6" fill="#E5E7EB" stroke="none" />
+        <!-- Khung cột mái che -->
+        <line x1="40" y1="42" x2="40" y2="104" stroke="#111827" stroke-width="2.6" />
+        <line x1="160" y1="42" x2="160" y2="104" stroke="#111827" stroke-width="2.6" />
+        <!-- Mái bạt sọc -->
+        <polygon points="24,42 176,42 184,22 36,22" fill="#FFFFFF" stroke="#111827" stroke-width="2.5" />
+        <path d="M58 22 L52 42 M90 22 L86 42 M122 22 L120 42 M154 22 L154 42" fill="none" stroke="#9CA3AF" stroke-width="6" />
+        <polygon points="24,42 176,42 184,22 36,22" fill="none" stroke="#111827" stroke-width="2.5" />
+        <!-- Tủ kính trưng bày -->
+        <rect x="46" y="68" width="90" height="36" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <line x1="46" y1="86" x2="136" y2="86" stroke="#9CA3AF" stroke-width="1.8" />
+        <path d="M60 98 L76 74 M94 98 L108 76" fill="none" stroke="#E5E7EB" stroke-width="3" />
+        <!-- Thân xe đẩy -->
+        <rect x="34" y="104" width="132" height="44" rx="3" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <rect x="34" y="132" width="132" height="16" fill="#E5E7EB" stroke="#111827" stroke-width="2.2" />
+        <!-- Tay đẩy -->
+        <path d="M166 108 H186 L194 94" fill="none" stroke="#111827" stroke-width="2.6" />
+        <!-- Hai bánh xe lớn & bánh phụ -->
+        <circle cx="62" cy="150" r="18" fill="#FFFFFF" stroke="#111827" stroke-width="2.8" />
+        <circle cx="62" cy="150" r="6" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <path d="M62 134 V166 M46 150 H78" fill="none" stroke="#9CA3AF" stroke-width="1.8" />
+        <circle cx="144" cy="154" r="14" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <circle cx="144" cy="154" r="4.5" fill="#9CA3AF" stroke="#111827" stroke-width="1.8" />
+      </g>
+</svg>

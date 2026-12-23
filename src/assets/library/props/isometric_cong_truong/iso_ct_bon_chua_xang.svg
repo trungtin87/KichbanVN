@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 134" width="104" height="134">
+  <title>Bồn chứa trụ công nghiệp</title>
+  <g transform="translate(34 67.6)" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M -20 -43.6 L -20 24 A 20 10 0 0 0 20 24 L 20 -43.6 Z" fill="#E5E7EB" stroke="#111827" stroke-width="2.1" />
+        <path d="M 0 -33.6 L 0 34 A 20 10 0 0 0 20 24 L 20 -43.6 A 20 10 0 0 1 0 -33.6 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M -20 -43.6 L -20 24 A 20 10 0 0 0 20 24 L 20 -43.6 Z" fill="none" stroke="#111827" stroke-width="2.1" />
+        <ellipse cx="0" cy="-43.6" rx="20" ry="10" fill="#FFFFFF" stroke="#111827" stroke-width="2.1" />
+        <path d="M 21.5 -11.4 L 21.5 43.2 A 16.9 8.4 0 0 0 55.3 43.2 L 55.3 -11.4 Z" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <path d="M 38.4 -3 L 38.4 51.6 A 16.9 8.4 0 0 0 55.3 43.2 L 55.3 -11.4 A 16.9 8.4 0 0 1 38.4 -3 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M 21.5 -11.4 L 21.5 43.2 A 16.9 8.4 0 0 0 55.3 43.2 L 55.3 -11.4 Z" fill="none" stroke="#111827" stroke-width="2" />
+        <ellipse cx="38.4" cy="-11.4" rx="16.9" ry="8.4" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+      </g>
+</svg>

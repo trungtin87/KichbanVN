@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 107 114" width="107" height="114">
+  <title>Dù lớn che nắng vỉa hè</title>
+  <g transform="translate(53.3 46.6)" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="0" cy="35.2" rx="36" ry="18" fill="#E5E7EB" stroke="none" />
+        <ellipse cx="0" cy="35.2" rx="13" ry="6.5" fill="#9CA3AF" stroke="#111827" stroke-width="1.6" />
+        <line x1="0" y1="33.9" x2="0" y2="-19.4" stroke="#111827" stroke-width="2.8" />
+        <path d="M 0 -31.1 L -39.3 -12.9 A 39.3 19.7 0 0 0 39.3 -12.9 Z" fill="#FFFFFF" stroke="#111827" stroke-width="2.1" />
+        <path d="M 0 -31.1 L 0 6.8 A 39.3 19.7 0 0 0 39.3 -12.9 Z" fill="#E5E7EB" stroke="none" />
+        <path d="M 0 -31.1 L -39.3 -12.9 A 39.3 19.7 0 0 0 39.3 -12.9 Z" fill="none" stroke="#111827" stroke-width="2.1" />
+      </g>
+</svg>

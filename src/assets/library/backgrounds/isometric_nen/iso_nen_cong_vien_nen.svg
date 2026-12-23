@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 191" width="340" height="191">
+  <title>Mặt bằng công viên (6×6)</title>
+  <g transform="translate(170 14)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-156,85 0,163 0,156 -156,78" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="156,85 0,163 0,156 156,78" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,0 156,78 0,156 -156,78" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="62.4,31.2 93.6,46.8 -62.4,124.8 -93.6,109.2" fill="#FFFFFF" stroke="#111827" stroke-width="1.4" />
+        <polygon points="-62.4,31.2 93.6,109.2 62.4,124.8 -93.6,46.8" fill="#FFFFFF" stroke="#111827" stroke-width="1.4" />
+        <ellipse cx="0" cy="78" rx="35.7" ry="17.9" fill="#FFFFFF" stroke="#111827" stroke-width="1.8" />
+        <ellipse cx="0" cy="78" rx="19.1" ry="9.5" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="1.4" />
+      </g>
+</svg>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 180" width="220" height="180">
+  <title>Nền hoa lấp lánh</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Bong bóng nền xám nhạt tạo chiều sâu -->
+        <circle cx="48" cy="50" r="24" fill="#E5E7EB" stroke="none" />
+        <circle cx="176" cy="126" r="28" fill="#E5E7EB" stroke="none" />
+        <circle cx="146" cy="40" r="14" fill="#E5E7EB" stroke="none" />
+        <!-- Hoa 5 cánh lớn góc dưới trái -->
+        <g transform="translate(68 118)">
+          <circle cx="0" cy="-19" r="11" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+          <circle cx="18" cy="-6" r="11" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+          <circle cx="11" cy="15" r="11" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+          <circle cx="-11" cy="15" r="11" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+          <circle cx="-18" cy="-6" r="11" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+          <circle cx="0" cy="0" r="8.5" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        </g>
+        <!-- Hoa 5 cánh nhỏ góc trên phải -->
+        <g transform="translate(162 56) scale(0.72)">
+          <circle cx="0" cy="-19" r="11" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+          <circle cx="18" cy="-6" r="11" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+          <circle cx="11" cy="15" r="11" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+          <circle cx="-11" cy="15" r="11" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+          <circle cx="-18" cy="-6" r="11" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+          <circle cx="0" cy="0" r="8.5" fill="#9CA3AF" stroke="#111827" stroke-width="2.2" />
+        </g>
+        <!-- Các ngôi sao 4 cánh lấp lánh -->
+        <path d="M40 30 Q40 48 58 48 Q40 48 40 66 Q40 48 22 48 Q40 48 40 30 Z" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <path d="M116 66 Q116 80 130 80 Q116 80 116 94 Q116 80 102 80 Q116 80 116 66 Z" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <path d="M144 128 Q144 139 155 139 Q144 139 144 150 Q144 139 133 139 Q144 139 144 128 Z" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <!-- Chấm sáng lơ lửng -->
+        <circle cx="94" cy="36" r="4" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <circle cx="192" cy="94" r="3.5" fill="#9CA3AF" stroke="none" />
+        <circle cx="32" cy="144" r="4.5" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="2" />
+        <circle cx="122" cy="118" r="3" fill="#111827" stroke="none" />
+      </g>
+</svg>

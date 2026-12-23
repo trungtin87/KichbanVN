@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 252" width="300" height="252">
+  <title>Khung phòng cắt góc (4×4)</title>
+  <g transform="translate(150 100)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-128,73.1 0,137.1 0,128 -128,64" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="128,73.1 0,137.1 0,128 128,64" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,0 128,64 0,128 -128,64" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,0 128,64 128,-14 0,-78" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="136,60 128,64 128,-14 136,-18" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="8,-82 136,-18 128,-14 0,-78" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-136,60 -128,64 -128,-14 -136,-18" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="0,0 -128,64 -128,-14 0,-78" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="-8,-82 0,-78 -128,-14 -136,-18" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-8,-4 0,0 0,-78 -8,-82" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="8,-4 0,0 0,-78 8,-82" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-86 8,-82 0,-78 -8,-82" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,0 128,64 128,58.3 0,-5.7" fill="#9CA3AF" stroke="#111827" stroke-width="1.3" />
+        <polygon points="0,0 -128,64 -128,58.3 0,-5.7" fill="#E5E7EB" stroke="#111827" stroke-width="1.3" />
+        <line x1="32" y1="16" x2="-96" y2="80" stroke="#E5E7EB" stroke-width="1.2" />
+        <line x1="-32" y1="16" x2="96" y2="80" stroke="#E5E7EB" stroke-width="1.2" />
+        <line x1="64" y1="32" x2="-64" y2="96" stroke="#E5E7EB" stroke-width="1.2" />
+        <line x1="-64" y1="32" x2="64" y2="96" stroke="#E5E7EB" stroke-width="1.2" />
+        <line x1="96" y1="48" x2="-32" y2="112" stroke="#E5E7EB" stroke-width="1.2" />
+        <line x1="-96" y1="48" x2="32" y2="112" stroke="#E5E7EB" stroke-width="1.2" />
+      </g>
+</svg>

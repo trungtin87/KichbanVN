@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 127" width="80" height="127">
+  <title>Cột điện &amp; Biến áp</title>
+  <g transform="translate(35.4 89.8)" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M -5.2 -73.2 L -5.2 20.4 A 5.2 2.6 0 0 0 5.2 20.4 L 5.2 -73.2 Z" fill="#FFFFFF" stroke="#111827" stroke-width="1.8" />
+        <path d="M 0 -70.6 L 0 23 A 5.2 2.6 0 0 0 5.2 20.4 L 5.2 -73.2 A 5.2 2.6 0 0 1 0 -70.6 Z" fill="#E5E7EB" stroke="none" />
+        <path d="M -5.2 -73.2 L -5.2 20.4 A 5.2 2.6 0 0 0 5.2 20.4 L 5.2 -73.2 Z" fill="none" stroke="#111827" stroke-width="1.8" />
+        <ellipse cx="0" cy="-73.2" rx="5.2" ry="2.6" fill="#9CA3AF" stroke="#111827" stroke-width="1.8" />
+        <polygon points="-21.4,-68.2 17.7,-48.6 17.7,-52.3 -21.4,-71.8" fill="#9CA3AF" stroke="#111827" stroke-width="1.6" />
+        <polygon points="23.1,-51.4 17.7,-48.6 17.7,-52.3 23.1,-55" fill="#9CA3AF" stroke="#111827" stroke-width="1.6" />
+        <polygon points="-16,-74.6 23.1,-55 17.7,-52.3 -21.4,-71.8" fill="#FFFFFF" stroke="#111827" stroke-width="1.6" />
+        <polygon points="-17,-55.6 12.9,-40.6 12.9,-43.7 -17,-58.7" fill="#E5E7EB" stroke="#111827" stroke-width="1.5" />
+        <polygon points="18.4,-43.3 12.9,-40.6 12.9,-43.7 18.4,-46.5" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="-11.6,-61.4 18.4,-46.5 12.9,-43.7 -17,-58.7" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <path d="M 3.4 -34.7 L 3.4 -19.2 A 8.5 4.2 0 0 0 20.4 -19.2 L 20.4 -34.7 Z" fill="#FFFFFF" stroke="#111827" stroke-width="1.7" />
+        <path d="M 11.9 -30.5 L 11.9 -14.9 A 8.5 4.2 0 0 0 20.4 -19.2 L 20.4 -34.7 A 8.5 4.2 0 0 1 11.9 -30.5 Z" fill="#E5E7EB" stroke="none" />
+        <path d="M 3.4 -34.7 L 3.4 -19.2 A 8.5 4.2 0 0 0 20.4 -19.2 L 20.4 -34.7 Z" fill="none" stroke="#111827" stroke-width="1.7" />
+        <ellipse cx="11.9" cy="-34.7" rx="8.5" ry="4.2" fill="#9CA3AF" stroke="#111827" stroke-width="1.7" />
+      </g>
+</svg>

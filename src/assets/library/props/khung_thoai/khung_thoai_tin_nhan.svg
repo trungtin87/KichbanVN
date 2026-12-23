@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 150" width="220" height="150">
+  <title>Khung tin nhắn (Chat)</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <rect x="20" y="20" width="184" height="106" rx="18" fill="#E5E7EB" stroke="none" />
+        <rect x="14" y="14" width="184" height="106" rx="18" fill="#FFFFFF" stroke="#111827" stroke-width="2.5" />
+        <!-- Thanh tiêu đề giả lập hộp chat -->
+        <path d="M14 40 H198" fill="none" stroke="#111827" stroke-width="2" />
+        <rect x="14" y="14" width="184" height="26" rx="12" fill="#E5E7EB" stroke="#111827" stroke-width="2.2" />
+        <rect x="16" y="30" width="180" height="10" fill="#E5E7EB" stroke="none" />
+        <line x1="14" y1="40" x2="198" y2="40" stroke="#111827" stroke-width="2.2" />
+        <circle cx="32" cy="27" r="4" fill="#FFFFFF" stroke="#111827" stroke-width="1.8" />
+        <line x1="44" y1="27" x2="96" y2="27" stroke="#111827" stroke-width="2.2" />
+        <!-- Vạch nội dung gợi ý mờ -->
+        <line x1="30" y1="62" x2="162" y2="62" stroke="#E5E7EB" stroke-width="5" />
+        <line x1="30" y1="80" x2="140" y2="80" stroke="#E5E7EB" stroke-width="5" />
+        <line x1="30" y1="98" x2="108" y2="98" stroke="#E5E7EB" stroke-width="5" />
+        <!-- Đuôi bong bóng góc dưới phải -->
+        <polygon points="154,119 180,119 194,136" fill="#FFFFFF" stroke="#111827" stroke-width="2.5" />
+        <line x1="154" y1="119" x2="180" y2="119" stroke="#FFFFFF" stroke-width="4" />
+        <!-- Chấm đã xem -->
+        <path d="M168 100 L173 105 L182 95" fill="none" stroke="#9CA3AF" stroke-width="2.2" />
+      </g>
+</svg>

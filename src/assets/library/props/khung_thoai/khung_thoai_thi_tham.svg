@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140" width="200" height="140">
+  <title>Khung thoại thì thầm</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <path
+          d="M100 18 C151 18 184 40 184 70 C184 100 151 122 100 122 C49 122 16 100 16 70 C16 40 49 18 100 18 Z"
+          fill="#FFFFFF"
+          stroke="none"
+        />
+        <path
+          d="M100 24 C146 24 176 43 176 70 C176 97 146 116 100 116 C54 116 24 97 24 70 C24 43 54 24 100 24 Z"
+          fill="none"
+          stroke="#E5E7EB"
+          stroke-width="2"
+        />
+        <path
+          d="M100 18 C151 18 184 40 184 70 C184 100 151 122 100 122 C49 122 16 100 16 70 C16 40 49 18 100 18 Z"
+          fill="none"
+          stroke="#111827"
+          stroke-width="2.4"
+          stroke-dasharray="8 6"
+        />
+      </g>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150" width="200" height="150">
+  <title>Chồng sách</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="100" cy="128" rx="82" ry="7" fill="#E5E7EB" stroke="none" />
+        <!-- Quyển dưới cùng -->
+        <rect x="26" y="96" width="146" height="28" rx="4" fill="#9CA3AF" stroke="#111827" stroke-width="2.5" />
+        <rect x="36" y="101" width="132" height="18" fill="#FFFFFF" stroke="#111827" stroke-width="1.8" />
+        <path d="M44 110 H160" fill="none" stroke="#E5E7EB" stroke-width="2.4" />
+        <!-- Quyển giữa lệch nhẹ -->
+        <rect x="38" y="66" width="130" height="30" rx="4" fill="#FFFFFF" stroke="#111827" stroke-width="2.5" />
+        <rect x="44" y="72" width="118" height="18" fill="#E5E7EB" stroke="#111827" stroke-width="1.8" />
+        <!-- Quyển trên cùng -->
+        <rect x="32" y="38" width="122" height="28" rx="4" fill="#FFFFFF" stroke="#111827" stroke-width="2.5" />
+        <rect x="42" y="43" width="108" height="18" fill="#E5E7EB" stroke="#111827" stroke-width="1.8" />
+        <!-- Dải bookmark -->
+        <polygon points="122,58 134,58 134,90 128,83 122,90" fill="#111827" />
+      </g>
+</svg>

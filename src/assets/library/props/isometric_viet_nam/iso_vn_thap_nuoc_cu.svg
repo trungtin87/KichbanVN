@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 109 155" width="109" height="155">
+  <title>Tháp nước bê tông</title>
+  <g transform="translate(54.3 89.6)" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="0" cy="30.8" rx="40.3" ry="20.2" fill="#E5E7EB" stroke="none" />
+        <polygon points="-5.6,14 0,16.8 0,-45.6 -5.6,-48.4" fill="#E5E7EB" stroke="#111827" stroke-width="1.6" />
+        <polygon points="5.6,14 0,16.8 0,-45.6 5.6,-48.4" fill="#9CA3AF" stroke="#111827" stroke-width="1.6" />
+        <polygon points="0,-51.2 5.6,-48.4 0,-45.6 -5.6,-48.4" fill="#FFFFFF" stroke="#111827" stroke-width="1.6" />
+        <polygon points="28,30.8 33.6,33.6 33.6,-28.8 28,-31.6" fill="#E5E7EB" stroke="#111827" stroke-width="1.6" />
+        <polygon points="39.2,30.8 33.6,33.6 33.6,-28.8 39.2,-31.6" fill="#9CA3AF" stroke="#111827" stroke-width="1.6" />
+        <polygon points="33.6,-34.4 39.2,-31.6 33.6,-28.8 28,-31.6" fill="#FFFFFF" stroke="#111827" stroke-width="1.6" />
+        <polygon points="-39.2,30.8 -33.6,33.6 -33.6,-28.8 -39.2,-31.6" fill="#E5E7EB" stroke="#111827" stroke-width="1.6" />
+        <polygon points="-28,30.8 -33.6,33.6 -33.6,-28.8 -28,-31.6" fill="#9CA3AF" stroke="#111827" stroke-width="1.6" />
+        <polygon points="-33.6,-34.4 -28,-31.6 -33.6,-28.8 -39.2,-31.6" fill="#FFFFFF" stroke="#111827" stroke-width="1.6" />
+        <polygon points="-5.6,47.6 0,50.4 0,-12 -5.6,-14.8" fill="#E5E7EB" stroke="#111827" stroke-width="1.6" />
+        <polygon points="5.6,47.6 0,50.4 0,-12 5.6,-14.8" fill="#9CA3AF" stroke="#111827" stroke-width="1.6" />
+        <polygon points="0,-17.6 5.6,-14.8 0,-12 -5.6,-14.8" fill="#FFFFFF" stroke="#111827" stroke-width="1.6" />
+        <line x1="-33.6" y1="-0.4" x2="0" y2="16.4" stroke="#111827" stroke-width="2" />
+        <line x1="33.6" y1="-0.4" x2="0" y2="16.4" stroke="#111827" stroke-width="2" />
+        <path d="M -25.8 -61.6 L -25.8 -31.6 A 25.8 12.9 0 0 0 25.8 -31.6 L 25.8 -61.6 Z" fill="#E5E7EB" stroke="#111827" stroke-width="2.1" />
+        <path d="M 0 -48.7 L 0 -18.7 A 25.8 12.9 0 0 0 25.8 -31.6 L 25.8 -61.6 A 25.8 12.9 0 0 1 0 -48.7 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M -25.8 -61.6 L -25.8 -31.6 A 25.8 12.9 0 0 0 25.8 -31.6 L 25.8 -61.6 Z" fill="none" stroke="#111827" stroke-width="2.1" />
+        <ellipse cx="0" cy="-61.6" rx="25.8" ry="12.9" fill="#FFFFFF" stroke="#111827" stroke-width="2.1" />
+        <path d="M 0 -74.8 L -28 -61.6 A 28 14 0 0 0 28 -61.6 Z" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <path d="M 0 -74.8 L 0 -47.6 A 28 14 0 0 0 28 -61.6 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M 0 -74.8 L -28 -61.6 A 28 14 0 0 0 28 -61.6 Z" fill="none" stroke="#111827" stroke-width="2" />
+      </g>
+</svg>

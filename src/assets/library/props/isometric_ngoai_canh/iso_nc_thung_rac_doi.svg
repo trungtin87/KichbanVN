@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 104" width="116" height="104">
+  <title>Thùng rác phân loại đôi</title>
+  <g transform="translate(41.2 45.4)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-27.2,13.6 1.6,28 1.6,-3.4 -27.2,-17.8" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="28.8,14.4 1.6,28 1.6,-3.4 28.8,-17" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-31.4 28.8,-17 1.6,-3.4 -27.2,-17.8" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="4.8,29.6 33.6,44 33.6,12.6 4.8,-1.8" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="60.8,30.4 33.6,44 33.6,12.6 60.8,-1" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="32,-15.4 60.8,-1 33.6,12.6 4.8,-1.8" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="-21.6,-5.4 -4,3.4 -4,-2.2 -21.6,-11" fill="#111827" stroke="#111827" stroke-width="1.2" />
+        <polygon points="10.4,10.6 28,19.4 28,13.8 10.4,5" fill="#111827" stroke="#111827" stroke-width="1.2" />
+      </g>
+</svg>

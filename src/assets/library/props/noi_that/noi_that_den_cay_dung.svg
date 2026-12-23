@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 220" width="130" height="220">
+  <title>Đèn cây đứng</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="65" cy="204" rx="32" ry="7" fill="#E5E7EB" stroke="none" />
+        <!-- Đế tròn -->
+        <ellipse cx="65" cy="200" rx="24" ry="7" fill="#9CA3AF" stroke="#111827" stroke-width="2.4" />
+        <!-- Thân đèn mảnh -->
+        <rect x="61" y="74" width="8" height="126" fill="#FFFFFF" stroke="#111827" stroke-width="2.4" />
+        <!-- Chao đèn hình thang -->
+        <polygon points="40,22 90,22 104,76 26,76" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <polygon points="74,22 90,22 104,76 80,76" fill="#E5E7EB" stroke="none" />
+        <polygon points="40,22 90,22 104,76 26,76" fill="none" stroke="#111827" stroke-width="2.6" />
+        <!-- Tia sáng nhẹ phía dưới chao -->
+        <path d="M40 86 L30 104 M65 88 V108 M90 86 L100 104" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="4 4" />
+      </g>
+</svg>

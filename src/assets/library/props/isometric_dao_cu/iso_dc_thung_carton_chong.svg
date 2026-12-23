@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 146 119" width="146" height="119">
+  <title>Chồng thùng carton</title>
+  <g transform="translate(63.3 48.9)" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="3.4" cy="32.3" rx="45.9" ry="23" fill="#E5E7EB" stroke="none" />
+        <polygon points="-49.3,24.7 -6.8,45.9 -6.8,19.3 -49.3,-1.9" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="32.3,26.4 -6.8,45.9 -6.8,19.3 32.3,-0.2" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="-10.2,-21.5 32.3,-0.2 -6.8,19.3 -49.3,-1.9" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="1.7,38.3 34,54.4 34,31.4 1.7,15.3" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="68,37.4 34,54.4 34,31.4 68,14.4" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="35.7,-1.7 68,14.4 34,31.4 1.7,15.3" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-35.7,-0.2 -5.1,15.1 -5.1,-5.1 -35.7,-20.4" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="23.8,0.6 -5.1,15.1 -5.1,-5.1 23.8,-19.6" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="-6.8,-34.9 23.8,-19.6 -5.1,-5.1 -35.7,-20.4" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <line x1="5.1" y1="-13.8" x2="-34" y2="5.7" stroke="#9CA3AF" stroke-width="2" />
+        <line x1="8.5" y1="-27.2" x2="-20.4" y2="-12.8" stroke="#9CA3AF" stroke-width="2" />
+      </g>
+</svg>

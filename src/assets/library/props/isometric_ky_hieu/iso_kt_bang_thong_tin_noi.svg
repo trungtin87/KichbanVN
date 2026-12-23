@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 146 128" width="146" height="128">
+  <title>Ghi chú nổi có neo sàn</title>
+  <g transform="translate(24 87)" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="0" cy="19" rx="8.5" ry="4.3" fill="#111827" stroke="#111827" stroke-width="1.4" />
+        <line x1="0" y1="19" x2="0" y2="-49" stroke="#111827" stroke-width="2" stroke-dasharray="4 4" />
+        <rect x="-8" y="-69" width="110" height="44" rx="8" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <line x1="6" y1="-53" x2="86" y2="-53" stroke="#111827" stroke-width="3" />
+        <line x1="6" y1="-37" x2="62" y2="-37" stroke="#9CA3AF" stroke-width="3" />
+      </g>
+</svg>

@@ -63,6 +63,18 @@ export const DEFAULT_PARTS_BY_CHARACTER: Record<CharacterId, CharacterParts> = {
   luna: { isKid: false, hasBow: true, bowColor: '#14171A', strokeWeight: 1 },
   maya: { isKid: false, hasBow: true, bowColor: '#14171A', strokeWeight: 1 },
   mina: { isKid: false, hasBow: true, bowColor: '#14171A', strokeWeight: 1 },
+  'meo-map': {
+    isKid: true,
+    hasBow: false,
+    bowColor: '#E11D2E',
+    strokeWeight: 1,
+    isCat: true,
+    catHoodieColor: '#E11D2E',
+    lockBoneLength: true,
+    lockTailLength: true,
+    eyewear: 'sunglasses',
+    accessoryColor: '#1E2024',
+  },
 };
 
 export function resolveCharacterParts(
@@ -85,6 +97,18 @@ export function resolveCharacterParts(
   }
   if (overrideParts && overrideParts.hasBow === undefined) {
     merged.hasBow = base.hasBow;
+  }
+  if (overrideParts && overrideParts.isCat === undefined) {
+    merged.isCat = base.isCat;
+  }
+  if (!merged.catHoodieColor && base.catHoodieColor) {
+    merged.catHoodieColor = base.catHoodieColor;
+  }
+  if (overrideParts && overrideParts.lockBoneLength === undefined && base.lockBoneLength !== undefined) {
+    merged.lockBoneLength = base.lockBoneLength;
+  }
+  if (overrideParts && overrideParts.lockTailLength === undefined && base.lockTailLength !== undefined) {
+    merged.lockTailLength = base.lockTailLength;
   }
   if (merged.limbStyle === undefined && pose) {
     merged.limbStyle = getStickPoseMeta(pose).defaultLimbStyle || 'curved';

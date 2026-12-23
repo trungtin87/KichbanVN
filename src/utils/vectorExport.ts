@@ -24,6 +24,12 @@ import {
   mapHeadTurnToMouthAngle,
   resolveMouthVariant,
 } from './mouthPacks';
+import {
+  MEO_MAP_CHARACTER_ID,
+  MEO_MAP_MOUTH_PACK_ID,
+  findMeoMapMouthVariant,
+  findMeoMapPose,
+} from '../data/meoMapCharacter';
 import { slugify } from './export';
 import { buildElementSvgPerspectiveTransforms } from './perspective';
 
@@ -331,21 +337,48 @@ async function serializeElement(
         inner = `<defs><clipPath id="${cid}"><rect x="0" y="0" width="${el.width}" height="${el.height}" /></clipPath></defs><g clip-path="url(#${cid})"><image x="${ox.toFixed(1)}" y="${oy.toFixed(1)}" width="${imgW.toFixed(1)}" height="${imgH.toFixed(1)}" href="${esc(dataUrl)}" xlink:href="${esc(dataUrl)}" preserveAspectRatio="${preserve}" /></g>`;
       }
 
+      const isMeoMap = el.characterPackId === MEO_MAP_CHARACTER_ID;
+      const meoPose = isMeoMap ? findMeoMapPose(el.characterPoseId) : null;
+      const meoLipEnabled = isMeoMap
+        ? el.lipSyncEnabled ?? meoPose?.lipSyncDefault ?? true
+        : true;
       const imgCfg = characterMouthConfigs?.[el.id];
-      if (imgCfg) {
-        const activePackId = packOverrides?.[el.id] || imgCfg.mouthPackId;
+      const staticMeoVariant =
+        isMeoMap && el.staticMouthId ? findMeoMapMouthVariant(el.staticMouthId) : null;
+      const viseme = lipSyncVisemes?.[el.id] || 'closed';
+      const isActivelySpeaking = viseme !== 'closed';
+      const shouldExportMouth =
+        Boolean(imgCfg) ||
+        Boolean(staticMeoVariant) ||
+        (isMeoMap && meoLipEnabled && isActivelySpeaking);
+
+      if (shouldExportMouth) {
+        const activePackId =
+          packOverrides?.[el.id] ||
+          imgCfg?.mouthPackId ||
+          (isMeoMap ? MEO_MAP_MOUTH_PACK_ID : undefined);
         const mouthPack = findMouthPack(activePackId, mouthPacks);
-        const anchor = getCharacterMouthAnchor(imgCfg, 'front', true);
-        const viseme = lipSyncVisemes?.[el.id] || 'closed';
-        const variant = resolveMouthVariant(mouthPack, 'front', viseme);
-        if (variant) {
+        const anchor = imgCfg
+          ? getCharacterMouthAnchor(imgCfg, 'front', true)
+          : meoPose?.anchor;
+        const variant =
+          isActivelySpeaking && activePackId
+            ? resolveMouthVariant(mouthPack, 'front', viseme)
+            : staticMeoVariant ||
+              (imgCfg ? resolveMouthVariant(mouthPack, 'front', viseme) : null);
+        if (variant && anchor) {
           const mw = el.width * Math.max(0.04, Math.min(0.8, 0.18 * Math.max(0.2, Math.min(4, anchor.scale || 1))));
-          const mh = mw * (16 / 24);
+          const mh = variant.fullFrame ? mw : mw * (16 / 24);
           const cx = (anchor.x / 100) * el.width;
           const cy = (anchor.y / 100) * el.height;
+          let resolvedVariant = variant;
+          if (variant.svgOrDataUrl && !variant.svgOrDataUrl.startsWith('data:')) {
+            const embeddedUrl = await toDataUrl(variant.svgOrDataUrl, dataUrlCache);
+            resolvedVariant = { ...variant, svgOrDataUrl: embeddedUrl };
+          }
           const rawMouth = renderToStaticMarkup(
             React.createElement(MouthGraphic, {
-              variant,
+              variant: resolvedVariant,
               anchor: {
                 patchShape: anchor.patchShape,
                 patchColor: anchor.patchColor,

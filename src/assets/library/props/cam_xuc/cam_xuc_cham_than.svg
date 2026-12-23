@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <title>Dấu chấm than</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="62,20 98,20 90,104 70,104" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="10" />
+        <circle cx="80" cy="128" r="11" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="9" />
+        <!-- Bóng xám lệch phải -->
+        <polygon points="67,25 103,25 95,109 75,109" fill="#E5E7EB" stroke="none" />
+        <circle cx="85" cy="133" r="11" fill="#E5E7EB" stroke="none" />
+        <!-- Hình chính -->
+        <polygon points="62,20 98,20 90,104 70,104" fill="#FFFFFF" stroke="#111827" stroke-width="2.8" />
+        <circle cx="80" cy="128" r="11" fill="#FFFFFF" stroke="#111827" stroke-width="2.8" />
+        <path d="M74 32 L77 88" fill="none" stroke="#9CA3AF" stroke-width="2.4" />
+        <!-- Tia nhấn mạnh -->
+        <path d="M40 30 L52 40 M120 30 L108 40 M34 56 H48 M112 56 H126" fill="none" stroke="#111827" stroke-width="2.4" />
+      </g>
+</svg>

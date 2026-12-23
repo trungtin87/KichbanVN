@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <title>Ngã tư gân xanh</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Nền trắng tròn bảo vệ để đặt đè lên tóc đen vẫn rõ -->
+        <circle cx="80" cy="80" r="56" fill="#FFFFFF" stroke="none" />
+        <!-- 4 cung gân phồng -->
+        <path d="M36 66 C56 66 66 56 66 36" fill="none" stroke="#111827" stroke-width="3" />
+        <path d="M94 36 C94 56 104 66 124 66" fill="none" stroke="#111827" stroke-width="3" />
+        <path d="M124 94 C104 94 94 104 94 124" fill="none" stroke="#111827" stroke-width="3" />
+        <path d="M66 124 C66 104 56 94 36 94" fill="none" stroke="#111827" stroke-width="3" />
+        <!-- Bóng xám nhẹ ở góc đối xứng tạo khối gân -->
+        <path d="M40 72 C58 72 72 58 72 40" fill="none" stroke="#E5E7EB" stroke-width="2.6" />
+        <path d="M120 88 C102 88 88 102 88 120" fill="none" stroke="#E5E7EB" stroke-width="2.6" />
+        <!-- Các tia nhỏ bật ra xung quanh -->
+        <path d="M80 18 V30 M80 130 V142 M18 80 H30 M130 80 H142" fill="none" stroke="#9CA3AF" stroke-width="2.4" />
+      </g>
+</svg>

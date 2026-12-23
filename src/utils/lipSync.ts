@@ -124,7 +124,10 @@ export function getLipSyncEligibleElements(
   return shot.elements.filter((el): el is CharacterElement | ImageElement => {
     if (el.hidden) return false;
     if (el.type === 'character') return true;
-    if (el.type === 'image' && configs && Boolean(configs[el.id])) return true;
+    if (el.type === 'image') {
+      if (configs && Boolean(configs[el.id])) return true;
+      if (el.characterPackId === 'meo-map' && el.lipSyncEnabled !== false) return true;
+    }
     return false;
   });
 }

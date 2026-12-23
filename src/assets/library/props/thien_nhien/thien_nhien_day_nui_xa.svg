@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 140" width="320" height="140">
+  <title>Dãy núi xếp lớp (hậu cảnh)</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Dãy núi xa nhất xám nhạt -->
+        <polygon points="0,126 48,54 96,92 158,28 220,86 272,42 320,96 320,126" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="2" />
+        <!-- Đỉnh tuyết / nhấn sáng -->
+        <polygon points="158,28 142,50 158,44 174,52" fill="#FFFFFF" stroke="none" />
+        <!-- Dãy đồi trung cảnh trắng đục -->
+        <path d="M0 126 V88 Q52 44 112 88 Q182 54 244 92 Q284 74 320 88 V126 Z" fill="#FFFFFF" stroke="#111827" stroke-width="2.4" />
+        <!-- Đổ bóng phẳng sườn phải tạo khối -->
+        <path d="M84 74 Q98 80 112 88 Q144 74 176 74 L142 126 H70 Z" fill="#E5E7EB" stroke="none" opacity="0.65" />
+        <line x1="0" y1="126" x2="320" y2="126" stroke="#111827" stroke-width="2.6" />
+      </g>
+</svg>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 211" width="380" height="211">
+  <title>Mặt bằng khu phố chia lô (8×8)</title>
+  <g transform="translate(190 14)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-176,94.3 0,182.3 0,176 -176,88" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="176,94.3 0,182.3 0,176 176,88" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,0 176,88 0,176 -176,88" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="70.4,35.2 105.6,52.8 -70.4,140.8 -105.6,123.2" fill="#9CA3AF" stroke="#111827" stroke-width="1.2" />
+        <polygon points="-70.4,35.2 105.6,123.2 70.4,140.8 -105.6,52.8" fill="#9CA3AF" stroke="#111827" stroke-width="1.2" />
+        <polygon points="0,70.4 35.2,88 0,105.6 -35.2,88" fill="#9CA3AF" stroke="#9CA3AF" stroke-width="1" />
+        <polygon points="-57.2,35.2 0,63.8 0,61.3 -57.2,32.7" fill="#E5E7EB" stroke="#111827" stroke-width="1.5" />
+        <polygon points="57.2,35.2 0,63.8 0,61.3 57.2,32.7" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="0,4.1 57.2,32.7 0,61.3 -57.2,32.7" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="48.4,88 105.6,116.6 105.6,114.1 48.4,85.5" fill="#E5E7EB" stroke="#111827" stroke-width="1.5" />
+        <polygon points="162.8,88 105.6,116.6 105.6,114.1 162.8,85.5" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="105.6,56.9 162.8,85.5 105.6,114.1 48.4,85.5" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="-162.8,88 -105.6,116.6 -105.6,114.1 -162.8,85.5" fill="#E5E7EB" stroke="#111827" stroke-width="1.5" />
+        <polygon points="-48.4,88 -105.6,116.6 -105.6,114.1 -48.4,85.5" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="-105.6,56.9 -48.4,85.5 -105.6,114.1 -162.8,85.5" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="-57.2,140.8 0,169.4 0,166.9 -57.2,138.3" fill="#E5E7EB" stroke="#111827" stroke-width="1.5" />
+        <polygon points="57.2,140.8 0,169.4 0,166.9 57.2,138.3" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="0,109.7 57.2,138.3 0,166.9 -57.2,138.3" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <line x1="81.4" y1="47.3" x2="24.2" y2="75.9" stroke="#FFFFFF" stroke-width="1.8" stroke-dasharray="5 5" />
+        <line x1="-24.2" y1="100.1" x2="-81.4" y2="128.7" stroke="#FFFFFF" stroke-width="1.8" stroke-dasharray="5 5" />
+        <line x1="-81.4" y1="47.3" x2="-24.2" y2="75.9" stroke="#FFFFFF" stroke-width="1.8" stroke-dasharray="5 5" />
+        <line x1="24.2" y1="100.1" x2="81.4" y2="128.7" stroke="#FFFFFF" stroke-width="1.8" stroke-dasharray="5 5" />
+      </g>
+</svg>

@@ -39,6 +39,8 @@ import {
 import { AlignMode } from '../../utils/canvasTools';
 import { inspectSvgColors, isSvgDataUrl } from '../../utils/svgColorizer';
 import { SvgColorPopover } from './SvgColorPopover';
+import { MeoMapPoseInspector } from './MeoMapPoseInspector';
+import { MEO_MAP_CHARACTER_ID } from '../../data/meoMapCharacter';
 
 interface RightPropertyInspectorProps {
   shot: Shot;
@@ -71,6 +73,7 @@ interface RightPropertyInspectorProps {
   onGenerateSvgSilhouette: (el: ImageElement) => void;
   onApplySvgColorsToMaster: (el: ImageElement) => void;
   onSwitchInkToRig?: (el: ImageElement) => void;
+  onSwitchMeoToRig?: (el: ImageElement) => void;
   hasInkRigMatch?: boolean;
   onCollapse: () => void;
 }
@@ -105,6 +108,7 @@ export const RightPropertyInspector: React.FC<RightPropertyInspectorProps> = Rea
     onGenerateSvgSilhouette,
     onApplySvgColorsToMaster,
     onSwitchInkToRig,
+    onSwitchMeoToRig,
     hasInkRigMatch = false,
     onCollapse,
   }) => {
@@ -558,6 +562,20 @@ export const RightPropertyInspector: React.FC<RightPropertyInspectorProps> = Rea
                   </div>
                 </div>
               )}
+
+              {/* Mèo Mập Flexible Pose & 12-Mouth Lip-Sync Controls (PNG Preset) */}
+              {selectedElement.type === 'image' &&
+                selectedElement.characterPackId === MEO_MAP_CHARACTER_ID && (
+                  <MeoMapPoseInspector
+                    element={selectedElement}
+                    onUpdateElement={(updater) =>
+                      onUpdateElement<ImageElement>(selectedElement.id, updater, true)
+                    }
+                    onSwitchToRig={
+                      onSwitchMeoToRig ? () => onSwitchMeoToRig(selectedElement) : undefined
+                    }
+                  />
+                )}
 
               {/* Layer Order & Lifecycle */}
               <div className="space-y-1.5 pt-3 border-t border-[#262632]">

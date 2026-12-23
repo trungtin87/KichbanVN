@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 170" width="220" height="170">
+  <title>TV &amp; Kệ tivi</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="110" cy="156" rx="96" ry="6" fill="#E5E7EB" stroke="none" />
+        <!-- Kệ TV -->
+        <rect x="24" y="114" width="172" height="34" rx="2" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <line x1="82" y1="114" x2="82" y2="148" stroke="#111827" stroke-width="2" />
+        <line x1="138" y1="114" x2="138" y2="148" stroke="#111827" stroke-width="2" />
+        <rect x="92" y="124" width="36" height="14" fill="#E5E7EB" stroke="#111827" stroke-width="1.8" />
+        <line x1="34" y1="148" x2="34" y2="156" stroke="#111827" stroke-width="3" />
+        <line x1="186" y1="148" x2="186" y2="156" stroke="#111827" stroke-width="3" />
+        <!-- Chân TV -->
+        <path d="M96 98 L90 114 H130 L124 98" fill="#9CA3AF" stroke="#111827" stroke-width="2.2" />
+        <!-- Màn hình TV -->
+        <rect x="38" y="18" width="144" height="82" rx="6" fill="#111827" stroke="#111827" stroke-width="2.6" />
+        <rect x="44" y="24" width="132" height="68" rx="3" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.8" />
+        <!-- Vệt phản sáng chéo màn hình -->
+        <polygon points="56,24 84,24 52,92 44,92 44,50" fill="#E5E7EB" stroke="none" />
+      </g>
+</svg>

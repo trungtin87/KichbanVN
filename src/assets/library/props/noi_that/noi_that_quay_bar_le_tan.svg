@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 140" width="260" height="140">
+  <title>Quầy pha chế / Lễ tân</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <rect x="10" y="122" width="240" height="8" rx="3" fill="#E5E7EB" stroke="none" />
+        <!-- Thân quầy trước -->
+        <rect x="20" y="54" width="220" height="72" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <!-- Các tấm nan gỗ dọc -->
+        <path d="M44 62 V118 M68 62 V118 M92 62 V118 M116 62 V118 M140 62 V118 M164 62 V118 M188 62 V118 M212 62 V118" fill="none" stroke="#E5E7EB" stroke-width="4" />
+        <!-- Chân len quầy -->
+        <rect x="20" y="116" width="220" height="10" fill="#9CA3AF" stroke="#111827" stroke-width="2.3" />
+        <!-- Mặt quầy dày nhô ra -->
+        <polygon points="28,36 232,36 248,50 12,50" fill="#FFFFFF" stroke="#111827" stroke-width="2.5" />
+        <rect x="12" y="50" width="236" height="8" fill="#E5E7EB" stroke="#111827" stroke-width="2.4" />
+        <!-- Máy tính tiền nhỏ trên quầy -->
+        <rect x="166" y="16" width="38" height="24" rx="2" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <rect x="172" y="21" width="26" height="12" fill="#E5E7EB" stroke="#111827" stroke-width="1.6" />
+        <rect x="162" y="40" width="46" height="6" rx="1" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+      </g>
+</svg>

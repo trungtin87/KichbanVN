@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 196 131" width="196" height="131">
+  <title>Gạch cỏ phẳng</title>
+  <g transform="translate(98 19.4)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-84,55.5 0,97.5 0,84 -84,42" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="84,55.5 0,97.5 0,84 84,42" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,0 84,42 0,84 -84,42" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="-84,42 0,84 0,78.6 -84,36.6" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="84,42 0,84 0,78.6 84,36.6" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-5.4 84,36.6 0,78.6 -84,36.6" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <path d="M -10 -12 L -14 -20 L -6 -14 L -2 -22 L 2 -12" fill="none" stroke="#111827" stroke-width="1.8" />
+        <path d="M 14 -6 L 12 -14 L 18 -8 L 22 -14 L 22 -6" fill="none" stroke="#9CA3AF" stroke-width="1.8" />
+      </g>
+</svg>

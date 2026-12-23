@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
+  <title>Mặt trời</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Tia nắng xen kẽ dài/ngắn -->
+        <path d="M90 12 V32 M90 148 V168 M12 90 H32 M148 90 H168" fill="none" stroke="#111827" stroke-width="2.8" />
+        <path d="M34 34 L48 48 M132 132 L146 146 M146 34 L132 48 M48 132 L34 146" fill="none" stroke="#111827" stroke-width="2.6" />
+        <path d="M58 20 L65 36 M122 20 L115 36 M160 58 L144 65 M160 122 L144 115 M122 160 L115 144 M58 160 L65 144 M20 122 L36 115 M20 58 L36 65" fill="none" stroke="#9CA3AF" stroke-width="2.2" />
+        <!-- Thân mặt trời -->
+        <circle cx="90" cy="90" r="40" fill="#FFFFFF" stroke="#111827" stroke-width="2.8" />
+        <circle cx="90" cy="90" r="30" fill="#E5E7EB" stroke="none" />
+        <circle cx="84" cy="84" r="24" fill="#FFFFFF" stroke="none" />
+      </g>
+</svg>

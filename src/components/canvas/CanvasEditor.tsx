@@ -99,10 +99,13 @@ import {
   Project,
 } from '../../types/storyboard';
 import {
+  CAT_BONE_LENGTHS,
   CHARACTER_CATALOG,
   computeStickSkeleton,
   computeTwoBoneIK,
+  constrainBoneLength,
   getCharacterBounds,
+  getDefaultCatTailOffsets,
   StickJointKey,
   VectorCharacter,
   viewDeltaToRigDelta,
@@ -148,6 +151,10 @@ import { exportSelectedSvg, slugify } from '../../utils/export';
 import { exportProjectToVectorSvg, exportShotToPng, exportShotToVectorSvg } from '../../utils/vectorExport';
 import { exportStoryboardProPackage } from '../../utils/storyboardProExport';
 import { AUTO_LIBRARY_ASSETS } from '../../data/autoAssets';
+import {
+  MEO_MAP_CHARACTER_ID,
+  MEO_MAP_POSES,
+} from '../../data/meoMapCharacter';
 import {
   addUploadedAssets,
   buildAssetSearchIndex,
@@ -1405,7 +1412,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
         const dvx = ldx / fitScale;
         const dvy = ldy / fitScale;
 
-        const [rx, ry] = viewDeltaToRigDelta(dvx, dvy, dragState.origSkeleton);
+        const [rx, ry] = viewDeltaToRigDelta(dvx, dvy, dragState.origSkeleton, dragState.jointKey);
         const jKey = dragState.jointKey;
         const basePt = dragState.origRigPt;
 
@@ -1424,6 +1431,143 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
               if (jKey === 'head') {
                 nextCustom.headDx = Math.round(Math.max(-90, Math.min(90, basePt[0] + rx)) * 10) / 10;
                 nextCustom.headDy = Math.round(Math.max(-90, Math.min(90, basePt[1] + ry)) * 10) / 10;
+              } else if (currParts.isCat && dragState.origSkeleton && (jKey === 'tailMid' || jKey === 'tailTip')) {
+                const oSkel = dragState.origSkeleton;
+                const lockTail = currParts.lockTailLength !== false;
+                const flipDir = oSkel.bodyScaleX < 0 ? -1 : 1;
+                const base = oSkel.tailBase;
+                const toOffset = (pt: [number, number]): [number, number] => [
+                  Math.round((pt[0] - base[0]) * flipDir * 10) / 10,
+                  Math.round((pt[1] - base[1]) * 10) / 10,
+                ];
+                const rawTarget: [number, number] = [
+                  base[0] + (basePt[0] + rx) * flipDir,
+                  base[1] + (basePt[1] + ry),
+                ];
+                if (!lockTail) {
+                  // Free stretch mode for tail
+                  nextCustom[jKey] = toOffset(rawTarget);
+                } else if (jKey === 'tailMid') {
+                  const newMid = constrainBoneLength(
+                    base,
+                    rawTarget,
+                    CAT_BONE_LENGTHS.tailSeg1,
+                    [flipDir < 0 ? 1 : -1, -0.35]
+                  );
+                  const oldAng = Math.atan2(oSkel.tailMid[1] - base[1], oSkel.tailMid[0] - base[0]);
+                  const newAng = Math.atan2(newMid[1] - base[1], newMid[0] - base[0]);
+                  const dAng = newAng - oldAng;
+                  const seg2Dx = oSkel.tailTip[0] - oSkel.tailMid[0];
+                  const seg2Dy = oSkel.tailTip[1] - oSkel.tailMid[1];
+                  const c = Math.cos(dAng);
+                  const s = Math.sin(dAng);
+                  const rotTip: [number, number] = [
+                    newMid[0] + seg2Dx * c - seg2Dy * s,
+                    newMid[1] + seg2Dx * s + seg2Dy * c,
+                  ];
+                  const newTip = constrainBoneLength(newMid, rotTip, CAT_BONE_LENGTHS.tailSeg2);
+                  nextCustom.tailMid = toOffset(newMid);
+                  nextCustom.tailTip = toOffset(newTip);
+                } else {
+                  const newMid =
+                    rigDragMode === 'ik'
+                      ? computeTwoBoneIK(
+                          base,
+                          rawTarget,
+                          oSkel.tailMid,
+                          CAT_BONE_LENGTHS.tailSeg1,
+                          CAT_BONE_LENGTHS.tailSeg2
+                        )
+                      : oSkel.tailMid;
+                  const clampedMid = constrainBoneLength(base, newMid, CAT_BONE_LENGTHS.tailSeg1);
+                  const clampedTip = constrainBoneLength(
+                    clampedMid,
+                    rawTarget,
+                    CAT_BONE_LENGTHS.tailSeg2
+                  );
+                  nextCustom.tailMid = toOffset(clampedMid);
+                  nextCustom.tailTip = toOffset(clampedTip);
+                }
+              } else if (
+                currParts.isCat &&
+                currParts.lockBoneLength !== false &&
+                dragState.origSkeleton &&
+                dragState.origRigSnapshot &&
+                (jKey === 'lHand' ||
+                  jKey === 'rHand' ||
+                  jKey === 'lElbow' ||
+                  jKey === 'rElbow' ||
+                  jKey === 'lFoot' ||
+                  jKey === 'rFoot' ||
+                  jKey === 'lKnee' ||
+                  jKey === 'rKnee')
+              ) {
+                // Strict fixed bone length constraint for Chibi Mèo Mập arms & legs (both IK and FK)
+                const oSkel = dragState.origSkeleton;
+                const snap = dragState.origRigSnapshot;
+                const isArm =
+                  jKey === 'lHand' || jKey === 'rHand' || jKey === 'lElbow' || jKey === 'rElbow';
+                const isLeft =
+                  jKey === 'lHand' || jKey === 'lElbow' || jKey === 'lFoot' || jKey === 'lKnee';
+                const rootView = isArm
+                  ? isLeft
+                    ? oSkel.lShoulder
+                    : oSkel.rShoulder
+                  : isLeft
+                    ? oSkel.lHip
+                    : oSkel.rHip;
+                const rootRig = isArm ? snap.shoulder : snap.hip;
+                const scaleX = (isArm ? oSkel.armScale : oSkel.legScaleX) * oSkel.bodyScaleX;
+                const scaleY = isArm ? oSkel.armScale : oSkel.legScaleY;
+                const seg1 = isArm ? CAT_BONE_LENGTHS.upperArm : CAT_BONE_LENGTHS.thigh;
+                const seg2 = isArm ? CAT_BONE_LENGTHS.forearm : CAT_BONE_LENGTHS.calf;
+                const midKey = (isArm ? (isLeft ? 'lElbow' : 'rElbow') : isLeft ? 'lKnee' : 'rKnee') as
+                  | 'lElbow'
+                  | 'rElbow'
+                  | 'lKnee'
+                  | 'rKnee';
+                const endKey = (isArm ? (isLeft ? 'lHand' : 'rHand') : isLeft ? 'lFoot' : 'rFoot') as
+                  | 'lHand'
+                  | 'rHand'
+                  | 'lFoot'
+                  | 'rFoot';
+                const viewToRig = (pt: [number, number]): [number, number] => [
+                  Math.round((rootRig[0] + (pt[0] - rootView[0]) / (scaleX || 1)) * 10) / 10,
+                  Math.round((rootRig[1] + (pt[1] - rootView[1]) / (scaleY || 1)) * 10) / 10,
+                ];
+                const rawTargetView: [number, number] = [
+                  rootView[0] + (basePt[0] + rx - rootRig[0]) * scaleX,
+                  rootView[1] + (basePt[1] + ry - rootRig[1]) * scaleY,
+                ];
+                const isMid = jKey === midKey;
+                if (isMid) {
+                  const newMidView = constrainBoneLength(rootView, rawTargetView, seg1);
+                  const oldMidView = oSkel[midKey];
+                  const oldEndView = oSkel[endKey];
+                  const oldAng = Math.atan2(oldMidView[1] - rootView[1], oldMidView[0] - rootView[0]);
+                  const newAng = Math.atan2(newMidView[1] - rootView[1], newMidView[0] - rootView[0]);
+                  const dAng = newAng - oldAng;
+                  const c = Math.cos(dAng);
+                  const s = Math.sin(dAng);
+                  const dx2 = oldEndView[0] - oldMidView[0];
+                  const dy2 = oldEndView[1] - oldMidView[1];
+                  const rotEnd: [number, number] = [
+                    newMidView[0] + dx2 * c - dy2 * s,
+                    newMidView[1] + dx2 * s + dy2 * c,
+                  ];
+                  const newEndView = constrainBoneLength(newMidView, rotEnd, seg2);
+                  nextCustom[midKey] = viewToRig(newMidView);
+                  nextCustom[endKey] = viewToRig(newEndView);
+                } else {
+                  const solvedMidView =
+                    rigDragMode === 'ik'
+                      ? computeTwoBoneIK(rootView, rawTargetView, oSkel[midKey], seg1, seg2)
+                      : oSkel[midKey];
+                  const fixedMidView = constrainBoneLength(rootView, solvedMidView, seg1);
+                  const fixedEndView = constrainBoneLength(fixedMidView, rawTargetView, seg2);
+                  nextCustom[midKey] = viewToRig(fixedMidView);
+                  nextCustom[endKey] = viewToRig(fixedEndView);
+                }
               } else {
                 const movedPt: [number, number] = [
                   Math.round((basePt[0] + rx) * 10) / 10,
@@ -1744,7 +1888,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
       pose: meta.defaultPose,
       bodyTurn: 0,
       headTurn: 0,
-      expression: 'none',
+      expression: rigId === 'meo-map' ? 'happy' : 'none',
       crop,
       shirtColor: meta.defaultShirt,
       parts,
@@ -1807,7 +1951,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
       pose: meta.defaultPose,
       bodyTurn: 0,
       headTurn: 0,
-      expression: 'none',
+      expression: characterId === 'meo-map' ? 'happy' : 'none',
       crop: 'full',
       shirtColor: meta.defaultShirt,
       parts,
@@ -1916,17 +2060,35 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
     const x = Math.round(targetAnchorX - w * (dropPos ? 0.5 : anchor.x));
     const y = Math.round(targetAnchorY - h * (dropPos ? 0.5 : anchor.y));
 
+    const meoMatch = MEO_MAP_POSES.find(
+      (p) =>
+        asset.id.includes(`meo_map_${p.id}.`) ||
+        asset.src === p.src ||
+        asset.name === `Mèo Mập - ${p.label}`
+    );
+
     addElement({
       id: createId(isChar ? 'charimg' : 'custom'),
       type: 'image',
-      name: asset.group ? `${asset.group} · ${asset.name}` : asset.name,
-      src: asset.src,
+      name: meoMatch
+        ? `Mèo Mập - ${meoMatch.label}`
+        : asset.group
+          ? `${asset.group} · ${asset.name}`
+          : asset.name,
+      src: meoMatch ? meoMatch.src : asset.src,
       objectFit: 'contain',
-      blendMultiply: asset.format !== 'svg',
+      blendMultiply: meoMatch ? false : asset.format !== 'svg',
       cropMode: 'full',
       sourceAssetId: asset.id,
       svgFillColor: asset.svgFillColor,
       svgStrokeColor: asset.svgStrokeColor,
+      ...(meoMatch
+        ? {
+            characterPackId: MEO_MAP_CHARACTER_ID,
+            characterPoseId: meoMatch.id,
+            lipSyncEnabled: meoMatch.lipSyncDefault,
+          }
+        : {}),
       x,
       y,
       width: w,
@@ -3420,13 +3582,18 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
     const skel = computeStickSkeleton(parts, el.pose, el.bodyTurn, el.headTurn);
     const bounds = getCharacterBounds(parts, el.crop, el.cropBox, el.pose, el.bodyTurn, el.headTurn);
     const meta = getStickPoseMeta(el.pose);
+    const tailDefaults = getDefaultCatTailOffsets(el.pose);
     const origRigPt: [number, number] =
       jointKey === 'head'
         ? [
             parts.customRig?.headDx ?? meta.rig.headDx ?? 0,
             parts.customRig?.headDy ?? meta.rig.headDy ?? 0,
           ]
-        : [...(parts.customRig?.[jointKey] || meta.rig[jointKey])] as [number, number];
+        : jointKey === 'tailMid'
+          ? [...(parts.customRig?.tailMid || meta.rig.tailMid || tailDefaults.tailMid)] as [number, number]
+          : jointKey === 'tailTip'
+            ? [...(parts.customRig?.tailTip || meta.rig.tailTip || tailDefaults.tailTip)] as [number, number]
+            : [...(parts.customRig?.[jointKey] || meta.rig[jointKey])] as [number, number];
 
     const origRigSnapshot: StickRigPose = {
       ...meta.rig,
@@ -3441,6 +3608,8 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
       lFoot: [...(parts.customRig?.lFoot || meta.rig.lFoot)] as [number, number],
       rKnee: [...(parts.customRig?.rKnee || meta.rig.rKnee)] as [number, number],
       rFoot: [...(parts.customRig?.rFoot || meta.rig.rFoot)] as [number, number],
+      tailMid: [...(parts.customRig?.tailMid || meta.rig.tailMid || tailDefaults.tailMid)] as [number, number],
+      tailTip: [...(parts.customRig?.tailTip || meta.rig.tailTip || tailDefaults.tailTip)] as [number, number],
     };
 
     setDragState({
@@ -4871,7 +5040,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                       if (activePartFocus === 'legs') {
                         return k === 'lKnee' || k === 'lFoot' || k === 'rKnee' || k === 'rFoot';
                       }
-                      return k === 'shoulder' || k === 'hip';
+                      return k === 'shoulder' || k === 'hip' || k === 'tailMid' || k === 'tailTip';
                     };
 
                     const jointPins: { key: StickJointKey; pt: [number, number]; label: string; accent?: boolean }[] = [
@@ -4886,6 +5055,12 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                       { key: 'lFoot', pt: skel.lFoot, label: 'Chân trái', accent: true },
                       { key: 'rKnee', pt: skel.rKnee, label: 'Gối phải' },
                       { key: 'rFoot', pt: skel.rFoot, label: 'Chân phải', accent: true },
+                      ...(skel.isCat
+                        ? [
+                            { key: 'tailMid' as StickJointKey, pt: skel.tailMid, label: 'Đốt đuôi' },
+                            { key: 'tailTip' as StickJointKey, pt: skel.tailTip, label: 'Chóp đuôi', accent: true },
+                          ]
+                        : []),
                     ];
 
                     const touchSize = (isMobileViewport ? 28 : 22) / scale;
@@ -5579,7 +5754,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                       characterId={ch.id}
                       pose={ch.defaultPose}
                       parts={DEFAULT_PARTS_BY_CHARACTER[ch.id]}
-                      expression="none"
+                      expression={ch.id === 'meo-map' ? 'happy' : 'none'}
                       className="w-full h-full"
                     />
                   </div>
@@ -6324,7 +6499,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                               characterId={ch.id}
                               pose={ch.defaultPose}
                               parts={DEFAULT_PARTS_BY_CHARACTER[ch.id]}
-                              expression="none"
+                              expression={ch.id === 'meo-map' ? 'happy' : 'none'}
                               className="w-full h-full"
                             />
                           </div>
@@ -6332,7 +6507,11 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                             {ch.name}
                           </span>
                           <span className="text-[9px] font-mono uppercase text-[#1B1814]/55 truncate w-full text-center">
-                            {ch.id.includes('female') ? 'Stick · Có nơ' : 'Stick · Không nơ'}
+                            {ch.id === 'meo-map'
+                              ? 'Khớp · Lip-sync 12'
+                              : ch.id.includes('female')
+                                ? 'Stick · Có nơ'
+                                : 'Stick · Không nơ'}
                           </span>
                         </button>
                       ))}
@@ -7821,6 +8000,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
                 const matched = matchInkCharacter(el);
                 if (matched) switchInkToRig(el, matched.rigId);
               }}
+              onSwitchMeoToRig={(el) => switchInkToRig(el, 'meo-map')}
               onCollapse={() => toggleRightSidebar(true)}
             />
           </aside>

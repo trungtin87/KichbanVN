@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140" width="220" height="140">
+  <title>Xe đạp học sinh</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="110" cy="124" rx="88" ry="6" fill="#E5E7EB" stroke="none" />
+        <!-- Hai bánh xe nan hoa -->
+        <circle cx="54" cy="90" r="32" fill="#FFFFFF" stroke="#111827" stroke-width="3" />
+        <circle cx="54" cy="90" r="5" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <circle cx="166" cy="90" r="32" fill="#FFFFFF" stroke="#111827" stroke-width="3" />
+        <circle cx="166" cy="90" r="5" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <g stroke="#E5E7EB" stroke-width="1.6">
+          <path d="M54 60 V120 M24 90 H84 M33 69 L75 111 M75 69 L33 111" />
+          <path d="M166 60 V120 M136 90 H196 M145 69 L187 111 M187 69 L145 111" />
+        </g>
+        <!-- Khung sườn tam giác -->
+        <path d="M54 90 L98 90 L146 52 L82 52 Z" fill="none" stroke="#111827" stroke-width="3" />
+        <path d="M98 90 L78 38 M166 90 L142 32" fill="none" stroke="#111827" stroke-width="3" />
+        <!-- Yên xe & tay lái -->
+        <path d="M64 38 H94" fill="none" stroke="#111827" stroke-width="5" />
+        <path d="M142 32 H158 L162 40" fill="none" stroke="#111827" stroke-width="3.2" />
+        <!-- Giỏ xe phía trước -->
+        <polygon points="154,38 186,38 182,62 158,62" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <path d="M160 46 H180 M162 54 H178" fill="none" stroke="#9CA3AF" stroke-width="1.8" />
+        <!-- Đĩa xích & bàn đạp -->
+        <circle cx="98" cy="90" r="8" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+      </g>
+</svg>

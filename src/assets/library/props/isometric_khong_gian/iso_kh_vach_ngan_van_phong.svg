@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 110" width="168" height="110">
+  <title>Vách ngăn bàn văn phòng</title>
+  <g transform="translate(76.7 54.3)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-5.1,2.6 71.7,41 71.7,0.7 -5.1,-37.7" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="76.8,38.4 71.7,41 71.7,0.7 76.8,-1.9" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-40.3 76.8,-1.9 71.7,0.7 -5.1,-37.7" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-62.7,31.4 -57.6,33.9 -57.6,-6.4 -62.7,-8.9" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="0,5.1 -57.6,33.9 -57.6,-6.4 0,-35.2" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="-5.1,-37.7 0,-35.2 -57.6,-6.4 -62.7,-8.9" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-30.4,-3.1 16,20.1 16,17 -30.4,-6.2" fill="#FFFFFF" stroke="#111827" stroke-width="1.6" />
+        <polygon points="46.4,4.9 16,20.1 16,17 46.4,1.8" fill="#9CA3AF" stroke="#111827" stroke-width="1.6" />
+        <polygon points="0,-21.4 46.4,1.8 16,17 -30.4,-6.2" fill="#FFFFFF" stroke="#111827" stroke-width="1.6" />
+      </g>
+</svg>

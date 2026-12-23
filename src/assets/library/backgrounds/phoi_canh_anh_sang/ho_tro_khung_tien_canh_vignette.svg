@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 160" width="280" height="160">
+  <title>Khung tối tiền cảnh (Vignette)</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- 4 góc che mờ bằng các tam giác/vòm xếp lớp phẳng -->
+        <path d="M0 0 H96 Q36 24 0 84 Z" fill="#111827" opacity="0.22" />
+        <path d="M280 0 H184 Q244 24 280 84 Z" fill="#111827" opacity="0.22" />
+        <path d="M0 160 H96 Q36 136 0 76 Z" fill="#111827" opacity="0.22" />
+        <path d="M280 160 H184 Q244 136 280 76 Z" fill="#111827" opacity="0.22" />
+        <!-- Viền trong mảnh nhấn tiêu điểm -->
+        <ellipse cx="140" cy="80" rx="116" ry="64" fill="none" stroke="#111827" stroke-width="2" stroke-dasharray="8 8" opacity="0.28" />
+        <rect x="4" y="4" width="272" height="152" fill="none" stroke="#111827" stroke-width="2.5" opacity="0.5" />
+      </g>
+</svg>

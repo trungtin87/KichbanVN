@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 170" width="220" height="170">
+  <title>Bậc thang</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Khối thành bên phải đổ bóng xám -->
+        <polygon points="18,144 198,144 198,42 162,42 162,62 132,62 132,82 102,82 102,102 72,102 72,122 42,122 42,144" fill="#E5E7EB" stroke="#111827" stroke-width="2.6" />
+        <!-- Mặt bậc nằm ngang trắng đục -->
+        <path d="M18 144 H42 V122 H72 V102 H102 V82 H132 V62 H162 V42 H198" fill="none" stroke="#111827" stroke-width="2.6" />
+        <rect x="42" y="122" width="30" height="6" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <rect x="72" y="102" width="30" height="6" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <rect x="102" y="82" width="30" height="6" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <rect x="132" y="62" width="30" height="6" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <rect x="162" y="42" width="36" height="6" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <!-- Tay vịn sắt -->
+        <path d="M36 92 V122 M96 52 V82 M156 16 V42" fill="none" stroke="#111827" stroke-width="2.4" />
+        <path d="M26 98 L168 10" fill="none" stroke="#111827" stroke-width="4" />
+        <path d="M26 98 L168 10" fill="none" stroke="#FFFFFF" stroke-width="1.5" />
+      </g>
+</svg>

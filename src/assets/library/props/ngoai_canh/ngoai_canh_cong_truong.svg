@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 170" width="260" height="170">
+  <title>Cổng trường &amp; Hàng rào</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <line x1="8" y1="154" x2="252" y2="154" stroke="#111827" stroke-width="2.6" />
+        <!-- Hàng rào sắt hai bên -->
+        <rect x="12" y="92" width="48" height="62" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <rect x="200" y="92" width="48" height="62" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <path d="M24 92 V154 M36 92 V154 M48 92 V154 M212 92 V154 M224 92 V154 M236 92 V154" fill="none" stroke="#9CA3AF" stroke-width="2" />
+        <rect x="12" y="132" width="48" height="22" fill="#E5E7EB" stroke="#111827" stroke-width="2.2" />
+        <rect x="200" y="132" width="48" height="22" fill="#E5E7EB" stroke="#111827" stroke-width="2.2" />
+        <!-- Hai trụ cổng lớn -->
+        <rect x="58" y="42" width="28" height="112" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <rect x="74" y="42" width="12" height="112" fill="#E5E7EB" stroke="none" />
+        <rect x="54" y="34" width="36" height="9" rx="2" fill="#9CA3AF" stroke="#111827" stroke-width="2.4" />
+        <rect x="174" y="42" width="28" height="112" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <rect x="190" y="42" width="12" height="112" fill="#E5E7EB" stroke="none" />
+        <rect x="170" y="34" width="36" height="9" rx="2" fill="#9CA3AF" stroke="#111827" stroke-width="2.4" />
+        <!-- Bảng tên cổng phía trên -->
+        <rect x="78" y="14" width="104" height="26" rx="4" fill="#FFFFFF" stroke="#111827" stroke-width="2.5" />
+        <line x1="94" y1="27" x2="166" y2="27" stroke="#9CA3AF" stroke-width="4" />
+        <!-- Cánh cổng sắt mở nhẹ ở giữa -->
+        <polygon points="86,68 124,78 124,154 86,154" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <path d="M96 71 V154 M106 73 V154 M115 76 V154" fill="none" stroke="#9CA3AF" stroke-width="1.8" />
+        <polygon points="174,68 136,78 136,154 174,154" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <path d="M164 71 V154 M154 73 V154 M145 76 V154" fill="none" stroke="#9CA3AF" stroke-width="1.8" />
+        <!-- Đồng hồ nhỏ trên trụ trái -->
+        <circle cx="72" cy="64" r="7" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <path d="M72 64 V60 M72 64 H75" fill="none" stroke="#111827" stroke-width="1.6" />
+      </g>
+</svg>

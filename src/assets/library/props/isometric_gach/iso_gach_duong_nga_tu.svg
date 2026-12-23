@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 188 116" width="188" height="116">
+  <title>Đường ngã tư có vạch</title>
+  <g transform="translate(94 21.3)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-80,40 0,80 0,72.7 -80,32.7" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="80,40 0,80 0,72.7 80,32.7" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-7.3 80,32.7 0,72.7 -80,32.7" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="12,-1.3 68,26.7 -12,66.7 -68,38.7" fill="#E5E7EB" stroke="#111827" stroke-width="1.4" />
+        <polygon points="-12,-1.3 68,38.7 12,66.7 -68,26.7" fill="#E5E7EB" stroke="#111827" stroke-width="1.4" />
+        <polygon points="0,4.7 56,32.7 0,60.7 -56,32.7" fill="#E5E7EB" stroke="#E5E7EB" stroke-width="1" />
+        <polygon points="14.8,3.3 24.8,8.3 16.8,12.3 6.8,7.3" fill="#FFFFFF" stroke="#111827" stroke-width="1" />
+        <polygon points="-50.8,36.1 -40.8,41.1 -48.8,45.1 -58.8,40.1" fill="#FFFFFF" stroke="#111827" stroke-width="1" />
+        <polygon points="-14.8,3.3 -6.8,7.3 -16.8,12.3 -24.8,8.3" fill="#FFFFFF" stroke="#111827" stroke-width="1" />
+        <polygon points="50.8,36.1 58.8,40.1 48.8,45.1 40.8,41.1" fill="#FFFFFF" stroke="#111827" stroke-width="1" />
+        <polygon points="30.8,11.3 40.8,16.3 32.8,20.3 22.8,15.3" fill="#FFFFFF" stroke="#111827" stroke-width="1" />
+        <polygon points="-34.8,44.1 -24.8,49.1 -32.8,53.1 -42.8,48.1" fill="#FFFFFF" stroke="#111827" stroke-width="1" />
+        <polygon points="-30.8,11.3 -22.8,15.3 -32.8,20.3 -40.8,16.3" fill="#FFFFFF" stroke="#111827" stroke-width="1" />
+        <polygon points="34.8,44.1 42.8,48.1 32.8,53.1 24.8,49.1" fill="#FFFFFF" stroke="#111827" stroke-width="1" />
+        <polygon points="46.8,19.3 56.8,24.3 48.8,28.3 38.8,23.3" fill="#FFFFFF" stroke="#111827" stroke-width="1" />
+        <polygon points="-18.8,52.1 -8.8,57.1 -16.8,61.1 -26.8,56.1" fill="#FFFFFF" stroke="#111827" stroke-width="1" />
+        <polygon points="-46.8,19.3 -38.8,23.3 -48.8,28.3 -56.8,24.3" fill="#FFFFFF" stroke="#111827" stroke-width="1" />
+        <polygon points="18.8,52.1 26.8,56.1 16.8,61.1 8.8,57.1" fill="#FFFFFF" stroke="#111827" stroke-width="1" />
+      </g>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 204" width="380" height="204">
+  <title>Lưới isometric phẳng (8×8)</title>
+  <g transform="translate(190 14)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="0,0 176,88 0,176 -176,88" fill="#FFFFFF" stroke="#111827" stroke-width="2" opacity="0.4" />
+        <line x1="22" y1="11" x2="-154" y2="99" stroke="#9CA3AF" stroke-width="1.1" opacity="0.45" />
+        <line x1="-22" y1="11" x2="154" y2="99" stroke="#9CA3AF" stroke-width="1.1" opacity="0.45" />
+        <line x1="44" y1="22" x2="-132" y2="110" stroke="#9CA3AF" stroke-width="1.1" opacity="0.45" />
+        <line x1="-44" y1="22" x2="132" y2="110" stroke="#9CA3AF" stroke-width="1.1" opacity="0.45" />
+        <line x1="66" y1="33" x2="-110" y2="121" stroke="#9CA3AF" stroke-width="1.1" opacity="0.45" />
+        <line x1="-66" y1="33" x2="110" y2="121" stroke="#9CA3AF" stroke-width="1.1" opacity="0.45" />
+        <line x1="88" y1="44" x2="-88" y2="132" stroke="#111827" stroke-width="1.5" opacity="0.45" />
+        <line x1="-88" y1="44" x2="88" y2="132" stroke="#111827" stroke-width="1.5" opacity="0.45" />
+        <line x1="110" y1="55" x2="-66" y2="143" stroke="#9CA3AF" stroke-width="1.1" opacity="0.45" />
+        <line x1="-110" y1="55" x2="66" y2="143" stroke="#9CA3AF" stroke-width="1.1" opacity="0.45" />
+        <line x1="132" y1="66" x2="-44" y2="154" stroke="#9CA3AF" stroke-width="1.1" opacity="0.45" />
+        <line x1="-132" y1="66" x2="44" y2="154" stroke="#9CA3AF" stroke-width="1.1" opacity="0.45" />
+        <line x1="154" y1="77" x2="-22" y2="165" stroke="#9CA3AF" stroke-width="1.1" opacity="0.45" />
+        <line x1="-154" y1="77" x2="22" y2="165" stroke="#9CA3AF" stroke-width="1.1" opacity="0.45" />
+      </g>
+</svg>

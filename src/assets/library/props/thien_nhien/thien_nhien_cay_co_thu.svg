@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 240" width="220" height="240">
+  <title>Cây cổ thụ</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="110" cy="218" rx="70" ry="9" fill="#E5E7EB" stroke="none" />
+        <!-- Thân cây và rễ -->
+        <path
+          d="M84 218 C88 188 90 156 88 124 L132 124 C130 156 132 188 138 218 C126 210 116 216 110 218 C102 214 94 212 84 218 Z"
+          fill="#FFFFFF"
+          stroke="#111827"
+          stroke-width="2.6"
+        />
+        <path d="M112 126 C114 158 118 188 124 212 L134 212 C128 186 126 156 126 126 Z" fill="#E5E7EB" stroke="none" />
+        <path d="M100 144 V178 M116 156 V196" fill="none" stroke="#9CA3AF" stroke-width="2" />
+        <!-- Tán lá lớn -->
+        <path
+          d="M52 134 C24 134 14 106 32 88 C22 60 50 38 78 46 C90 18 132 18 144 46 C174 38 200 62 188 90 C206 108 194 136 164 134 C150 148 124 146 110 138 C94 148 68 148 52 134 Z"
+          fill="#FFFFFF"
+          stroke="#111827"
+          stroke-width="2.8"
+        />
+        <!-- Mảng bóng lá phía dưới tán -->
+        <path
+          d="M36 112 C48 128 70 132 90 124 C106 136 134 136 152 124 C170 130 186 120 190 104 C180 124 156 136 132 132 C112 142 82 142 60 130 C46 126 38 120 36 112 Z"
+          fill="#E5E7EB"
+          stroke="none"
+        />
+        <path d="M62 84 C70 72 86 72 94 82 M122 72 C132 62 148 64 154 76" fill="none" stroke="#9CA3AF" stroke-width="2.4" />
+      </g>
+</svg>

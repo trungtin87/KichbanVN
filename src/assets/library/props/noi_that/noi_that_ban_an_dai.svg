@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" width="240" height="150">
+  <title>Bàn ăn chữ nhật</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="120" cy="136" rx="102" ry="8" fill="#E5E7EB" stroke="none" />
+        <!-- 2 chân sau -->
+        <rect x="46" y="74" width="12" height="58" fill="#9CA3AF" stroke="#111827" stroke-width="2.2" />
+        <rect x="182" y="74" width="12" height="58" fill="#9CA3AF" stroke="#111827" stroke-width="2.2" />
+        <!-- 2 chân trước -->
+        <rect x="26" y="74" width="14" height="64" fill="#FFFFFF" stroke="#111827" stroke-width="2.4" />
+        <rect x="200" y="74" width="14" height="64" fill="#FFFFFF" stroke="#111827" stroke-width="2.4" />
+        <!-- Yếm bàn -->
+        <rect x="26" y="64" width="188" height="14" fill="#E5E7EB" stroke="#111827" stroke-width="2.3" />
+        <!-- Mặt bàn phối cảnh -->
+        <polygon points="42,32 198,32 224,64 16,64" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <line x1="36" y1="54" x2="204" y2="54" stroke="#E5E7EB" stroke-width="2" />
+      </g>
+</svg>

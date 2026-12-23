@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120" width="200" height="120">
+  <title>Bụi cỏ</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Lớp bụi xa xám nhạt -->
+        <path d="M24 96 C20 70 42 54 64 64 C74 36 126 36 136 64 C158 54 180 70 176 96 Z" fill="#E5E7EB" stroke="#111827" stroke-width="2.2" />
+        <!-- Lớp bụi chính trắng đục -->
+        <path d="M18 98 C12 78 28 64 46 72 C52 50 82 46 94 64 C108 44 142 46 150 70 C170 62 188 78 182 98 Z" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <!-- Nhánh cỏ nhọn -->
+        <path d="M66 98 L58 80 M76 98 L82 76 M124 98 L130 82 M138 98 L148 80" fill="none" stroke="#9CA3AF" stroke-width="2.2" />
+        <path d="M12 98 H188" fill="none" stroke="#111827" stroke-width="2.6" />
+      </g>
+</svg>

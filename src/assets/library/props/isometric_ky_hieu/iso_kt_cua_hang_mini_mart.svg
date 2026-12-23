@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 146" width="170" height="146">
+  <title>Cửa hàng tiện lợi (Mini Mart)</title>
+  <g transform="translate(73.5 61.1)" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="9.6" cy="38.4" rx="64.8" ry="32.4" fill="#E5E7EB" stroke="none" />
+        <polygon points="-57.6,28.8 24,69.6 24,23.4 -57.6,-17.4" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="81.6,40.8 24,69.6 24,23.4 81.6,-5.4" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-46.2 81.6,-5.4 24,23.4 -57.6,-17.4" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-59.5,-8.1 22.1,32.7 22.1,23.5 -59.5,-17.3" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="81.6,3 22.1,32.7 22.1,23.5 81.6,-6.3" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-47.1 81.6,-6.3 22.1,23.5 -59.5,-17.3" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <line x1="-54.7" y1="-10.3" x2="17.3" y2="25.7" stroke="#FFFFFF" stroke-width="3.5" />
+        <polygon points="-51.6,31.8 18,66.6 18,35.4 -51.6,0.6" fill="#E5E7EB" stroke="#111827" stroke-width="1.8" />
+        <polygon points="-27.6,43.8 -6,54.6 -6,27.1 -27.6,16.3" fill="#FFFFFF" stroke="#111827" stroke-width="1.7" />
+        <line x1="-16.8" y1="49.2" x2="-16.8" y2="21.7" stroke="#111827" stroke-width="1.5" />
+        <polygon points="72,39 33.6,58.2 33.6,35.1 72,15.9" fill="#FFFFFF" stroke="#111827" stroke-width="1.6" />
+      </g>
+</svg>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 140" width="320" height="140">
+  <title>Dãy nhà xa (Skyline)</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Lớp tòa nhà xa xám nhạt tạo chiều sâu -->
+        <path d="M0 132 V72 H32 V50 H68 V82 H96 V34 H136 V70 H172 V24 H212 V66 H252 V44 H288 V76 H320 V132 Z" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="2" />
+        <!-- Lớp tòa nhà trung cảnh trắng đục -->
+        <rect x="14" y="64" width="44" height="68" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <rect x="58" y="42" width="48" height="90" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <rect x="106" y="76" width="38" height="56" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <rect x="144" y="32" width="52" height="100" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <rect x="196" y="58" width="46" height="74" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <rect x="242" y="48" width="40" height="84" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <rect x="282" y="74" width="30" height="58" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <!-- Cửa sổ đơn giản -->
+        <g stroke="#9CA3AF" stroke-width="2">
+          <path d="M24 76 H48 M24 90 H48 M24 104 H48" />
+          <path d="M68 56 H96 M68 70 H96 M68 84 H96 M68 98 H96 M68 112 H96" />
+          <path d="M114 90 H136 M114 104 H136" />
+          <path d="M156 46 H184 M156 60 H184 M156 74 H184 M156 88 H184 M156 102 H184 M156 116 H184" />
+          <path d="M206 72 H232 M206 86 H232 M206 100 H232 M206 114 H232" />
+          <path d="M252 62 H272 M252 76 H272 M252 90 H272 M252 104 H272" />
+        </g>
+        <!-- Đường chân đế -->
+        <line x1="0" y1="132" x2="320" y2="132" stroke="#111827" stroke-width="2.6" />
+      </g>
+</svg>

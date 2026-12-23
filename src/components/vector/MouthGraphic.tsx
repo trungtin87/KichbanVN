@@ -77,8 +77,9 @@ export const MouthGraphicG: React.FC<MouthGraphicGProps> = ({
   };
 
   if (variant.svgOrDataUrl) {
-    const imgW = 18;
-    const imgH = 12;
+    const imgW = variant.fullFrame ? 20 : 18;
+    const imgH = variant.fullFrame ? 20 : 12;
+    const imgY = variant.fullFrame ? -imgH / 2 : -imgH / 2 + 0.5;
     return (
       <g transform={transform}>
         {renderPatch()}
@@ -86,7 +87,7 @@ export const MouthGraphicG: React.FC<MouthGraphicGProps> = ({
           href={variant.svgOrDataUrl}
           xlinkHref={variant.svgOrDataUrl}
           x={-imgW / 2}
-          y={-imgH / 2 + 0.5}
+          y={imgY}
           width={imgW}
           height={imgH}
           preserveAspectRatio="xMidYMid meet"

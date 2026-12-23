@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 196 119" width="196" height="119">
+  <title>Ô ván gỗ lát sàn</title>
+  <g transform="translate(98 20.7)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-84,42 0,84 0,77.3 -84,35.3" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="84,42 0,84 0,77.3 84,35.3" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-6.7 84,35.3 0,77.3 -84,35.3" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <line x1="-21" y1="3.8" x2="63" y2="45.8" stroke="#9CA3AF" stroke-width="1.3" />
+        <line x1="-42" y1="14.3" x2="42" y2="56.3" stroke="#9CA3AF" stroke-width="1.3" />
+        <line x1="-63" y1="24.8" x2="21" y2="66.8" stroke="#9CA3AF" stroke-width="1.3" />
+        <line x1="29.4" y1="8" x2="8.4" y2="18.5" stroke="#E5E7EB" stroke-width="1.3" />
+        <line x1="33.6" y1="31.1" x2="12.6" y2="41.6" stroke="#E5E7EB" stroke-width="1.3" />
+        <line x1="-8.4" y1="31.1" x2="-29.4" y2="41.6" stroke="#E5E7EB" stroke-width="1.3" />
+      </g>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 188 129" width="188" height="129">
+  <title>Ô mặt nước kênh/sông</title>
+  <g transform="translate(94 35)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-80,40 0,80 0,59 -80,19" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="80,40 0,80 0,59 80,19" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-21 80,19 0,59 -80,19" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-10.9 70.4,24.3 0,59.5 -70.4,24.3" fill="#E5E7EB" stroke="#111827" stroke-width="1.5" />
+        <polygon points="-70.4,24.3 0,59.5 0,54.2 -70.4,19" fill="#9CA3AF" stroke="#111827" stroke-width="1.2" />
+        <polygon points="70.4,24.3 0,59.5 0,54.2 70.4,19" fill="#E5E7EB" stroke="#111827" stroke-width="1.2" />
+        <line x1="-12" y1="6.3" x2="16" y2="20.3" stroke="#FFFFFF" stroke-width="2" />
+        <line x1="-20" y1="26.3" x2="12" y2="42.3" stroke="#FFFFFF" stroke-width="2" />
+      </g>
+</svg>

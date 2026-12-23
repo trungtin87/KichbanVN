@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 179 114" width="179" height="114">
+  <title>Quầy pha chế / Lễ tân chữ L</title>
+  <g transform="translate(81.5 48.4)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-23.8,11.9 54.6,51.1 54.6,22.3 -23.8,-16.9" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="78.4,39.2 54.6,51.1 54.6,22.3 78.4,10.4" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-28.8 78.4,10.4 54.6,22.3 -23.8,-16.9" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-63,31.5 -39.2,43.4 -39.2,14.6 -63,2.7" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="0,23.8 -39.2,43.4 -39.2,14.6 0,-5" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="-23.8,-16.9 0,-5 -39.2,14.6 -63,2.7" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-28,-17 54.9,24.4 54.9,21 -28,-20.4" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="82.9,10.4 54.9,24.4 54.9,21 82.9,7" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-34.4 82.9,7 54.9,21 -28,-20.4" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-67.5,2.7 -39.5,16.7 -39.5,13.3 -67.5,-0.7" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="2,-4 -39.5,16.7 -39.5,13.3 2,-7.4" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="-26,-21.4 2,-7.4 -39.5,13.3 -67.5,-0.7" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="30.2,1.7 45.6,9.4 45.6,1.7 30.2,-6" fill="#E5E7EB" stroke="#111827" stroke-width="1.6" />
+        <polygon points="57.4,3.5 45.6,9.4 45.6,1.7 57.4,-4.1" fill="#9CA3AF" stroke="#111827" stroke-width="1.6" />
+        <polygon points="42,-11.8 57.4,-4.1 45.6,1.7 30.2,-6" fill="#FFFFFF" stroke="#111827" stroke-width="1.6" />
+      </g>
+</svg>

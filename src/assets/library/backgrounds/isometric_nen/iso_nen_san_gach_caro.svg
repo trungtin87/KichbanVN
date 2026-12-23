@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 191" width="340" height="191">
+  <title>Sàn gạch caro (6×6)</title>
+  <g transform="translate(170 14)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-156,85 0,163 0,156 -156,78" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="156,85 0,163 0,156 156,78" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,0 156,78 0,156 -156,78" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,0 26,13 0,26 -26,13" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="-26,13 0,26 -26,39 -52,26" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="-52,26 -26,39 -52,52 -78,39" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="-78,39 -52,52 -78,65 -104,52" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="-104,52 -78,65 -104,78 -130,65" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="-130,65 -104,78 -130,91 -156,78" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="26,13 52,26 26,39 0,26" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="0,26 26,39 0,52 -26,39" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="-26,39 0,52 -26,65 -52,52" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="-52,52 -26,65 -52,78 -78,65" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="-78,65 -52,78 -78,91 -104,78" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="-104,78 -78,91 -104,104 -130,91" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="52,26 78,39 52,52 26,39" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="26,39 52,52 26,65 0,52" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="0,52 26,65 0,78 -26,65" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="-26,65 0,78 -26,91 -52,78" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="-52,78 -26,91 -52,104 -78,91" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="-78,91 -52,104 -78,117 -104,104" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="78,39 104,52 78,65 52,52" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="52,52 78,65 52,78 26,65" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="26,65 52,78 26,91 0,78" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="0,78 26,91 0,104 -26,91" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="-26,91 0,104 -26,117 -52,104" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="-52,104 -26,117 -52,130 -78,117" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="104,52 130,65 104,78 78,65" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="78,65 104,78 78,91 52,78" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="52,78 78,91 52,104 26,91" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="26,91 52,104 26,117 0,104" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="0,104 26,117 0,130 -26,117" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="-26,117 0,130 -26,143 -52,130" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="130,65 156,78 130,91 104,78" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="104,78 130,91 104,104 78,91" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="78,91 104,104 78,117 52,104" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="52,104 78,117 52,130 26,117" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="26,117 52,130 26,143 0,130" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="0,130 26,143 0,156 -26,143" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.1" />
+        <polygon points="0,0 156,78 0,156 -156,78" fill="none" stroke="#111827" stroke-width="2.1" />
+      </g>
+</svg>

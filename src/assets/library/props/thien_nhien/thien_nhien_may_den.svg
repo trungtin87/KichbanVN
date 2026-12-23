@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140" width="220" height="140">
+  <title>Mây đen giông bão</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Cụm sau sẫm hơn -->
+        <path
+          d="M72 80 C56 80 48 64 60 52 C64 30 92 20 114 34 C132 18 166 26 170 50 C192 52 198 80 176 80 Z"
+          fill="#9CA3AF"
+          stroke="#111827"
+          stroke-width="2.4"
+        />
+        <!-- Cụm trước xám nhạt tạo lớp -->
+        <path
+          d="M40 106 C18 106 10 88 26 74 C28 52 52 44 70 54 C80 30 120 26 136 52 C156 44 176 58 174 78 C196 80 200 106 178 106 Z"
+          fill="#E5E7EB"
+          stroke="#111827"
+          stroke-width="2.6"
+        />
+        <path d="M40 94 H176" fill="none" stroke="#9CA3AF" stroke-width="5" />
+        <path d="M36 106 H180" fill="none" stroke="#111827" stroke-width="2.6" />
+        <!-- Giọt mưa nhỏ báo hiệu -->
+        <path d="M64 116 L58 128 M104 116 L98 128 M144 116 L138 128" fill="none" stroke="#111827" stroke-width="2.2" />
+      </g>
+</svg>

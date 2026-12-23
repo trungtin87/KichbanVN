@@ -53,6 +53,7 @@ import {
   HEADWEAR_CATALOG,
 } from '../../data/characterAccessories';
 import {
+  CAT_TAIL_PRESETS,
   CHARACTER_CATALOG,
   getCharacterBounds,
   STICK_EXPRESSION_CATALOG,
@@ -1253,6 +1254,85 @@ export const CharacterCustomizerSidebar: React.FC<CharacterCustomizerSidebarProp
                     </div>
                   </ControlGroup>
 
+                  {currentParts.isCat && (
+                    <>
+                      <ControlGroup label="Khóa độ dài xương (Chống giãn)">
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] text-white/75">Xương tay & chân</span>
+                            <div className="grid grid-cols-2 gap-1 w-28">
+                              <SegmentBtn
+                                active={currentParts.lockBoneLength !== false}
+                                label="Khóa"
+                                onClick={() => updateParts({ ...currentParts, lockBoneLength: true })}
+                              />
+                              <SegmentBtn
+                                active={currentParts.lockBoneLength === false}
+                                label="Tự do"
+                                onClick={() => updateParts({ ...currentParts, lockBoneLength: false })}
+                              />
+                            </div>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] text-white/75">Độ dài đuôi</span>
+                            <div className="grid grid-cols-2 gap-1 w-28">
+                              <SegmentBtn
+                                active={currentParts.lockTailLength !== false}
+                                label="Khóa"
+                                onClick={() => updateParts({ ...currentParts, lockTailLength: true })}
+                              />
+                              <SegmentBtn
+                                active={currentParts.lockTailLength === false}
+                                label="Tự do"
+                                onClick={() => updateParts({ ...currentParts, lockTailLength: false })}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </ControlGroup>
+
+                      <ControlGroup
+                        label={
+                          currentParts.lockTailLength !== false
+                            ? 'Đuôi mèo (3 khớp · đang khóa dài)'
+                            : 'Đuôi mèo (3 khớp · kéo giãn tự do)'
+                        }
+                      >
+                        <div className="grid grid-cols-3 gap-1">
+                          {CAT_TAIL_PRESETS.map((tp) => {
+                            const curMid = currentParts.customRig?.tailMid;
+                            const isActive =
+                              curMid &&
+                              Math.abs(curMid[0] - tp.tailMid[0]) < 1.5 &&
+                              Math.abs(curMid[1] - tp.tailMid[1]) < 1.5;
+                            return (
+                              <button
+                                key={tp.id}
+                                type="button"
+                                onClick={() =>
+                                  updateStickRig({
+                                    tailMid: [...tp.tailMid] as [number, number],
+                                    tailTip: [...tp.tailTip] as [number, number],
+                                  })
+                                }
+                                className={`h-7 px-1 border text-[10px] font-semibold cursor-pointer transition-colors ${
+                                  isActive
+                                    ? 'bg-amber-300 text-[#121214] border-amber-300'
+                                    : 'bg-[#1a1a22] text-white/80 border-[#2e2e3a] hover:border-white'
+                                }`}
+                              >
+                                {tp.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <p className="text-[10px] text-white/45 pt-1 leading-snug">
+                          Hoặc kéo trực tiếp 2 chấm Đốt đuôi / Chóp đuôi ngay trên khung hình.
+                        </p>
+                      </ControlGroup>
+                    </>
+                  )}
+
                   <ControlGroup label="Vóc dáng">
                     <div className="grid grid-cols-2 gap-1.5">
                       <SegmentBtn
@@ -1430,6 +1510,22 @@ export const CharacterCustomizerSidebar: React.FC<CharacterCustomizerSidebarProp
                       />
                     </div>
                   </ControlGroup>
+                  {currentParts.isCat && (
+                    <ControlGroup label="Khóa độ dài xương tay">
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <SegmentBtn
+                          active={currentParts.lockBoneLength !== false}
+                          label="Khóa dài"
+                          onClick={() => updateParts({ ...currentParts, lockBoneLength: true })}
+                        />
+                        <SegmentBtn
+                          active={currentParts.lockBoneLength === false}
+                          label="Kéo giãn tự do"
+                          onClick={() => updateParts({ ...currentParts, lockBoneLength: false })}
+                        />
+                      </div>
+                    </ControlGroup>
+                  )}
                   <button
                     onClick={handleMirrorArms}
                     className="w-full h-9 inline-flex items-center justify-center gap-1.5 border border-[#343442] bg-[#1c1c26] hover:border-white text-xs font-semibold text-white cursor-pointer"
@@ -1495,6 +1591,22 @@ export const CharacterCustomizerSidebar: React.FC<CharacterCustomizerSidebarProp
                       />
                     </div>
                   </ControlGroup>
+                  {currentParts.isCat && (
+                    <ControlGroup label="Khóa độ dài xương chân">
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <SegmentBtn
+                          active={currentParts.lockBoneLength !== false}
+                          label="Khóa dài"
+                          onClick={() => updateParts({ ...currentParts, lockBoneLength: true })}
+                        />
+                        <SegmentBtn
+                          active={currentParts.lockBoneLength === false}
+                          label="Kéo giãn tự do"
+                          onClick={() => updateParts({ ...currentParts, lockBoneLength: false })}
+                        />
+                      </div>
+                    </ControlGroup>
+                  )}
                   <button
                     onClick={handleMirrorLegs}
                     className="w-full h-9 inline-flex items-center justify-center gap-1.5 border border-[#343442] bg-[#1c1c26] hover:border-white text-xs font-semibold text-white cursor-pointer"
@@ -1544,6 +1656,63 @@ export const CharacterCustomizerSidebar: React.FC<CharacterCustomizerSidebarProp
                       </span>
                     </div>
                   </ControlGroup>
+                  {currentParts.isCat && (
+                    <>
+                      <ControlGroup label="Khóa độ dài đuôi">
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <SegmentBtn
+                            active={currentParts.lockTailLength !== false}
+                            label="Khóa dài"
+                            onClick={() => updateParts({ ...currentParts, lockTailLength: true })}
+                          />
+                          <SegmentBtn
+                            active={currentParts.lockTailLength === false}
+                            label="Kéo giãn tự do"
+                            onClick={() => updateParts({ ...currentParts, lockTailLength: false })}
+                          />
+                        </div>
+                      </ControlGroup>
+                      <ControlGroup
+                        label={
+                          currentParts.lockTailLength !== false
+                            ? 'Đuôi mèo (3 khớp · đang khóa dài)'
+                            : 'Đuôi mèo (3 khớp · kéo giãn tự do)'
+                        }
+                      >
+                        <div className="grid grid-cols-3 gap-1">
+                          {CAT_TAIL_PRESETS.map((tp) => {
+                            const curMid = currentParts.customRig?.tailMid;
+                            const isActive =
+                              curMid &&
+                              Math.abs(curMid[0] - tp.tailMid[0]) < 1.5 &&
+                              Math.abs(curMid[1] - tp.tailMid[1]) < 1.5;
+                            return (
+                              <button
+                                key={tp.id}
+                                type="button"
+                                onClick={() =>
+                                  updateStickRig({
+                                    tailMid: [...tp.tailMid] as [number, number],
+                                    tailTip: [...tp.tailTip] as [number, number],
+                                  })
+                                }
+                                className={`h-7 px-1 border text-[10px] font-semibold cursor-pointer transition-colors ${
+                                  isActive
+                                    ? 'bg-amber-300 text-[#121214] border-amber-300'
+                                    : 'bg-[#1a1a22] text-white/80 border-[#2e2e3a] hover:border-white'
+                                }`}
+                              >
+                                {tp.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <p className="text-[10px] text-white/45 pt-1 leading-snug">
+                          Hoặc kéo trực tiếp 2 chấm Đốt đuôi / Chóp đuôi ngay trên khung hình.
+                        </p>
+                      </ControlGroup>
+                    </>
+                  )}
                 </>
               )}
             </div>

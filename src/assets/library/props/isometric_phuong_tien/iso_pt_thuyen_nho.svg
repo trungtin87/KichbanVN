@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 118 80" width="118" height="80">
+  <title>Thuyền / Ghe gỗ nhỏ</title>
+  <g transform="translate(31.6 17.7)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-17.6,-3.7 16,-1.3 67.2,24.3 72,41.1 38.4,38.7 -12.8,13.1" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-17.6,-3.7 -12.8,13.1 38.4,38.7 72,41.1 41.6,48 -9.6,22.4" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="15,4 56.6,24.8 39.4,33.4 -2.2,12.6" fill="#9CA3AF" stroke="#111827" stroke-width="1.4" />
+        <polygon points="13.1,21 21.1,25 21.1,22.4 13.1,18.4" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="39.7,15.7 21.1,25 21.1,22.4 39.7,13.1" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="31.7,9.1 39.7,13.1 21.1,22.4 13.1,18.4" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+      </g>
+</svg>

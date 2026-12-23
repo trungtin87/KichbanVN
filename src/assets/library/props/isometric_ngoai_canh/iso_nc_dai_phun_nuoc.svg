@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 111 99" width="111" height="99">
+  <title>Đài phun nước 2 tầng</title>
+  <g transform="translate(55.5 25)" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M -41.5 26.7 L -41.5 38.4 A 41.5 20.7 0 0 0 41.5 38.4 L 41.5 26.7 Z" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <path d="M 0 47.4 L 0 59.1 A 41.5 20.7 0 0 0 41.5 38.4 L 41.5 26.7 A 41.5 20.7 0 0 1 0 47.4 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M -41.5 26.7 L -41.5 38.4 A 41.5 20.7 0 0 0 41.5 38.4 L 41.5 26.7 Z" fill="none" stroke="#111827" stroke-width="2" />
+        <ellipse cx="0" cy="26.7" rx="41.5" ry="20.7" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <ellipse cx="0" cy="26.7" rx="35.2" ry="17.6" fill="#FFFFFF" stroke="#111827" stroke-width="1.6" />
+        <path d="M -8.6 8.5 L -8.6 26.7 A 8.6 4.3 0 0 0 8.6 26.7 L 8.6 8.5 Z" fill="#E5E7EB" stroke="#111827" stroke-width="1.7" />
+        <path d="M 0 12.8 L 0 31 A 8.6 4.3 0 0 0 8.6 26.7 L 8.6 8.5 A 8.6 4.3 0 0 1 0 12.8 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M -8.6 8.5 L -8.6 26.7 A 8.6 4.3 0 0 0 8.6 26.7 L 8.6 8.5 Z" fill="none" stroke="#111827" stroke-width="1.7" />
+        <ellipse cx="0" cy="8.5" rx="8.6" ry="4.3" fill="#FFFFFF" stroke="#111827" stroke-width="1.7" />
+        <path d="M -20.9 3.3 L -20.9 8.5 A 20.9 10.4 0 0 0 20.9 8.5 L 20.9 3.3 Z" fill="#E5E7EB" stroke="#111827" stroke-width="1.7" />
+        <path d="M 0 13.7 L 0 18.9 A 20.9 10.4 0 0 0 20.9 8.5 L 20.9 3.3 A 20.9 10.4 0 0 1 0 13.7 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M -20.9 3.3 L -20.9 8.5 A 20.9 10.4 0 0 0 20.9 8.5 L 20.9 3.3 Z" fill="none" stroke="#111827" stroke-width="1.7" />
+        <ellipse cx="0" cy="3.3" rx="20.9" ry="10.4" fill="#E5E7EB" stroke="#111827" stroke-width="1.7" />
+        <ellipse cx="0" cy="3.3" rx="15" ry="7.5" fill="#FFFFFF" stroke="#111827" stroke-width="1.4" />
+        <line x1="0" y1="3.3" x2="0" y2="-11" stroke="#111827" stroke-width="2" />
+      </g>
+</svg>

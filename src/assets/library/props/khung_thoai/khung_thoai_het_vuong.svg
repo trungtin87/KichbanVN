@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 150" width="220" height="150">
+  <title>Khung hét chữ nhật</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <rect x="14" y="14" width="192" height="122" fill="#FFFFFF" stroke="#111827" stroke-width="2.8" />
+        <!-- Các tia gai hướng vào tâm quanh viền khung -->
+        <path
+          d="M14 40 L34 48 L14 60 M14 90 L38 96 L14 108
+             M206 36 L184 46 L206 58 M206 86 L182 95 L206 108
+             M52 14 L64 32 L78 14 M118 14 L128 34 L142 14 M168 14 L176 30 L188 14
+             M46 136 L58 116 L72 136 M112 136 L124 116 L138 136 M164 136 L176 118 L188 136"
+          fill="#E5E7EB"
+          stroke="#111827"
+          stroke-width="2.2"
+        />
+        <rect x="38" y="34" width="144" height="82" fill="#FFFFFF" stroke="none" />
+      </g>
+</svg>

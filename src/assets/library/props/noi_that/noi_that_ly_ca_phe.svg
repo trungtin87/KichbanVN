@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <title>Ly cà phê</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Làn khói -->
+        <path d="M62 44 C56 34 68 28 62 18" fill="none" stroke="#9CA3AF" stroke-width="2.6" />
+        <path d="M84 42 C78 30 92 22 84 12" fill="none" stroke="#111827" stroke-width="2.4" />
+        <!-- Đĩa lót -->
+        <ellipse cx="76" cy="126" rx="52" ry="12" fill="#FFFFFF" stroke="#111827" stroke-width="2.5" />
+        <ellipse cx="76" cy="124" rx="34" ry="7" fill="#E5E7EB" stroke="none" />
+        <!-- Quai ly -->
+        <path d="M110 66 C136 66 136 104 106 104" fill="none" stroke="#111827" stroke-width="6" />
+        <path d="M110 66 C136 66 136 104 106 104" fill="none" stroke="#FFFFFF" stroke-width="2.2" />
+        <!-- Thân ly -->
+        <path d="M38 56 H114 L106 112 C104 120 92 124 76 124 C60 124 48 120 46 112 Z" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <!-- Bóng xám cạnh phải -->
+        <path d="M90 62 H111 L104 110 C102 118 94 121 82 122 C92 114 96 90 90 62 Z" fill="#E5E7EB" stroke="none" />
+        <!-- Miệng ly -->
+        <ellipse cx="76" cy="56" rx="38" ry="10" fill="#9CA3AF" stroke="#111827" stroke-width="2.4" />
+        <ellipse cx="76" cy="57" rx="30" ry="6" fill="#E5E7EB" stroke="none" />
+      </g>
+</svg>

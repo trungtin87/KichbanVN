@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 220" width="170" height="220">
+  <title>Cửa gỗ hé mở</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Khung cửa -->
+        <rect x="26" y="14" width="110" height="194" fill="#9CA3AF" stroke="#111827" stroke-width="2.6" />
+        <!-- Khoang tối bên trong phòng kia -->
+        <rect x="36" y="24" width="90" height="184" fill="#E5E7EB" stroke="#111827" stroke-width="2.2" />
+        <!-- Vệt sáng sàn phòng bên -->
+        <polygon points="36,178 96,178 126,208 36,208" fill="#FFFFFF" stroke="none" opacity="0.7" />
+        <!-- Cánh cửa xoay mở vào góc 3/4 -->
+        <polygon points="36,24 102,42 102,196 36,208" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <polygon points="48,40 90,52 90,104 48,100" fill="#E5E7EB" stroke="#111827" stroke-width="1.8" />
+        <polygon points="48,118 90,120 90,178 48,184" fill="#E5E7EB" stroke="#111827" stroke-width="1.8" />
+        <!-- Tay nắm cửa -->
+        <circle cx="90" cy="111" r="5" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <line x1="14" y1="208" x2="154" y2="208" stroke="#111827" stroke-width="2.6" />
+      </g>
+</svg>

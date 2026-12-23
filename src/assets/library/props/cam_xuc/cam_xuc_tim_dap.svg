@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <title>Trái tim rung động</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Vòng sóng nhịp đập -->
+        <path d="M22 52 C14 70 18 90 30 104 M138 52 C146 70 142 90 130 104" fill="none" stroke="#9CA3AF" stroke-width="2.6" />
+        <path d="M32 58 C27 72 30 86 38 96 M128 58 C133 72 130 86 122 96" fill="none" stroke="#111827" stroke-width="2.2" />
+        <!-- Hình tim trắng đục -->
+        <path
+          d="M80 128 C80 128 34 98 34 62 C34 44 48 32 63 32 C72 32 77 37 80 44 C83 37 88 32 97 32 C112 32 126 44 126 62 C126 98 80 128 80 128 Z"
+          fill="#FFFFFF"
+          stroke="#111827"
+          stroke-width="2.8"
+        />
+        <path
+          d="M110 42 C118 48 122 58 118 72 C112 92 94 109 80 120 C90 108 106 90 109 70 C112 58 112 49 110 42 Z"
+          fill="#E5E7EB"
+          stroke="none"
+        />
+        <path d="M50 56 C50 48 56 43 63 43" fill="none" stroke="#9CA3AF" stroke-width="2.6" />
+      </g>
+</svg>

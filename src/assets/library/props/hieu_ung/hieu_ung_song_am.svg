@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" width="200" height="160">
+  <title>Sóng âm &amp; Tiếng vang</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Tâm phát sóng trắng đục -->
+        <circle cx="48" cy="80" r="14" fill="#FFFFFF" stroke="#111827" stroke-width="2.8" />
+        <circle cx="48" cy="80" r="6" fill="#E5E7EB" stroke="none" />
+        <!-- Các cung sóng lan rộng -->
+        <path d="M74 52 C92 68 92 92 74 108" fill="none" stroke="#111827" stroke-width="3" />
+        <path d="M98 34 C126 60 126 100 98 126" fill="none" stroke="#9CA3AF" stroke-width="3" />
+        <path d="M124 20 C162 52 162 108 124 140" fill="none" stroke="#111827" stroke-width="2.8" />
+        <path d="M154 28 C184 56 184 104 154 132" fill="none" stroke="#E5E7EB" stroke-width="4" />
+        <path d="M154 28 C184 56 184 104 154 132" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="7 6" />
+        <!-- Tia nhấn nhỏ -->
+        <path d="M22 44 L32 54 M16 80 H28 M22 116 L32 106" fill="none" stroke="#111827" stroke-width="2.2" />
+      </g>
+</svg>

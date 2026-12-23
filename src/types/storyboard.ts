@@ -32,7 +32,8 @@ export type CharacterId =
   | 'luna'
   | 'alex'
   | 'maya'
-  | 'mina';
+  | 'mina'
+  | 'meo-map';
 
 export type CharacterPose =
   // Cơ bản & Di chuyển
@@ -174,6 +175,9 @@ export interface StickRigPose {
   rFoot: StickJointPoint;
   lToe?: -1 | 0 | 1;
   rToe?: -1 | 0 | 1;
+  /** Optional relative offsets from tailBase for articulated cat tail (Mèo Mập). */
+  tailMid?: StickJointPoint;
+  tailTip?: StickJointPoint;
 }
 
 export type CharacterPartTab =
@@ -418,6 +422,14 @@ export interface CharacterParts {
   accessoryColor?: string;
   /** Scale multiplier for handheld props (0.75..1.4) */
   propScale?: number;
+  /** Articulated cat mascot mode (Mèo Mập Hoodie đỏ) */
+  isCat?: boolean;
+  /** Hoodie primary fill color for articulated cat mascot */
+  catHoodieColor?: string;
+  /** Lock arm & leg bone lengths to prevent stretching (default true for Mèo Mập). */
+  lockBoneLength?: boolean;
+  /** Lock tail segment lengths to prevent stretching (default true for Mèo Mập). */
+  lockTailLength?: boolean;
   /** Custom joint positions edited directly on canvas or via sliders */
   customRig?: Partial<StickRigPose>;
   hairTone?: 'dark' | 'light';
@@ -602,6 +614,14 @@ export interface ImageElement extends BaseCanvasElement {
   /** Custom SVG recolor metadata */
   svgFillColor?: string;
   svgStrokeColor?: string;
+  /** Optional flexible character pack ID (e.g. 'meo-map') for pose/expression swapping */
+  characterPackId?: string;
+  /** Optional active pose ID inside characterPackId */
+  characterPoseId?: string;
+  /** Optional lip-sync toggle for pose-based characters (default true for talking poses) */
+  lipSyncEnabled?: boolean;
+  /** Optional locked static mouth expression ID (e.g. one of Mèo Mập's 12 mouths) */
+  staticMouthId?: string;
 }
 
 export type BuiltInAssetCategory = 'character' | 'background' | 'prop';

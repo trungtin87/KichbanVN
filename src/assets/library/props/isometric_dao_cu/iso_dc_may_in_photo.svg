@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 131 123" width="131" height="123">
+  <title>Máy photocopy / In văn phòng</title>
+  <g transform="translate(59 56.7)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-45,22.5 12.6,51.3 12.6,13.5 -45,-15.3" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="57.6,28.8 12.6,51.3 12.6,13.5 57.6,-9" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-37.8 57.6,-9 12.6,13.5 -45,-15.3" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-37.8,20.5 5.4,42.1 5.4,32.3 -37.8,10.7" fill="#FFFFFF" stroke="#111827" stroke-width="1.4" />
+        <polygon points="-37.8,7.1 5.4,28.7 5.4,19.7 -37.8,-1.9" fill="#FFFFFF" stroke="#111827" stroke-width="1.4" />
+        <polygon points="-41.4,-15.3 12.6,11.7 12.6,5 -41.4,-22" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="54,-9 12.6,11.7 12.6,5 54,-15.7" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-42.7 54,-15.7 12.6,5 -41.4,-22" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-25.2,-8 0,4.6 -12.6,10.9 -37.8,-1.7" fill="#FFFFFF" stroke="#111827" stroke-width="1.4" />
+      </g>
+</svg>

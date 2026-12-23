@@ -11,6 +11,7 @@ import {
   VisemeKey,
   VisibleMouthAngleKey,
 } from '../types/mouthRig';
+import { MEO_MAP_MOUTH_PACK } from '../data/meoMapCharacter';
 
 const MOUTH_VIEWBOX = '-12 -8 24 16';
 
@@ -568,6 +569,7 @@ export const BUILTIN_MOUTH_PACKS: MouthPack[] = [
       profile: makeComicProfile(),
     },
   },
+  MEO_MAP_MOUTH_PACK,
 ];
 
 export const DEFAULT_MOUTH_PACK_ID = 'stick_classic';

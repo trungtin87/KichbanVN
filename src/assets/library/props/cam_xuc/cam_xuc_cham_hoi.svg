@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <title>Dấu chấm hỏi</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Viền nền trắng đục bảo vệ -->
+        <path
+          d="M52 54 C52 34 65 24 82 24 C101 24 114 35 114 52 C114 68 100 74 91 81 C85 86 83 91 83 99 L83 103 L69 103 L69 96 C69 83 74 76 82 70 C90 64 97 60 97 51 C97 43 91 38 82 38 C73 38 68 43 68 54 Z"
+          fill="#FFFFFF"
+          stroke="#FFFFFF"
+          stroke-width="10"
+        />
+        <circle cx="76" cy="126" r="10" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="8" />
+        <!-- Bóng xám nhẹ -->
+        <path
+          d="M56 58 C56 38 69 28 86 28 C105 28 118 39 118 56 C118 72 104 78 95 85 C89 90 87 95 87 103 L87 107 L73 107 L73 100 C73 87 78 80 86 74 C94 68 101 64 101 55 C101 47 95 42 86 42 C77 42 72 47 72 58 Z"
+          fill="#E5E7EB"
+          stroke="none"
+        />
+        <circle cx="80" cy="130" r="10" fill="#E5E7EB" stroke="none" />
+        <!-- Hình chính -->
+        <path
+          d="M52 54 C52 34 65 24 82 24 C101 24 114 35 114 52 C114 68 100 74 91 81 C85 86 83 91 83 99 L83 103 L69 103 L69 96 C69 83 74 76 82 70 C90 64 97 60 97 51 C97 43 91 38 82 38 C73 38 68 43 68 54 Z"
+          fill="#FFFFFF"
+          stroke="#111827"
+          stroke-width="2.8"
+        />
+        <circle cx="76" cy="126" r="10" fill="#FFFFFF" stroke="#111827" stroke-width="2.8" />
+        <path d="M122 26 L132 18 M129 44 H141" fill="none" stroke="#9CA3AF" stroke-width="2.4" />
+      </g>
+</svg>

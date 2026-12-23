@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 190" width="150" height="190">
+  <title>Ghế tựa</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="75" cy="172" rx="46" ry="6" fill="#E5E7EB" stroke="none" />
+        <!-- Chân sau kéo dài thành lưng tựa -->
+        <rect x="42" y="26" width="10" height="144" fill="#E5E7EB" stroke="#111827" stroke-width="2.4" />
+        <rect x="98" y="26" width="10" height="144" fill="#E5E7EB" stroke="#111827" stroke-width="2.4" />
+        <!-- Bản tựa lưng -->
+        <rect x="40" y="34" width="70" height="34" rx="5" fill="#FFFFFF" stroke="#111827" stroke-width="2.5" />
+        <path d="M46 58 H104" fill="none" stroke="#E5E7EB" stroke-width="5" />
+        <!-- Chân trước -->
+        <rect x="38" y="114" width="10" height="58" fill="#FFFFFF" stroke="#111827" stroke-width="2.4" />
+        <rect x="102" y="114" width="10" height="58" fill="#FFFFFF" stroke="#111827" stroke-width="2.4" />
+        <!-- Thanh giằng ngang -->
+        <path d="M48 148 H102" fill="none" stroke="#9CA3AF" stroke-width="5" />
+        <path d="M48 148 H102" fill="none" stroke="#111827" stroke-width="2" />
+        <!-- Mặt ghế -->
+        <polygon points="32,102 118,102 112,118 38,118" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+      </g>
+</svg>

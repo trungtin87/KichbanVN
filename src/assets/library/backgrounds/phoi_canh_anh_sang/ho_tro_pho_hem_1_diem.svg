@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 160" width="280" height="160">
+  <title>Con phố / Hẻm 1 điểm tụ</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Nền trời sáng -->
+        <rect x="6" y="6" width="268" height="148" fill="#FFFFFF" stroke="#111827" stroke-width="2.4" />
+        <!-- Dãy nhà trái -->
+        <polygon points="6,12 108,74 108,112 6,154" fill="#E5E7EB" stroke="#111827" stroke-width="2.2" />
+        <path d="M44 35 V138 M78 56 V124" fill="none" stroke="#111827" stroke-width="2" />
+        <!-- Dãy nhà phải -->
+        <polygon points="274,12 172,74 172,112 274,154" fill="#E5E7EB" stroke="#111827" stroke-width="2.2" />
+        <path d="M236 35 V138 M202 56 V124" fill="none" stroke="#111827" stroke-width="2" />
+        <!-- Mặt đường ở giữa -->
+        <polygon points="108,112 172,112 274,154 6,154" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <!-- Đường vỉa hè & vạch tim đường -->
+        <line x1="120" y1="112" x2="62" y2="154" stroke="#9CA3AF" stroke-width="1.8" />
+        <line x1="160" y1="112" x2="218" y2="154" stroke="#9CA3AF" stroke-width="1.8" />
+        <line x1="140" y1="116" x2="140" y2="150" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="6 6" />
+        <!-- Dãy nhà xa khép góc nhìn -->
+        <rect x="108" y="84" width="64" height="28" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.8" />
+        <!-- Dây điện vắt ngang hẻm -->
+        <path d="M6 28 Q140 52 274 28 M24 44 Q140 64 256 44" fill="none" stroke="#111827" stroke-width="1.6" />
+      </g>
+</svg>

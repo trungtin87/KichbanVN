@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 125 134" width="125" height="134">
+  <title>Cửa kính lùa đôi</title>
+  <g transform="translate(21 71.2)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-7,3.5 82.6,48.3 82.6,-8.9 -7,-53.7" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="89.6,44.8 82.6,48.3 82.6,-8.9 89.6,-12.4" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-57.2 89.6,-12.4 82.6,-8.9 -7,-53.7" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-0.6,4.6 37.8,23.8 37.8,-26.6 -0.6,-45.8" fill="#E5E7EB" stroke="#111827" stroke-width="1.8" />
+        <polygon points="37.8,23.8 76.2,43 76.2,-7.4 37.8,-26.6" fill="#E5E7EB" stroke="#111827" stroke-width="1.8" />
+        <line x1="33" y1="0.1" x2="33" y2="-9" stroke="#111827" stroke-width="2.4" />
+        <line x1="42.6" y1="4.9" x2="42.6" y2="-4.2" stroke="#111827" stroke-width="2.4" />
+      </g>
+</svg>

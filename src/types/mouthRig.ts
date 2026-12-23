@@ -52,6 +52,8 @@ export interface MouthVariant {
   /** Optional closed-shape fill accent path (e.g. tongue or teeth bar). */
   accentFillPathD?: string;
   accentFill?: string;
+  /** When true, raster/SVG data URL fills the entire viewBox instead of 18x12 inset. */
+  fullFrame?: boolean;
 }
 
 export type MouthPackStyle = 'stick' | 'chibi' | 'comic' | 'anime' | 'custom';

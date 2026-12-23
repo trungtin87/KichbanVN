@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" width="200" height="160">
+  <title>Tia lóe va chạm</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <polygon
+          points="100,10 112,58 156,28 128,68 190,78 130,90 164,128 114,102 100,150 86,102 36,128 70,90 10,78 72,68 44,28 88,58"
+          fill="#FFFFFF"
+          stroke="#111827"
+          stroke-width="2.5"
+        />
+        <circle cx="100" cy="80" r="16" fill="#E5E7EB" stroke="none" />
+        <circle cx="100" cy="80" r="9" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+      </g>
+</svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 119 137" width="119" height="137">
+  <title>Trụ máy ATM</title>
+  <g transform="translate(56.6 79.8)" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="0" cy="22.8" rx="34.2" ry="17.1" fill="#E5E7EB" stroke="none" />
+        <polygon points="-38,19 9.5,42.8 9.5,-23 -38,-46.8" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="47.5,23.8 9.5,42.8 9.5,-23 47.5,-42" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-65.8 47.5,-42 9.5,-23 -38,-46.8" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-42.6,-36.1 4.9,-12.4 4.9,-20.8 -42.6,-44.5" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="47.5,-33.6 4.9,-12.4 4.9,-20.8 47.5,-42" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-65.8 47.5,-42 4.9,-20.8 -42.6,-44.5" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-31.2,-11.2 2.7,5.7 2.7,-13.9 -31.2,-30.8" fill="#E5E7EB" stroke="#111827" stroke-width="1.8" />
+        <polygon points="-39.5,3.6 -6.1,20.4 -6.1,16.4 -39.5,-0.3" fill="#E5E7EB" stroke="#111827" stroke-width="1.4" />
+        <polygon points="2.3,16.2 -6.1,20.4 -6.1,16.4 2.3,12.3" fill="#9CA3AF" stroke="#111827" stroke-width="1.4" />
+        <polygon points="-31.2,-4.5 2.3,12.3 -6.1,16.4 -39.5,-0.3" fill="#FFFFFF" stroke="#111827" stroke-width="1.4" />
+      </g>
+</svg>

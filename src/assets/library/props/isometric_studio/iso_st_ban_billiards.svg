@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 163 119" width="163" height="119">
+  <title>Bàn bi-a giải trí</title>
+  <g transform="translate(63 41.6)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-5.6,7 0,9.8 0,-10.6 -5.6,-13.4" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="5.6,7 0,9.8 0,-10.6 5.6,-13.4" fill="#111827" stroke="#111827" stroke-width="1.5" />
+        <polygon points="0,-16.2 5.6,-13.4 0,-10.6 -5.6,-13.4" fill="#E5E7EB" stroke="#111827" stroke-width="1.5" />
+        <polygon points="65.8,42.7 71.4,45.5 71.4,25.1 65.8,22.3" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="77,42.7 71.4,45.5 71.4,25.1 77,22.3" fill="#111827" stroke="#111827" stroke-width="1.5" />
+        <polygon points="71.4,19.5 77,22.3 71.4,25.1 65.8,22.3" fill="#E5E7EB" stroke="#111827" stroke-width="1.5" />
+        <polygon points="-40.6,24.5 -35,27.3 -35,6.9 -40.6,4.1" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="-29.4,24.5 -35,27.3 -35,6.9 -29.4,4.1" fill="#111827" stroke="#111827" stroke-width="1.5" />
+        <polygon points="-35,1.3 -29.4,4.1 -35,6.9 -40.6,4.1" fill="#E5E7EB" stroke="#111827" stroke-width="1.5" />
+        <polygon points="30.8,60.2 36.4,63 36.4,42.6 30.8,39.8" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="42,60.2 36.4,63 36.4,42.6 42,39.8" fill="#111827" stroke="#111827" stroke-width="1.5" />
+        <polygon points="36.4,37 42,39.8 36.4,42.6 30.8,39.8" fill="#E5E7EB" stroke="#111827" stroke-width="1.5" />
+        <polygon points="-49,4.1 36.4,46.8 36.4,39.6 -49,-3.1" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="85.4,22.3 36.4,46.8 36.4,39.6 85.4,15.1" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-27.6 85.4,15.1 36.4,39.6 -49,-3.1" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-22 74.2,15.1 36.4,34 -37.8,-3.1" fill="#E5E7EB" stroke="#111827" stroke-width="1.8" />
+        <ellipse cx="4.2" cy="-1.7" rx="2.9" ry="1.4" fill="#FFFFFF" stroke="#111827" stroke-width="1.2" />
+        <ellipse cx="33" cy="9.1" rx="2.9" ry="1.4" fill="#111827" stroke="#111827" stroke-width="1.2" />
+        <ellipse cx="30.8" cy="14.4" rx="2.9" ry="1.4" fill="#9CA3AF" stroke="#111827" stroke-width="1.2" />
+      </g>
+</svg>

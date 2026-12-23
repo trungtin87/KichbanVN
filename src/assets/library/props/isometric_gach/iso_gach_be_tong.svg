@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 196 121" width="196" height="121">
+  <title>Gạch vỉa hè bê tông</title>
+  <g transform="translate(98 23)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-84,42 0,84 0,75 -84,33" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="84,42 0,84 0,75 84,33" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-9 84,33 0,75 -84,33" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <line x1="42" y1="12" x2="-42" y2="54" stroke="#9CA3AF" stroke-width="1.3" />
+        <line x1="-42" y1="12" x2="42" y2="54" stroke="#9CA3AF" stroke-width="1.3" />
+      </g>
+</svg>

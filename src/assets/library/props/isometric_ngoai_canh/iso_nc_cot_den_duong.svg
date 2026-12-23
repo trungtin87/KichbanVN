@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 95 127" width="95" height="127">
+  <title>Cột đèn đường phố</title>
+  <g transform="translate(31.1 88.4)" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="0" cy="15.2" rx="17.1" ry="8.6" fill="#E5E7EB" stroke="none" />
+        <path d="M -8 5.4 L -8 15.2 A 8 4 0 0 0 8 15.2 L 8 5.4 Z" fill="#E5E7EB" stroke="#111827" stroke-width="1.6" />
+        <path d="M 0 9.4 L 0 19.2 A 8 4 0 0 0 8 15.2 L 8 5.4 A 8 4 0 0 1 0 9.4 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M -8 5.4 L -8 15.2 A 8 4 0 0 0 8 15.2 L 8 5.4 Z" fill="none" stroke="#111827" stroke-width="1.6" />
+        <ellipse cx="0" cy="5.4" rx="8" ry="4" fill="#9CA3AF" stroke="#111827" stroke-width="1.6" />
+        <line x1="0" y1="5.4" x2="0" y2="-74.4" stroke="#111827" stroke-width="3.2" />
+        <line x1="0" y1="-74.4" x2="32.3" y2="-65.3" stroke="#111827" stroke-width="2.8" />
+        <polygon points="23.9,-60.1 39.9,-52.1 39.9,-56.6 23.9,-64.6" fill="#FFFFFF" stroke="#111827" stroke-width="1.7" />
+        <polygon points="49,-56.7 39.9,-52.1 39.9,-56.6 49,-61.2" fill="#9CA3AF" stroke="#111827" stroke-width="1.7" />
+        <polygon points="33.1,-69.1 49,-61.2 39.9,-56.6 23.9,-64.6" fill="#E5E7EB" stroke="#111827" stroke-width="1.7" />
+      </g>
+</svg>

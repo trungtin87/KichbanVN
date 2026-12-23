@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 115" width="180" height="115">
+  <title>Cầu thang 4 bậc</title>
+  <g transform="translate(90 24.7)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-76,38 -57,47.5 -57,37.7 -76,28.2" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="19,9.5 -57,47.5 -57,37.7 19,-0.3" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-9.8 19,-0.3 -57,37.7 -76,28.2" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-57,47.5 -38,57 -38,37.4 -57,27.9" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="38,19 -38,57 -38,37.4 38,-0.6" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="19,-10.1 38,-0.6 -38,37.4 -57,27.9" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-38,57 -19,66.5 -19,37.1 -38,27.6" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="57,28.5 -19,66.5 -19,37.1 57,-0.9" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="38,-10.4 57,-0.9 -19,37.1 -38,27.6" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-19,66.5 0,76 0,36.8 -19,27.3" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="76,38 0,76 0,36.8 76,-1.2" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="57,-10.7 76,-1.2 0,36.8 -19,27.3" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+      </g>
+</svg>

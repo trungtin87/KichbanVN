@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 125 80" width="125" height="80">
+  <title>Vòng định vị mục tiêu</title>
+  <g transform="translate(62.4 0.2)" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="0" cy="38" rx="48.4" ry="24.2" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="6 5" />
+        <ellipse cx="0" cy="38" rx="32.9" ry="16.4" fill="#E5E7EB" stroke="#111827" stroke-width="2.1" />
+        <ellipse cx="0" cy="38" rx="16.3" ry="8.1" fill="#FFFFFF" stroke="#111827" stroke-width="2.1" />
+      </g>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 140" width="280" height="140">
+  <title>Con đường mòn phối cảnh</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Mặt cỏ hai bên -->
+        <rect x="6" y="42" width="268" height="90" fill="#E5E7EB" stroke="none" />
+        <line x1="6" y1="42" x2="274" y2="42" stroke="#9CA3AF" stroke-width="2" />
+        <!-- Dải đường mòn uốn cong mở rộng về tiền cảnh -->
+        <path d="M126 42 C136 62 96 76 112 98 C126 116 62 124 38 132 H242 C218 116 164 108 158 88 C154 72 150 56 144 42 Z" fill="#FFFFFF" stroke="#111827" stroke-width="2.5" />
+        <!-- Đá rải ven đường -->
+        <ellipse cx="96" cy="118" rx="10" ry="4" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="1.6" />
+        <ellipse cx="164" cy="112" rx="14" ry="5" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="1.6" />
+        <ellipse cx="134" cy="84" rx="7" ry="2.5" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="1.4" />
+      </g>
+</svg>

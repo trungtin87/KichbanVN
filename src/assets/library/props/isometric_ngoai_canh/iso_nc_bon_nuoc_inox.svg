@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 103 112" width="103" height="112">
+  <title>Bồn chứa nước nóc nhà</title>
+  <g transform="translate(51.4 53.2)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-37.4,25.5 0,44.2 0,30.2 -37.4,11.5" fill="#9CA3AF" stroke="#111827" stroke-width="1.6" />
+        <polygon points="37.4,25.5 0,44.2 0,30.2 37.4,11.5" fill="#111827" stroke="#111827" stroke-width="1.6" />
+        <polygon points="0,-7.2 37.4,11.5 0,30.2 -37.4,11.5" fill="#E5E7EB" stroke="#111827" stroke-width="1.6" />
+        <path d="M -20.2 -29.1 L -20.2 11.5 A 20.2 10.1 0 0 0 20.2 11.5 L 20.2 -29.1 Z" fill="#E5E7EB" stroke="#111827" stroke-width="2.1" />
+        <path d="M 0 -19 L 0 21.6 A 20.2 10.1 0 0 0 20.2 11.5 L 20.2 -29.1 A 20.2 10.1 0 0 1 0 -19 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M -20.2 -29.1 L -20.2 11.5 A 20.2 10.1 0 0 0 20.2 11.5 L 20.2 -29.1 Z" fill="none" stroke="#111827" stroke-width="2.1" />
+        <ellipse cx="0" cy="-29.1" rx="20.2" ry="10.1" fill="#FFFFFF" stroke="#111827" stroke-width="2.1" />
+      </g>
+</svg>

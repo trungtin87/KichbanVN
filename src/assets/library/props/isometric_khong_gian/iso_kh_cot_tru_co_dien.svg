@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 147" width="112" height="147">
+  <title>Cột trụ cổ điển đế vuông</title>
+  <g transform="translate(55.8 90.4)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-41.8,20.9 0,41.8 0,33.4 -41.8,12.5" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="41.8,20.9 0,41.8 0,33.4 41.8,12.5" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-8.4 41.8,12.5 0,33.4 -41.8,12.5" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <path d="M -13.9 -47.7 L -13.9 12.5 A 13.9 6.9 0 0 0 13.9 12.5 L 13.9 -47.7 Z" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <path d="M 0 -40.8 L 0 19.4 A 13.9 6.9 0 0 0 13.9 12.5 L 13.9 -47.7 A 13.9 6.9 0 0 1 0 -40.8 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M -13.9 -47.7 L -13.9 12.5 A 13.9 6.9 0 0 0 13.9 12.5 L 13.9 -47.7 Z" fill="none" stroke="#111827" stroke-width="2" />
+        <ellipse cx="0" cy="-47.7" rx="13.9" ry="6.9" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-41.8,-47.7 0,-26.8 0,-34.6 -41.8,-55.5" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="41.8,-47.7 0,-26.8 0,-34.6 41.8,-55.5" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-76.4 41.8,-55.5 0,-34.6 -41.8,-55.5" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+      </g>
+</svg>

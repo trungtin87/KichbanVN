@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <title>Nắng xuyên rèm</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="18,12 62,12 146,148 92,148" fill="#E5E7EB" stroke="none" opacity="0.65" />
+        <polygon points="74,12 110,12 194,148 158,148" fill="#E5E7EB" stroke="none" opacity="0.55" />
+        <polygon points="124,12 152,12 228,148 206,148" fill="#E5E7EB" stroke="none" opacity="0.45" />
+        <!-- Sọc sáng trắng xen giữa -->
+        <polygon points="30,12 46,12 128,148 106,148" fill="#FFFFFF" stroke="none" opacity="0.7" />
+        <polygon points="84,12 96,12 180,148 168,148" fill="#FFFFFF" stroke="none" opacity="0.7" />
+        <!-- Hạt bụi bay trong tia nắng -->
+        <circle cx="88" cy="64" r="2.6" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.2" />
+        <circle cx="136" cy="96" r="2" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.2" />
+        <circle cx="112" cy="118" r="2.8" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.2" />
+      </g>
+</svg>

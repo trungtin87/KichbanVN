@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 160" width="180" height="160">
+  <title>Ký hiệu ngủ (Zzz)</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Chữ Z lớn có viền trắng đục bảo vệ -->
+        <path d="M98 32 H152 L102 86 H154" fill="none" stroke="#FFFFFF" stroke-width="16" />
+        <path d="M98 32 H152 L102 86 H154" fill="none" stroke="#E5E7EB" stroke-width="11" />
+        <path d="M96 28 H150 L100 82 H152" fill="none" stroke="#111827" stroke-width="3" />
+        <!-- Chữ Z vừa -->
+        <path d="M52 72 H88 L56 108 H90" fill="none" stroke="#FFFFFF" stroke-width="13" />
+        <path d="M52 72 H88 L56 108 H90" fill="none" stroke="#111827" stroke-width="2.8" />
+        <!-- Chữ z nhỏ -->
+        <path d="M22 114 H46 L24 138 H48" fill="none" stroke="#FFFFFF" stroke-width="10" />
+        <path d="M22 114 H46 L24 138 H48" fill="none" stroke="#111827" stroke-width="2.5" />
+        <!-- Chấm bong bóng ngủ nhẹ -->
+        <circle cx="152" cy="110" r="6" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="2" />
+        <circle cx="88" cy="48" r="4" fill="#E5E7EB" stroke="none" />
+      </g>
+</svg>

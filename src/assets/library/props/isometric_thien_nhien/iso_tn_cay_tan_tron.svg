@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 103 132" width="103" height="132">
+  <title>Cây bóng mát tán tròn</title>
+  <g transform="translate(51.3 66.3)" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="0" cy="32.4" rx="37.3" ry="18.6" fill="#E5E7EB" stroke="none" />
+        <path d="M -6.2 -5.4 L -6.2 32.4 A 6.2 3.1 0 0 0 6.2 32.4 L 6.2 -5.4 Z" fill="#E5E7EB" stroke="#111827" stroke-width="1.8" />
+        <path d="M 0 -2.3 L 0 35.5 A 6.2 3.1 0 0 0 6.2 32.4 L 6.2 -5.4 A 6.2 3.1 0 0 1 0 -2.3 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M -6.2 -5.4 L -6.2 32.4 A 6.2 3.1 0 0 0 6.2 32.4 L 6.2 -5.4 Z" fill="none" stroke="#111827" stroke-width="1.8" />
+        <ellipse cx="0" cy="-5.4" rx="6.2" ry="3.1" fill="#9CA3AF" stroke="#111827" stroke-width="1.8" />
+        <circle cx="-12.6" cy="-18.3" r="19.8" fill="#E5E7EB" stroke="#111827" stroke-width="2.1" />
+        <path d="M -25.5 -9.4 A 17.8 17.8 0 0 0 4.2 -23.2 A 19.8 19.8 0 0 1 -25.5 -9.4 Z" fill="#9CA3AF" stroke="none" />
+        <circle cx="-12.6" cy="-18.3" r="19.8" fill="none" stroke="#111827" stroke-width="2.1" />
+        <circle cx="9.7" cy="-7.1" r="18.7" fill="#9CA3AF" stroke="#111827" stroke-width="2.1" />
+        <path d="M -2.4 1.3 A 16.8 16.8 0 0 0 25.6 -11.8 A 18.7 18.7 0 0 1 -2.4 1.3 Z" fill="#9CA3AF" stroke="none" />
+        <circle cx="9.7" cy="-7.1" r="18.7" fill="none" stroke="#111827" stroke-width="2.1" />
+        <circle cx="2.9" cy="-27.8" r="24.5" fill="#FFFFFF" stroke="#111827" stroke-width="2.1" />
+        <path d="M -13 -16.8 A 22 22 0 0 0 23.7 -34 A 24.5 24.5 0 0 1 -13 -16.8 Z" fill="#E5E7EB" stroke="none" />
+        <circle cx="2.9" cy="-27.8" r="24.5" fill="none" stroke="#111827" stroke-width="2.1" />
+      </g>
+</svg>

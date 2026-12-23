@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 160" width="130" height="160">
+  <title>Thùng rác công cộng</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="66" cy="146" rx="40" ry="6" fill="#E5E7EB" stroke="none" />
+        <!-- Thân thùng -->
+        <polygon points="32,48 98,48 90,144 40,144" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <polygon points="68,48 98,48 90,144 64,144" fill="#E5E7EB" stroke="none" />
+        <polygon points="32,48 98,48 90,144 40,144" fill="none" stroke="#111827" stroke-width="2.6" />
+        <!-- Các gân dọc -->
+        <line x1="49" y1="60" x2="52" y2="132" stroke="#9CA3AF" stroke-width="2.2" />
+        <line x1="65" y1="60" x2="65" y2="132" stroke="#111827" stroke-width="2" />
+        <line x1="81" y1="60" x2="78" y2="132" stroke="#9CA3AF" stroke-width="2.2" />
+        <!-- Nắp thùng hơi nghiêng -->
+        <rect x="26" y="34" width="78" height="14" rx="5" fill="#9CA3AF" stroke="#111827" stroke-width="2.5" />
+        <path d="M52 34 V24 H78 V34" fill="none" stroke="#111827" stroke-width="2.6" />
+      </g>
+</svg>

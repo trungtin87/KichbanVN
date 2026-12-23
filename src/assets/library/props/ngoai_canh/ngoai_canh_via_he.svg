@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" width="240" height="120">
+  <title>Vỉa hè &amp; lề đường</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Lòng đường phía dưới -->
+        <rect x="10" y="76" width="220" height="34" fill="#9CA3AF" stroke="#111827" stroke-width="2.2" />
+        <path d="M28 93 H66 M98 93 H138 M170 93 H208" fill="none" stroke="#FFFFFF" stroke-width="4" />
+        <!-- Bờ bó vỉa -->
+        <rect x="10" y="62" width="220" height="16" fill="#E5E7EB" stroke="#111827" stroke-width="2.4" />
+        <path d="M54 62 V78 M98 62 V78 M142 62 V78 M186 62 V78" fill="none" stroke="#111827" stroke-width="2" />
+        <!-- Mặt vỉa hè lát gạch phối cảnh -->
+        <polygon points="34,18 206,18 230,62 10,62" fill="#FFFFFF" stroke="#111827" stroke-width="2.5" />
+        <path d="M24 38 H216 M18 50 H222" fill="none" stroke="#9CA3AF" stroke-width="1.8" />
+        <path d="M74 18 L54 62 M120 18 V62 M166 18 L186 62" fill="none" stroke="#9CA3AF" stroke-width="1.8" />
+      </g>
+</svg>

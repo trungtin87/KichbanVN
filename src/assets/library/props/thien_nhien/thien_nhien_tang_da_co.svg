@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 130" width="200" height="130">
+  <title>Tảng đá &amp; Khóm cỏ</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="102" cy="112" rx="82" ry="8" fill="#E5E7EB" stroke="none" />
+        <!-- Tảng đá lớn -->
+        <polygon points="34,110 46,66 86,44 134,54 156,92 146,110" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <polygon points="94,48 134,54 156,92 146,110 104,110 112,78" fill="#E5E7EB" stroke="none" />
+        <polygon points="34,110 46,66 86,44 134,54 156,92 146,110" fill="none" stroke="#111827" stroke-width="2.6" />
+        <path d="M62 78 L98 72 L112 94" fill="none" stroke="#9CA3AF" stroke-width="2" />
+        <!-- Đá nhỏ bên cạnh -->
+        <polygon points="140,110 152,88 176,92 184,110" fill="#FFFFFF" stroke="#111827" stroke-width="2.4" />
+        <!-- Khóm cỏ tiền cảnh -->
+        <path d="M22 110 L16 86 L30 104 L34 78 L42 104 L52 88 L48 110 Z" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <path d="M126 110 L132 90 L138 106 L144 86 L148 110 Z" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+      </g>
+</svg>

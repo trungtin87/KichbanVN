@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <title>Giường ngủ</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="120" cy="138" rx="102" ry="7" fill="#E5E7EB" stroke="none" />
+        <!-- Đầu giường -->
+        <rect x="18" y="28" width="16" height="106" rx="3" fill="#9CA3AF" stroke="#111827" stroke-width="2.5" />
+        <!-- Đuôi giường -->
+        <rect x="206" y="72" width="16" height="62" rx="3" fill="#9CA3AF" stroke="#111827" stroke-width="2.5" />
+        <!-- Khung giường -->
+        <rect x="34" y="102" width="172" height="22" fill="#E5E7EB" stroke="#111827" stroke-width="2.5" />
+        <!-- Nệm trắng -->
+        <rect x="34" y="78" width="172" height="26" rx="4" fill="#FFFFFF" stroke="#111827" stroke-width="2.5" />
+        <!-- Gối -->
+        <rect x="40" y="60" width="44" height="22" rx="9" fill="#FFFFFF" stroke="#111827" stroke-width="2.4" />
+        <path d="M46 74 H78" fill="none" stroke="#E5E7EB" stroke-width="4" />
+        <!-- Chăn gấp -->
+        <path d="M88 74 H204 V104 H88 Z" fill="#E5E7EB" stroke="#111827" stroke-width="2.4" />
+        <rect x="86" y="72" width="24" height="32" rx="3" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+      </g>
+</svg>

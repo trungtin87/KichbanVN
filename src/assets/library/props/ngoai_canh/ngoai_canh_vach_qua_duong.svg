@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 120" width="260" height="120">
+  <title>Vạch qua đường (phối cảnh)</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Mặt đường xám nhạt phối cảnh -->
+        <polygon points="40,18 220,18 254,106 6,106" fill="#E5E7EB" stroke="#111827" stroke-width="2.4" />
+        <!-- Các dải vạch trắng đục giãn dần về gần -->
+        <polygon points="58,24 80,24 54,100 22,100" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="94,24 114,24 106,100 76,100" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="128,24 148,24 156,100 126,100" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="162,24 182,24 206,100 176,100" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="196,24 212,24 242,100 222,100" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <!-- Vạch dừng ngang -->
+        <line x1="20" y1="14" x2="240" y2="14" stroke="#9CA3AF" stroke-width="3" />
+      </g>
+</svg>

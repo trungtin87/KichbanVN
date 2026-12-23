@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 188 119" width="188" height="119">
+  <title>Bệ podium trưng bày 2 tầng</title>
+  <g transform="translate(84.4 24.9)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-70.4,35.2 19.2,80 19.2,69.1 -70.4,24.3" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="89.6,44.8 19.2,80 19.2,69.1 89.6,33.9" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-10.9 89.6,33.9 19.2,69.1 -70.4,24.3" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-43.2,25.1 17.6,55.5 17.6,43 -43.2,12.6" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="62.4,33.1 17.6,55.5 17.6,43 62.4,20.6" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="1.6,-9.8 62.4,20.6 17.6,43 -43.2,12.6" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+      </g>
+</svg>

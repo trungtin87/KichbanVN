@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 210" width="150" height="210">
+  <title>Máy bán nước tự động</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="78" cy="196" rx="52" ry="6" fill="#E5E7EB" stroke="none" />
+        <!-- Thân máy chính + mặt bên 3/4 -->
+        <polygon points="116,18 132,26 132,188 116,194" fill="#9CA3AF" stroke="#111827" stroke-width="2.4" />
+        <rect x="24" y="18" width="92" height="176" rx="5" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <!-- Khoang kính trưng bày lon nước -->
+        <rect x="34" y="28" width="72" height="92" rx="3" fill="#E5E7EB" stroke="#111827" stroke-width="2.2" />
+        <line x1="34" y1="59" x2="106" y2="59" stroke="#111827" stroke-width="2" />
+        <line x1="34" y1="90" x2="106" y2="90" stroke="#111827" stroke-width="2" />
+        <!-- Lon nước hàng 1, 2, 3 -->
+        <g fill="#FFFFFF" stroke="#111827" stroke-width="1.8">
+          <rect x="42" y="38" width="10" height="16" rx="2" /><rect x="57" y="38" width="10" height="16" rx="2" />
+          <rect x="72" y="38" width="10" height="16" rx="2" /><rect x="87" y="38" width="10" height="16" rx="2" />
+          <rect x="42" y="69" width="10" height="16" rx="2" /><rect x="57" y="69" width="10" height="16" rx="2" />
+          <rect x="72" y="69" width="10" height="16" rx="2" /><rect x="87" y="69" width="10" height="16" rx="2" />
+          <rect x="42" y="100" width="10" height="16" rx="2" /><rect x="57" y="100" width="10" height="16" rx="2" />
+          <rect x="72" y="100" width="10" height="16" rx="2" /><rect x="87" y="100" width="10" height="16" rx="2" />
+        </g>
+        <!-- Khe nhét tiền & màn hình nhỏ -->
+        <rect x="82" y="128" width="24" height="16" rx="2" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <circle cx="94" cy="136" r="3" fill="#FFFFFF" />
+        <rect x="34" y="130" width="38" height="12" rx="2" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <!-- Cửa lấy lon -->
+        <rect x="34" y="154" width="72" height="28" rx="4" fill="#9CA3AF" stroke="#111827" stroke-width="2.4" />
+        <rect x="42" y="160" width="56" height="16" rx="2" fill="#FFFFFF" stroke="#111827" stroke-width="1.8" />
+        <line x1="42" y1="166" x2="98" y2="166" stroke="#E5E7EB" stroke-width="2" />
+      </g>
+</svg>

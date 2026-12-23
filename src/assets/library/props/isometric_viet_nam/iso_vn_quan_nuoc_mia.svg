@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 138" width="130" height="138">
+  <title>Quầy nước mía giải khát</title>
+  <g transform="translate(53.4 78.5)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-32,16 25.6,44.8 25.6,16.2 -32,-12.6" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="57.6,28.8 25.6,44.8 25.6,16.2 57.6,0.2" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-28.6 57.6,0.2 25.6,16.2 -32,-12.6" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-19.2,-13.2 1.6,-2.8 1.6,-20.5 -19.2,-30.9" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="20.2,-12.1 1.6,-2.8 1.6,-20.5 20.2,-29.8" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="-0.6,-40.2 20.2,-29.8 1.6,-20.5 -19.2,-30.9" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="12.2,0.5 28.8,8.8 28.8,-3.6 12.2,-12" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="45.4,0.5 28.8,8.8 28.8,-3.6 45.4,-12" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="28.8,-20.3 45.4,-12 28.8,-3.6 12.2,-12" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <line x1="-28.8" y1="-12.6" x2="-28.8" y2="-42.5" stroke="#111827" stroke-width="2.2" />
+        <line x1="25.6" y1="14.6" x2="25.6" y2="-15.3" stroke="#111827" stroke-width="2.2" />
+        <polygon points="-39.4,-40.1 24,-8.4 24,-13.6 -39.4,-45.3" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="62.4,-27.6 24,-8.4 24,-13.6 62.4,-32.8" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="-1,-64.5 62.4,-32.8 24,-13.6 -39.4,-45.3" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+      </g>
+</svg>

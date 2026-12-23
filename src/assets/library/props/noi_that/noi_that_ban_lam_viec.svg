@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 150" width="220" height="150">
+  <title>Bàn làm việc</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="110" cy="134" rx="92" ry="6" fill="#E5E7EB" stroke="none" />
+        <!-- Chân trái -->
+        <rect x="30" y="54" width="12" height="78" fill="#9CA3AF" stroke="#111827" stroke-width="2.4" />
+        <!-- Hộc tủ phải -->
+        <rect x="132" y="54" width="58" height="78" fill="#FFFFFF" stroke="#111827" stroke-width="2.5" />
+        <rect x="138" y="62" width="46" height="20" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <rect x="138" y="88" width="46" height="36" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <path d="M155 72 H167 M155 106 H167" fill="none" stroke="#111827" stroke-width="2.4" />
+        <!-- Yếm bàn -->
+        <rect x="42" y="54" width="90" height="22" fill="#E5E7EB" stroke="#111827" stroke-width="2.2" />
+        <!-- Mặt bàn -->
+        <rect x="18" y="42" width="184" height="14" rx="2" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <!-- Đồ trang trí nhẹ: laptop gấp mở phía trên -->
+        <polygon points="56,42 104,42 98,18 62,18" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <rect x="48" y="38" width="64" height="5" fill="#9CA3AF" stroke="#111827" stroke-width="1.8" />
+      </g>
+</svg>

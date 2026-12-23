@@ -1,4 +1,7 @@
 import { CustomAssetCategory, CustomAssetItem } from '../types/storyboard';
+import { buildAssetSearchIndex } from '../utils/customAssetStore';
+import { STORYBOARD_SPRITE_META } from './storyboardSpriteMeta';
+import { MEO_MAP_POSES } from './meoMapCharacter';
 
 /**
  * Automatically scans every .svg, .png, .webp, .jpg, .jpeg placed inside:
@@ -30,13 +33,22 @@ function getExtension(path: string): string {
   return m ? m[1].toLowerCase() : 'png';
 }
 
+function getStem(filename: string): string {
+  return filename.replace(/\.[^.]+$/, '');
+}
+
 function parseEntry(fullPath: string, src: string): CustomAssetItem {
   const marker = '../assets/library/';
   const idx = fullPath.indexOf(marker);
   const rel = idx >= 0 ? fullPath.slice(idx + marker.length) : fullPath;
   const parts = rel.split('/').filter(Boolean);
   const fileName = parts[parts.length - 1] || rel;
+  const stem = getStem(fileName);
   const format = getExtension(fileName);
+  const spriteMeta = STORYBOARD_SPRITE_META[stem];
+  const meoPose = stem.startsWith('meo_map_')
+    ? MEO_MAP_POSES.find((p) => `meo_map_${p.id}` === stem)
+    : undefined;
 
   let category: CustomAssetCategory = 'character';
   let group: string | undefined;
@@ -59,17 +71,52 @@ function parseEntry(fullPath: string, src: string): CustomAssetItem {
     }
   }
 
-  return {
+  const resolvedCategory = spriteMeta?.category || (meoPose ? 'character' : category);
+  const resolvedGroup = spriteMeta?.group || (meoPose ? 'Mèo Mập (Hoodie đỏ)' : group);
+  const resolvedName =
+    spriteMeta?.name ||
+    (meoPose ? `Mèo Mập - ${meoPose.label}` : prettifyName(fileName) || fileName);
+  const resolvedAspect =
+    spriteMeta?.aspect ||
+    meoPose?.aspect ||
+    (resolvedCategory === 'background' ? 16 / 9 : 0.65);
+
+  let width: number | undefined;
+  let height: number | undefined;
+  if (spriteMeta?.viewBox) {
+    const vb = spriteMeta.viewBox.trim().split(/[\s,]+/).map(Number);
+    if (vb[2] > 0 && vb[3] > 0) {
+      width = vb[2];
+      height = vb[3];
+    }
+  }
+
+  const orientation: 'landscape' | 'portrait' | 'square' =
+    resolvedAspect > 1.12 ? 'landscape' : resolvedAspect < 0.88 ? 'portrait' : 'square';
+
+  const baseItem: CustomAssetItem = {
     id: `folder:${rel}`,
-    name: prettifyName(fileName) || fileName,
+    name: resolvedName,
     src,
-    aspect: category === 'background' ? 16 / 9 : 0.65,
+    aspect: resolvedAspect,
+    width,
+    height,
+    orientation,
     createdAt: 0,
-    category,
-    group,
+    category: resolvedCategory,
+    group: resolvedGroup,
     source: 'folder',
     format,
+    tags: spriteMeta ? [stem, ...spriteMeta.tags] : undefined,
   };
+
+  if (spriteMeta) {
+    const indexed = buildAssetSearchIndex(baseItem);
+    baseItem.tags = indexed.tags;
+    baseItem.searchIndex = indexed.searchIndex;
+  }
+
+  return baseItem;
 }
 
 export const AUTO_LIBRARY_ASSETS: CustomAssetItem[] = Object.entries(LIBRARY_MODULES)

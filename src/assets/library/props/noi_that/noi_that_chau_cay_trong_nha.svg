@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 190" width="150" height="190">
+  <title>Chậu cây trong nhà</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="75" cy="174" rx="36" ry="7" fill="#E5E7EB" stroke="none" />
+        <!-- Tán lá lớn xếp lớp -->
+        <path d="M75 118 C64 88 30 82 26 52 C48 48 64 68 75 94" fill="#FFFFFF" stroke="#111827" stroke-width="2.4" />
+        <path d="M75 118 C88 86 122 80 126 50 C104 46 86 68 75 94" fill="#E5E7EB" stroke="#111827" stroke-width="2.4" />
+        <path d="M75 114 C60 66 56 34 75 16 C94 34 90 66 75 114 Z" fill="#FFFFFF" stroke="#111827" stroke-width="2.5" />
+        <line x1="75" y1="28" x2="75" y2="114" stroke="#9CA3AF" stroke-width="2" />
+        <!-- Chậu gốm -->
+        <polygon points="44,116 106,116 96,174 54,174" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <polygon points="78,116 106,116 96,174 74,174" fill="#E5E7EB" stroke="none" />
+        <polygon points="44,116 106,116 96,174 54,174" fill="none" stroke="#111827" stroke-width="2.6" />
+        <rect x="40" y="106" width="70" height="14" rx="3" fill="#9CA3AF" stroke="#111827" stroke-width="2.5" />
+      </g>
+</svg>

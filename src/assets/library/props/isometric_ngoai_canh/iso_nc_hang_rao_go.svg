@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 118 106" width="118" height="106">
+  <title>Hàng rào gỗ sân vườn</title>
+  <g transform="translate(16.4 46.2)" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="0" y1="-7.8" x2="81.6" y2="33" stroke="#9CA3AF" stroke-width="4" />
+        <line x1="0" y1="-21.8" x2="81.6" y2="19" stroke="#9CA3AF" stroke-width="4" />
+        <polygon points="-2.4,2.9 5.1,6.6 5.1,-26.4 -2.4,-30.1" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="9.2,4.6 5.1,6.6 5.1,-26.4 9.2,-28.4" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="1.7,-32.2 9.2,-28.4 5.1,-26.4 -2.4,-30.1" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="13.3,10.7 20.7,14.5 20.7,-18.6 13.3,-22.3" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="24.8,12.4 20.7,14.5 20.7,-18.6 24.8,-20.6" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="17.3,-24.4 24.8,-20.6 20.7,-18.6 13.3,-22.3" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="28.9,18.5 36.4,22.3 36.4,-10.8 28.9,-14.5" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="40.5,20.2 36.4,22.3 36.4,-10.8 40.5,-12.8" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="33,-16.5 40.5,-12.8 36.4,-10.8 28.9,-14.5" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="44.5,26.4 52,30.1 52,-2.9 44.5,-6.7" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="56.1,28.1 52,30.1 52,-2.9 56.1,-5" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="48.6,-8.7 56.1,-5 52,-2.9 44.5,-6.7" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="60.2,34.2 67.7,37.9 67.7,4.9 60.2,1.1" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="71.7,35.9 67.7,37.9 67.7,4.9 71.7,2.8" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="64.3,-0.9 71.7,2.8 67.7,4.9 60.2,1.1" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="75.8,42 83.3,45.7 83.3,12.7 75.8,9" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="87.4,43.7 83.3,45.7 83.3,12.7 87.4,10.7" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="79.9,6.9 87.4,10.7 83.3,12.7 75.8,9" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+      </g>
+</svg>

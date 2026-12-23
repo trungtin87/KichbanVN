@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 133 115" width="133" height="115">
+  <title>Xe nâng hàng kho (Forklift)</title>
+  <g transform="translate(50 53)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-36,13.7 10.5,36.9 10.5,16.5 -36,-6.7" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="43.5,20.4 10.5,36.9 10.5,16.5 43.5,0" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="-3,-23.2 43.5,0 10.5,16.5 -36,-6.7" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-26.7,-3.9 4.8,11.9 4.8,-8.5 -26.7,-24.3" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="34.2,-2.8 4.8,11.9 4.8,-8.5 34.2,-23.2" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="2.7,-39 34.2,-23.2 4.8,-8.5 -26.7,-24.3" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <line x1="41.1" y1="25.2" x2="41.1" y2="-21.1" stroke="#111827" stroke-width="3.2" />
+        <line x1="17.1" y1="37.2" x2="17.1" y2="-9.1" stroke="#111827" stroke-width="3.2" />
+        <line x1="41.1" y1="21.3" x2="69" y2="35.3" stroke="#111827" stroke-width="3" />
+        <line x1="17.1" y1="33.3" x2="45" y2="47.3" stroke="#111827" stroke-width="3" />
+      </g>
+</svg>

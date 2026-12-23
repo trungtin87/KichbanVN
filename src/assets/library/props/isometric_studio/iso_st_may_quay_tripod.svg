@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 106" width="84" height="106">
+  <title>Máy quay phim &amp; Chân tripod</title>
+  <g transform="translate(36.4 60.2)" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="-17.1" y1="14.3" x2="0" y2="-17.8" stroke="#111827" stroke-width="2.4" />
+        <line x1="17.1" y1="31.4" x2="0" y2="-17.8" stroke="#111827" stroke-width="2.4" />
+        <line x1="19" y1="13.3" x2="0" y2="-17.8" stroke="#111827" stroke-width="2.4" />
+        <polygon points="-22.4,-18.8 9.9,-2.6 9.9,-18.3 -22.4,-34.4" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="33.4,-14.4 9.9,-2.6 9.9,-18.3 33.4,-30.1" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="1.1,-46.2 33.4,-30.1 9.9,-18.3 -22.4,-34.4" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <path d="M 17.1 -18.8 L 17.1 -9.9 A 8 4 0 0 0 33.1 -9.9 L 33.1 -18.8 Z" fill="#9CA3AF" stroke="#111827" stroke-width="1.7" />
+        <path d="M 25.1 -14.8 L 25.1 -5.8 A 8 4 0 0 0 33.1 -9.9 L 33.1 -18.8 A 8 4 0 0 1 25.1 -14.8 Z" fill="#111827" stroke="none" />
+        <path d="M 17.1 -18.8 L 17.1 -9.9 A 8 4 0 0 0 33.1 -9.9 L 33.1 -18.8 Z" fill="none" stroke="#111827" stroke-width="1.7" />
+        <ellipse cx="25.1" cy="-18.8" rx="8" ry="4" fill="#111827" stroke="#111827" stroke-width="1.7" />
+      </g>
+</svg>

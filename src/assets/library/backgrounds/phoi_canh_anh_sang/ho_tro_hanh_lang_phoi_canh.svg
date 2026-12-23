@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 160" width="280" height="160">
+  <title>Hành lang phối cảnh</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <rect x="6" y="6" width="268" height="148" fill="#FFFFFF" stroke="#111827" stroke-width="2.4" />
+        <!-- Trần -->
+        <polygon points="6,6 274,6 178,56 102,56" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <!-- Đèn trần dọc hành lang -->
+        <polygon points="122,18 158,18 152,28 128,28" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.6" />
+        <polygon points="130,38 150,38 147,44 133,44" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.4" />
+        <!-- Tường trái có dãy cửa sổ -->
+        <polygon points="6,6 102,56 102,110 6,154" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <polygon points="24,26 52,40 52,86 24,94" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="1.8" />
+        <polygon points="64,46 86,58 86,88 64,94" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="1.6" />
+        <!-- Tường phải có dãy cửa phòng -->
+        <polygon points="274,6 178,56 178,110 274,154" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <polygon points="222,42 254,28 254,144 222,130" fill="#E5E7EB" stroke="#111827" stroke-width="1.8" />
+        <polygon points="190,58 210,48 210,124 190,115" fill="#E5E7EB" stroke="#111827" stroke-width="1.6" />
+        <!-- Cuối hành lang -->
+        <rect x="102" y="56" width="76" height="54" fill="#E5E7EB" stroke="#111827" stroke-width="2.2" />
+        <!-- Sàn có nét dọc -->
+        <path d="M126 110 L96 154 M154 110 L184 154 M6 130 H274" fill="none" stroke="#E5E7EB" stroke-width="2" />
+      </g>
+</svg>

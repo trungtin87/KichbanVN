@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <title>Khung thoại đôi nối liền</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="88" cy="60" rx="68" ry="40" fill="#E5E7EB" stroke="none" />
+        <ellipse cx="160" cy="108" rx="64" ry="38" fill="#E5E7EB" stroke="none" />
+        <ellipse cx="84" cy="56" rx="68" ry="40" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <ellipse cx="156" cy="104" rx="64" ry="38" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <!-- Cầu nối trắng xóa nét chồng giữa hai bong bóng -->
+        <ellipse cx="122" cy="80" rx="22" ry="18" fill="#FFFFFF" stroke="none" />
+        <path d="M98 93 C108 98 118 96 122 86" fill="none" stroke="#E5E7EB" stroke-width="2" />
+        <path d="M116 64 C128 62 138 66 144 74" fill="none" stroke="#E5E7EB" stroke-width="2" />
+      </g>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 150" width="220" height="150">
+  <title>Vòng cung chuyển động</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Dải vệt chuyển động xám nhạt -->
+        <path d="M24 122 C44 38 128 18 196 54 C132 42 70 60 44 128 Z" fill="#E5E7EB" stroke="none" />
+        <!-- Các cung chuyển động đậm/nhạt -->
+        <path d="M22 122 C46 34 134 16 200 54" fill="none" stroke="#111827" stroke-width="3" />
+        <path d="M40 124 C62 52 132 34 188 64" fill="none" stroke="#9CA3AF" stroke-width="2.4" />
+        <path d="M58 126 C78 68 134 52 178 76" fill="none" stroke="#111827" stroke-width="2" stroke-dasharray="10 7" />
+        <!-- Đầu mũi tên lực -->
+        <path d="M184 42 L202 54 L184 64" fill="none" stroke="#111827" stroke-width="2.8" />
+      </g>
+</svg>

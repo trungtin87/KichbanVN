@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <title>Đuôi thoại thường</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Phần nền trắng phủ lên cạnh dưới khung thoại để nối liền không lộ nét -->
+        <path d="M24 22 L76 22 L38 86 L46 22 Z" fill="#FFFFFF" stroke="none" />
+        <path d="M30 24 C34 48 34 66 26 86 C48 68 62 46 70 24" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <!-- Nét che trắng ở miệng trên để ghép liền với bong bóng -->
+        <path d="M27 24 H73" fill="none" stroke="#FFFFFF" stroke-width="5" />
+      </g>
+</svg>

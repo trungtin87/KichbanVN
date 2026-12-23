@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 115 149" width="115" height="149">
+  <title>Tủ máy chủ (Server Rack)</title>
+  <g transform="translate(56.5 91)" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="0" cy="22.1" rx="33.7" ry="16.8" fill="#E5E7EB" stroke="none" />
+        <polygon points="-42.5,21.3 1.7,43.3 1.7,-33.7 -42.5,-55.7" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="44.2,22.1 1.7,43.3 1.7,-33.7 44.2,-54.9" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-77 44.2,-54.9 1.7,-33.7 -42.5,-55.7" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-37.7,13.8 -3.1,31.2 -3.1,22.2 -37.7,4.9" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <line x1="-33" y1="11.7" x2="-16.7" y2="19.9" stroke="#9CA3AF" stroke-width="2" />
+        <polygon points="-37.7,1.2 -3.1,18.6 -3.1,9.6 -37.7,-7.7" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <line x1="-33" y1="-0.9" x2="-16.7" y2="7.3" stroke="#9CA3AF" stroke-width="2" />
+        <polygon points="-37.7,-11.4 -3.1,6 -3.1,-3 -37.7,-20.3" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <line x1="-33" y1="-13.5" x2="-16.7" y2="-5.3" stroke="#9CA3AF" stroke-width="2" />
+        <polygon points="-37.7,-24 -3.1,-6.6 -3.1,-15.6 -37.7,-32.9" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <line x1="-33" y1="-26.1" x2="-16.7" y2="-17.9" stroke="#9CA3AF" stroke-width="2" />
+        <polygon points="-37.7,-36.6 -3.1,-19.2 -3.1,-28.2 -37.7,-45.5" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <line x1="-33" y1="-38.7" x2="-16.7" y2="-30.5" stroke="#9CA3AF" stroke-width="2" />
+      </g>
+</svg>

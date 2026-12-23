@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" width="240" height="150">
+  <title>Ghế sofa</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="120" cy="130" rx="100" ry="7" fill="#E5E7EB" stroke="none" />
+        <!-- Chân sofa -->
+        <rect x="34" y="114" width="10" height="14" fill="#111827" />
+        <rect x="196" y="114" width="10" height="14" fill="#111827" />
+        <!-- Tựa lưng -->
+        <rect x="30" y="28" width="180" height="54" rx="14" fill="#E5E7EB" stroke="#111827" stroke-width="2.6" />
+        <path d="M120 34 V82" fill="none" stroke="#111827" stroke-width="2.2" />
+        <!-- Đệm ngồi -->
+        <rect x="44" y="74" width="76" height="24" rx="6" fill="#FFFFFF" stroke="#111827" stroke-width="2.4" />
+        <rect x="120" y="74" width="76" height="24" rx="6" fill="#FFFFFF" stroke="#111827" stroke-width="2.4" />
+        <!-- Bệ dưới -->
+        <rect x="28" y="94" width="184" height="22" rx="4" fill="#9CA3AF" stroke="#111827" stroke-width="2.5" />
+        <!-- Tay vịn hai bên -->
+        <rect x="16" y="60" width="28" height="56" rx="10" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <rect x="196" y="60" width="28" height="56" rx="10" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+      </g>
+</svg>

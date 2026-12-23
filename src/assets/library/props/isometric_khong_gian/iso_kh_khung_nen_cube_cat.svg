@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 158 128" width="158" height="128">
+  <title>Khung hộp trưng bày sản phẩm</title>
+  <g transform="translate(78.6 49)" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="0" cy="32.3" rx="39.3" ry="19.7" fill="#E5E7EB" stroke="none" />
+        <polygon points="-64.6,32.3 0,64.6 0,29.6 -64.6,-2.7" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="64.6,32.3 0,64.6 0,29.6 64.6,-2.7" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-35 64.6,-2.7 0,29.6 -64.6,-2.7" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-45.6,-2.7 0,20.1 0,15.6 -45.6,-7.2" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="45.6,-2.7 0,20.1 0,15.6 45.6,-7.2" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-30 45.6,-7.2 0,15.6 -45.6,-7.2" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+      </g>
+</svg>

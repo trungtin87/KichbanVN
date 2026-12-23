@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 83 108" width="83" height="108">
+  <title>Chậu cây góc phòng</title>
+  <g transform="translate(41.2 56.3)" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="0" cy="23.1" rx="27.2" ry="13.6" fill="#E5E7EB" stroke="none" />
+        <path d="M -17.7 -2.4 L -17.7 23.1 A 17.7 8.9 0 0 0 17.7 23.1 L 17.7 -2.4 Z" fill="#E5E7EB" stroke="#111827" stroke-width="1.9" />
+        <path d="M 0 6.5 L 0 32 A 17.7 8.9 0 0 0 17.7 23.1 L 17.7 -2.4 A 17.7 8.9 0 0 1 0 6.5 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M -17.7 -2.4 L -17.7 23.1 A 17.7 8.9 0 0 0 17.7 23.1 L 17.7 -2.4 Z" fill="none" stroke="#111827" stroke-width="1.9" />
+        <ellipse cx="0" cy="-2.4" rx="17.7" ry="8.9" fill="#9CA3AF" stroke="#111827" stroke-width="1.9" />
+        <circle cx="-2.1" cy="-17.5" r="15.1" fill="#FFFFFF" stroke="#111827" stroke-width="2.1" />
+        <path d="M -11.9 -10.7 A 13.6 13.6 0 0 0 10.8 -21.3 A 15.1 15.1 0 0 1 -11.9 -10.7 Z" fill="#E5E7EB" stroke="none" />
+        <circle cx="-2.1" cy="-17.5" r="15.1" fill="none" stroke="#111827" stroke-width="2.1" />
+        <circle cx="6.7" cy="-16.2" r="16" fill="#E5E7EB" stroke="#111827" stroke-width="2.1" />
+        <path d="M -3.7 -9 A 14.4 14.4 0 0 0 20.3 -20.2 A 16 16 0 0 1 -3.7 -9 Z" fill="#9CA3AF" stroke="none" />
+        <circle cx="6.7" cy="-16.2" r="16" fill="none" stroke="#111827" stroke-width="2.1" />
+        <circle cx="1.7" cy="-27.6" r="14.7" fill="#FFFFFF" stroke="#111827" stroke-width="2.1" />
+        <path d="M -7.9 -21 A 13.2 13.2 0 0 0 14.2 -31.3 A 14.7 14.7 0 0 1 -7.9 -21 Z" fill="#E5E7EB" stroke="none" />
+        <circle cx="1.7" cy="-27.6" r="14.7" fill="none" stroke="#111827" stroke-width="2.1" />
+      </g>
+</svg>

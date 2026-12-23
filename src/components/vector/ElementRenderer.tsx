@@ -13,6 +13,12 @@ import { VectorCharacter } from './VectorCharacter';
 import { VectorPropSvg, VectorTemplateSvg } from './VectorAssets';
 import { MouthGraphic } from './MouthGraphic';
 import { resolveMouthVariant } from '../../utils/mouthPacks';
+import {
+  MEO_MAP_CHARACTER_ID,
+  MEO_MAP_MOUTH_PACK,
+  findMeoMapMouthVariant,
+  findMeoMapPose,
+} from '../../data/meoMapCharacter';
 import { fitBubbleTextLines, getBubbleSafeBox } from './bubbleLayout';
 
 export const renderBubbleSvg = (el: BubbleElement) => {
@@ -303,31 +309,52 @@ export const ElementVisual: React.FC<ElementVisualProps> = React.memo(({
       return <div className="w-full h-full pointer-events-none">{renderPathSvg(element)}</div>;
     case 'image': {
       const effectiveAngle: MouthAngleKey = mouthAngle || 'front';
-      const hasMouthOverlay =
-        Boolean(mouthPack && mouthAnchor) && effectiveAngle !== 'back';
-      const mouthVariant =
-        hasMouthOverlay && mouthPack
-          ? resolveMouthVariant(mouthPack, effectiveAngle, mouthViseme || 'closed')
+      const isMeoMap = element.characterPackId === MEO_MAP_CHARACTER_ID;
+      const meoPose = isMeoMap ? findMeoMapPose(element.characterPoseId) : null;
+      const meoLipEnabled = isMeoMap
+        ? element.lipSyncEnabled ?? meoPose?.lipSyncDefault ?? true
+        : true;
+      const effectivePack =
+        mouthPack || (isMeoMap && meoLipEnabled ? MEO_MAP_MOUTH_PACK : undefined);
+      const effectiveAnchor =
+        mouthAnchor || (isMeoMap && meoLipEnabled && meoPose ? meoPose.anchor : undefined);
+      const staticMeoVariant =
+        isMeoMap && element.staticMouthId
+          ? findMeoMapMouthVariant(element.staticMouthId)
           : null;
+      const isActivelySpeaking = Boolean(mouthViseme && mouthViseme !== 'closed');
+      const shouldShowMouth =
+        effectiveAngle !== 'back' &&
+        Boolean(effectiveAnchor) &&
+        (Boolean(staticMeoVariant) ||
+          (Boolean(effectivePack) && (!isMeoMap || (meoLipEnabled && isActivelySpeaking))));
+      const mouthVariant = shouldShowMouth
+        ? isActivelySpeaking && effectivePack
+          ? resolveMouthVariant(effectivePack, effectiveAngle, mouthViseme!)
+          : staticMeoVariant ||
+            (effectivePack
+              ? resolveMouthVariant(effectivePack, effectiveAngle, mouthViseme || 'closed')
+              : null)
+        : null;
       const mouthOverlayNode =
-        hasMouthOverlay && mouthAnchor && mouthVariant ? (
+        shouldShowMouth && effectiveAnchor && mouthVariant ? (
           <div
             className="absolute pointer-events-none select-none"
             style={{
-              left: `${mouthAnchor.x}%`,
-              top: `${mouthAnchor.y}%`,
-              width: `${Math.max(4, Math.min(80, 18 * Math.max(0.2, Math.min(4, mouthAnchor.scale || 1))))}%`,
-              transform: `translate(-50%, -50%) rotate(${mouthAnchor.rotation || 0}deg)`,
-              zIndex: mouthAnchor.zOrder === 'behind_overlay' ? 0 : 10,
+              left: `${effectiveAnchor.x}%`,
+              top: `${effectiveAnchor.y}%`,
+              width: `${Math.max(4, Math.min(80, 18 * Math.max(0.2, Math.min(4, effectiveAnchor.scale || 1))))}%`,
+              transform: `translate(-50%, -50%) rotate(${effectiveAnchor.rotation || 0}deg)`,
+              zIndex: effectiveAnchor.zOrder === 'behind_overlay' ? 0 : 10,
             }}
           >
             <MouthGraphic
               variant={mouthVariant}
               anchor={{
-                patchShape: mouthAnchor.patchShape,
-                patchColor: mouthAnchor.patchColor,
-                patchScaleX: mouthAnchor.patchScaleX,
-                patchScaleY: mouthAnchor.patchScaleY,
+                patchShape: effectiveAnchor.patchShape,
+                patchColor: effectiveAnchor.patchColor,
+                patchScaleX: effectiveAnchor.patchScaleX,
+                patchScaleY: effectiveAnchor.patchScaleY,
                 rotation: 0,
                 scale: 1,
               }}
@@ -385,7 +412,7 @@ export const ElementVisual: React.FC<ElementVisualProps> = React.memo(({
         <div
           className="relative w-full h-full pointer-events-none select-none"
           style={{
-            overflow: hasMouthOverlay && mouthAnchor?.clipToFace ? 'hidden' : 'hidden',
+            overflow: shouldShowMouth && effectiveAnchor?.clipToFace ? 'hidden' : 'hidden',
           }}
         >
           <img

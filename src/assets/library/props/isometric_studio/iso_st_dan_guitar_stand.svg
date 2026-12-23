@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 97 123" width="97" height="123">
+  <title>Loa đứng sân khấu (PA Speaker)</title>
+  <g transform="translate(46.3 70.4)" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="0" cy="20.9" rx="29.1" ry="14.5" fill="#E5E7EB" stroke="none" />
+        <polygon points="-32.3,20 3.8,38 3.8,-22.2 -32.3,-40.2" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="36.1,21.9 3.8,38 3.8,-22.2 36.1,-38.3" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-56.4 36.1,-38.3 3.8,-22.2 -32.3,-40.2" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <circle cx="-14.1" cy="-14.3" r="10" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <circle cx="-14.1" cy="8.9" r="15" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <circle cx="-14.1" cy="8.9" r="5" fill="#111827" />
+      </g>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 160" width="220" height="160">
+  <title>Hoa lá rơi</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Đường gió cuốn -->
+        <path d="M22 48 C62 24 106 72 152 38" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="6 5" />
+        <path d="M48 124 C98 92 146 138 198 102" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="6 5" />
+        <!-- Lá 1 -->
+        <path d="M48 76 C52 52 80 48 92 60 C82 82 58 88 48 76 Z" fill="#FFFFFF" stroke="#111827" stroke-width="2.4" />
+        <path d="M52 74 L86 62" fill="none" stroke="#9CA3AF" stroke-width="2" />
+        <!-- Lá 2 -->
+        <path d="M138 82 C152 62 178 66 184 82 C168 98 144 96 138 82 Z" fill="#E5E7EB" stroke="#111827" stroke-width="2.2" />
+        <path d="M142 82 L178 82" fill="none" stroke="#111827" stroke-width="1.8" />
+        <!-- Cánh hoa rơi -->
+        <path d="M114 34 C126 20 142 26 136 42 C124 46 112 42 114 34 Z" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <path d="M84 128 C94 114 110 118 106 134 C94 138 82 136 84 128 Z" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <path d="M174 36 C182 26 196 32 190 44 C180 46 172 42 174 36 Z" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <circle cx="34" cy="110" r="4" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <circle cx="154" cy="134" r="3.5" fill="#9CA3AF" stroke="none" />
+      </g>
+</svg>

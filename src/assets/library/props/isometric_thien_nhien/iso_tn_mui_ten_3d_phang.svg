@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 127 84" width="127" height="84">
+  <title>Mũi tên chỉ hướng trên sàn</title>
+  <g transform="translate(59 4.1)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-19.8,9.9 32.4,36 46.8,28.8 54,59.4 -7.2,55.8 7.2,48.6 -45,22.5" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <polygon points="-45,22.5 7.2,48.6 -7.2,55.8 54,59.4 54,65.6 -7.2,62 7.2,54.8 -45,28.7" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+      </g>
+</svg>

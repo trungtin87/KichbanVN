@@ -64,6 +64,7 @@ const BUILTIN_CHAR_OPTIONS: Array<{ id: CharacterId; label: string }> = [
   { id: 'alex', label: 'Alex' },
   { id: 'maya', label: 'Maya' },
   { id: 'mina', label: 'Mina' },
+  { id: 'meo-map', label: 'Mèo Mập (Hoodie đỏ · khớp)' },
 ];
 
 interface LipSyncRigPanelProps {
@@ -1067,12 +1068,16 @@ export const LipSyncRigPanel: React.FC<LipSyncRigPanelProps> = ({
                 <span className="text-[10px] text-white/60 uppercase block">Hình đại diện</span>
                 <select
                   value={narratorAvatar.characterOrPackId}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const nextChar = e.target.value;
                     onChangeNarratorAvatar({
                       ...narratorAvatar,
-                      characterOrPackId: e.target.value,
-                    })
-                  }
+                      characterOrPackId: nextChar,
+                      ...(nextChar === 'meo-map'
+                        ? { mouthPackId: 'meo_map_official', label: narratorAvatar.label || 'Mèo Mập' }
+                        : {}),
+                    });
+                  }}
                   className="w-full h-8 px-2 bg-[#0f0f13] border border-[#363644] text-white"
                 >
                   <option value="mouth-only">Chỉ miệng (Badge tối giản)</option>

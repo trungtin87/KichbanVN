@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120" width="320" height="120">
+  <title>Rặng cây đường chân trời</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Tán xa xám nhạt -->
+        <path d="M0 106 V68 C16 42 42 42 54 62 C68 34 104 34 118 58 C134 38 164 40 176 62 C194 30 232 30 248 56 C268 36 300 40 320 66 V106 Z" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="2" />
+        <!-- Tán gần trắng đục -->
+        <path d="M0 106 V82 C20 62 46 66 60 84 C78 58 110 60 124 82 C148 56 184 58 198 82 C222 60 256 64 270 84 C290 66 308 70 320 84 V106 Z" fill="#FFFFFF" stroke="#111827" stroke-width="2.4" />
+        <line x1="0" y1="106" x2="320" y2="106" stroke="#111827" stroke-width="2.6" />
+      </g>
+</svg>

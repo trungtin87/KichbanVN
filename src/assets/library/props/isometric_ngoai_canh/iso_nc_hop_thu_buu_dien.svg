@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 87 105" width="87" height="105">
+  <title>Trụ hộp thư công cộng</title>
+  <g transform="translate(43 67.9)" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M -5.1 -9 L -5.1 19.8 A 5.1 2.5 0 0 0 5.1 19.8 L 5.1 -9 Z" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <path d="M 0 -6.5 L 0 22.3 A 5.1 2.5 0 0 0 5.1 19.8 L 5.1 -9 A 5.1 2.5 0 0 1 0 -6.5 Z" fill="#111827" stroke="none" />
+        <path d="M -5.1 -9 L -5.1 19.8 A 5.1 2.5 0 0 0 5.1 19.8 L 5.1 -9 Z" fill="none" stroke="#111827" stroke-width="1.5" />
+        <ellipse cx="0" cy="-9" rx="5.1" ry="2.5" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="-29,-9 0,5.5 0,-24.9 -29,-39.4" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="29,-9 0,5.5 0,-24.9 29,-39.4" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-53.9 29,-39.4 0,-24.9 -29,-39.4" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <line x1="-24.6" y1="-26.6" x2="-4.4" y2="-16.5" stroke="#111827" stroke-width="2.5" />
+      </g>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140" width="200" height="140">
+  <title>Khung thoại thường</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <path
+          d="M100 16 C152 16 186 38 186 70 C186 102 152 124 100 124 C48 124 14 102 14 70 C14 38 48 16 100 16 Z"
+          fill="#FFFFFF"
+          stroke="#111827"
+          stroke-width="2.5"
+        />
+        <!-- Đổ bóng mảng phẳng phía đáy tạo khối nhẹ -->
+        <path
+          d="M28 88 C42 108 70 116 100 116 C132 116 158 106 172 86 C160 109 134 121 100 121 C66 121 40 110 28 88 Z"
+          fill="#E5E7EB"
+          stroke="none"
+        />
+        <path
+          d="M100 16 C152 16 186 38 186 70 C186 102 152 124 100 124 C48 124 14 102 14 70 C14 38 48 16 100 16 Z"
+          fill="none"
+          stroke="#111827"
+          stroke-width="2.5"
+        />
+      </g>
+</svg>

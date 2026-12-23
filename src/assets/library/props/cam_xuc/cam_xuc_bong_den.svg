@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <title>Bóng đèn ý tưởng</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Tia sáng tỏa ra -->
+        <path
+          d="M80 12 V24 M30 32 L40 42 M130 32 L120 42 M18 76 H32 M128 76 H142 M36 116 L46 108 M124 116 L114 108"
+          fill="none"
+          stroke="#111827"
+          stroke-width="2.5"
+        />
+        <!-- Bầu bóng đèn -->
+        <path
+          d="M80 34 C54 34 38 52 38 74 C38 90 48 102 58 110 C62 114 64 119 64 124 H96 C96 119 98 114 102 110 C112 102 122 90 122 74 C122 52 106 34 80 34 Z"
+          fill="#FFFFFF"
+          stroke="#111827"
+          stroke-width="2.8"
+        />
+        <!-- Bóng xám nhẹ bên phải bầu đèn -->
+        <path
+          d="M94 42 C107 49 115 62 114 78 C113 92 105 102 95 109 L92 120 H82 C92 108 104 94 104 75 C104 60 100 50 94 42 Z"
+          fill="#E5E7EB"
+          stroke="none"
+        />
+        <!-- Dây tóc -->
+        <path d="M72 120 V90 L66 80 L74 86 L80 76 L86 86 L94 80 L88 90 V120" fill="none" stroke="#111827" stroke-width="2.2" />
+        <!-- Đuôi vặn kim loại -->
+        <rect x="64" y="124" width="32" height="16" rx="4" fill="#9CA3AF" stroke="#111827" stroke-width="2.4" />
+        <path d="M64 130 H96 M64 135 H96" fill="none" stroke="#111827" stroke-width="2" />
+        <path d="M70 140 C72 146 88 146 90 140 Z" fill="#111827" stroke="#111827" stroke-width="2" />
+        <!-- Điểm sáng -->
+        <path d="M52 68 C52 56 60 48 68 46" fill="none" stroke="#9CA3AF" stroke-width="2.6" />
+      </g>
+</svg>

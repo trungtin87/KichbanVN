@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 94" width="150" height="94">
+  <title>Khay trà &amp; Ấm chén</title>
+  <g transform="translate(64 18.8)" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="-50,25 22,61 22,56.2 -50,20.2" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="72,36 22,61 22,56.2 72,31.2" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-4.8 72,31.2 22,56.2 -50,20.2" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <path d="M -13.6 1.8 L -13.6 18.6 A 10.8 5.4 0 0 0 8 18.6 L 8 1.8 Z" fill="#E5E7EB" stroke="#111827" stroke-width="1.8" />
+        <path d="M -2.8 7.2 L -2.8 24 A 10.8 5.4 0 0 0 8 18.6 L 8 1.8 A 10.8 5.4 0 0 1 -2.8 7.2 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M -13.6 1.8 L -13.6 18.6 A 10.8 5.4 0 0 0 8 18.6 L 8 1.8 Z" fill="none" stroke="#111827" stroke-width="1.8" />
+        <ellipse cx="-2.8" cy="1.8" rx="10.8" ry="5.4" fill="#FFFFFF" stroke="#111827" stroke-width="1.8" />
+        <path d="M 26.6 20.8 L 26.6 28 A 5.4 2.7 0 0 0 37.4 28 L 37.4 20.8 Z" fill="#E5E7EB" stroke="#111827" stroke-width="1.5" />
+        <path d="M 32 23.5 L 32 30.7 A 5.4 2.7 0 0 0 37.4 28 L 37.4 20.8 A 5.4 2.7 0 0 1 32 23.5 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M 26.6 20.8 L 26.6 28 A 5.4 2.7 0 0 0 37.4 28 L 37.4 20.8 Z" fill="none" stroke="#111827" stroke-width="1.5" />
+        <ellipse cx="32" cy="20.8" rx="5.4" ry="2.7" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <path d="M 11.8 30.6 L 11.8 37.8 A 5.4 2.7 0 0 0 22.6 37.8 L 22.6 30.6 Z" fill="#E5E7EB" stroke="#111827" stroke-width="1.5" />
+        <path d="M 17.2 33.3 L 17.2 40.5 A 5.4 2.7 0 0 0 22.6 37.8 L 22.6 30.6 A 5.4 2.7 0 0 1 17.2 33.3 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M 11.8 30.6 L 11.8 37.8 A 5.4 2.7 0 0 0 22.6 37.8 L 22.6 30.6 Z" fill="none" stroke="#111827" stroke-width="1.5" />
+        <ellipse cx="17.2" cy="30.6" rx="5.4" ry="2.7" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+      </g>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 183 156" width="183" height="156">
+  <title>Quán cà phê góc phố</title>
+  <g transform="translate(89.4 68.1)" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="0" cy="41.6" rx="63.2" ry="31.6" fill="#E5E7EB" stroke="none" />
+        <polygon points="-67.6,33.8 5.2,70.2 5.2,21.9 -67.6,-14.5" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="72.8,36.4 5.2,70.2 5.2,21.9 72.8,-11.9" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-48.3 72.8,-11.9 5.2,21.9 -67.6,-14.5" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-59.8,29.7 -3.9,57.6 -3.9,35.8 -59.8,7.8" fill="#E5E7EB" stroke="#111827" stroke-width="1.8" />
+        <polygon points="65,32.3 15.6,57 15.6,35.1 65,10.4" fill="#FFFFFF" stroke="#111827" stroke-width="1.8" />
+        <polygon points="-63.7,0.1 5.2,34.6 -6.5,47.3 -75.4,12.8" fill="#9CA3AF" stroke="#111827" stroke-width="1.8" />
+        <polygon points="68.9,2.7 5.2,34.6 15.6,46.7 79.3,14.8" fill="#E5E7EB" stroke="#111827" stroke-width="1.8" />
+        <polygon points="-67.6,-14.5 5.2,21.9 5.2,16.2 -67.6,-20.2" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="72.8,-11.9 5.2,21.9 5.2,16.2 72.8,-17.7" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-54 72.8,-17.7 5.2,16.2 -67.6,-20.2" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <path d="M -6.9 -33.9 L -6.9 -19 A 9.5 4.7 0 0 0 12.1 -19 L 12.1 -33.9 Z" fill="#E5E7EB" stroke="#111827" stroke-width="1.8" />
+        <path d="M 2.6 -29.2 L 2.6 -14.2 A 9.5 4.7 0 0 0 12.1 -19 L 12.1 -33.9 A 9.5 4.7 0 0 1 2.6 -29.2 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M -6.9 -33.9 L -6.9 -19 A 9.5 4.7 0 0 0 12.1 -19 L 12.1 -33.9 Z" fill="none" stroke="#111827" stroke-width="1.8" />
+        <ellipse cx="2.6" cy="-33.9" rx="9.5" ry="4.7" fill="#FFFFFF" stroke="#111827" stroke-width="1.8" />
+      </g>
+</svg>

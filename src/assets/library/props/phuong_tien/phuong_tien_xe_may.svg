@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 150" width="230" height="150">
+  <title>Xe máy / Tay ga (ngang)</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="116" cy="134" rx="88" ry="6" fill="#E5E7EB" stroke="none" />
+        <!-- Bánh sau & bánh trước -->
+        <circle cx="58" cy="108" r="24" fill="#FFFFFF" stroke="#111827" stroke-width="3" />
+        <circle cx="58" cy="108" r="12" fill="#E5E7EB" stroke="#111827" stroke-width="2.2" />
+        <circle cx="176" cy="108" r="24" fill="#FFFFFF" stroke="#111827" stroke-width="3" />
+        <circle cx="176" cy="108" r="12" fill="#E5E7EB" stroke="#111827" stroke-width="2.2" />
+        <!-- Ống pô -->
+        <rect x="34" y="96" width="44" height="8" rx="3" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <!-- Sàn để chân & khung thân -->
+        <path d="M52 72 H108 C114 82 118 96 122 104 H144 L152 60 H170 L184 96" fill="none" stroke="#111827" stroke-width="2.6" />
+        <path d="M40 72 C46 58 84 58 112 66 L120 100 H68 C52 100 44 88 40 72 Z" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <path d="M48 76 C66 72 90 74 110 82 L114 96 H68 C56 96 50 86 48 76 Z" fill="#E5E7EB" stroke="none" />
+        <!-- Yên xe -->
+        <path d="M44 66 C48 56 88 54 106 64 L106 69 H44 Z" fill="#9CA3AF" stroke="#111827" stroke-width="2.4" />
+        <!-- Yếm trước & đầu xe -->
+        <path d="M142 98 L150 48 C156 44 168 44 174 52 L166 98 Z" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <path d="M150 48 L164 40 L178 44 L172 56" fill="#FFFFFF" stroke="#111827" stroke-width="2.5" />
+        <!-- Tay lái & gương -->
+        <line x1="158" y1="42" x2="144" y2="34" stroke="#111827" stroke-width="3" />
+        <line x1="154" y1="38" x2="148" y2="20" stroke="#111827" stroke-width="2" />
+        <ellipse cx="144" cy="18" rx="8" ry="5" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <!-- Chắn bùn trước -->
+        <path d="M156 90 C166 76 190 78 198 96" fill="none" stroke="#111827" stroke-width="2.6" />
+        <!-- Đèn pha -->
+        <path d="M175 46 L182 48 L178 55 Z" fill="#E5E7EB" stroke="#111827" stroke-width="1.8" />
+      </g>
+</svg>

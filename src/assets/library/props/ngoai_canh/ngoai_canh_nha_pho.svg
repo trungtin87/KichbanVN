@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="220" height="220">
+  <title>Mặt tiền nhà phố</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Bóng nền -->
+        <rect x="34" y="198" width="156" height="8" rx="4" fill="#E5E7EB" stroke="none" />
+        <!-- Khối nhà chính nền trắng đục -->
+        <rect x="44" y="34" width="132" height="166" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <!-- Mảng tường bên phải đổ bóng phẳng -->
+        <rect x="148" y="34" width="28" height="166" fill="#E5E7EB" stroke="none" />
+        <rect x="44" y="34" width="132" height="166" fill="none" stroke="#111827" stroke-width="2.6" />
+        <!-- Gờ mái sân thượng -->
+        <rect x="36" y="24" width="148" height="14" fill="#9CA3AF" stroke="#111827" stroke-width="2.5" />
+        <!-- Tầng 3 -->
+        <rect x="62" y="54" width="66" height="36" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <path d="M95 54 V90 M62 72 H128" fill="none" stroke="#9CA3AF" stroke-width="2" />
+        <path d="M54 90 H140" fill="none" stroke="#111827" stroke-width="2.5" />
+        <!-- Tầng 2 + ban công -->
+        <rect x="62" y="102" width="44" height="40" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <rect x="114" y="102" width="24" height="40" fill="#E5E7EB" stroke="#111827" stroke-width="2.2" />
+        <rect x="48" y="128" width="98" height="18" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <path d="M58 128 V146 M68 128 V146 M78 128 V146 M88 128 V146 M98 128 V146 M108 128 V146 M118 128 V146 M128 128 V146 M138 128 V146" fill="none" stroke="#9CA3AF" stroke-width="1.8" />
+        <!-- Tầng trệt + mái hiên + cửa cuốn -->
+        <polygon points="36,154 152,154 146,144 42,144" fill="#E5E7EB" stroke="#111827" stroke-width="2.2" />
+        <rect x="58" y="156" width="80" height="44" fill="#E5E7EB" stroke="#111827" stroke-width="2.4" />
+        <path d="M58 166 H138 M58 176 H138 M58 186 H138" fill="none" stroke="#9CA3AF" stroke-width="2" />
+        <!-- Bậc tam cấp -->
+        <rect x="50" y="196" width="96" height="6" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+      </g>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 85 115" width="85" height="115">
+  <title>Ma-nơ-canh tỷ lệ (ngồi)</title>
+  <g transform="translate(46.1 62.7)" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="0" cy="26.4" rx="21.8" ry="10.9" fill="#E5E7EB" stroke="none" />
+        <polygon points="-24.2,23.1 0,35.2 0,17.8 -24.2,5.7" fill="#E5E7EB" stroke="#111827" stroke-width="1.6" />
+        <polygon points="24.2,23.1 0,35.2 0,17.8 24.2,5.7" fill="#9CA3AF" stroke="#111827" stroke-width="1.6" />
+        <polygon points="0,-6.4 24.2,5.7 0,17.8 -24.2,5.7" fill="#9CA3AF" stroke="#111827" stroke-width="1.6" />
+        <polygon points="-32.1,12.7 -14.5,21.5 -14.5,14.9 -32.1,6.1" fill="#E5E7EB" stroke="#111827" stroke-width="1.7" />
+        <polygon points="9.7,9.4 -14.5,21.5 -14.5,14.9 9.7,2.8" fill="#9CA3AF" stroke="#111827" stroke-width="1.7" />
+        <polygon points="-7.9,-6 9.7,2.8 -14.5,14.9 -32.1,6.1" fill="#FFFFFF" stroke="#111827" stroke-width="1.7" />
+        <path d="M -10.1 -22.1 L -10.1 -0.5 A 10.1 5.1 0 0 0 10.1 -0.5 L 10.1 -22.1 Z" fill="#E5E7EB" stroke="#111827" stroke-width="1.9" />
+        <path d="M 0 -17.1 L 0 4.5 A 10.1 5.1 0 0 0 10.1 -0.5 L 10.1 -22.1 A 10.1 5.1 0 0 1 0 -17.1 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M -10.1 -22.1 L -10.1 -0.5 A 10.1 5.1 0 0 0 10.1 -0.5 L 10.1 -22.1 Z" fill="none" stroke="#111827" stroke-width="1.9" />
+        <ellipse cx="0" cy="-22.1" rx="10.1" ry="5.1" fill="#FFFFFF" stroke="#111827" stroke-width="1.9" />
+        <circle cx="0" cy="-34.7" r="11.5" fill="#FFFFFF" stroke="#111827" stroke-width="2.1" />
+      </g>
+</svg>

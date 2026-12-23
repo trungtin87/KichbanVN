@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 190" width="220" height="190">
+  <title>Cửa sổ có rèm</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Khung cửa sổ -->
+        <rect x="34" y="34" width="152" height="126" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <rect x="44" y="44" width="132" height="106" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <!-- Nét ánh sáng chéo trên kính -->
+        <path d="M62 142 L114 52 M88 142 L140 52" fill="none" stroke="#FFFFFF" stroke-width="8" />
+        <!-- Đố cửa sổ -->
+        <path d="M110 44 V150 M44 97 H176" fill="none" stroke="#111827" stroke-width="2.4" />
+        <!-- Bệ cửa sổ -->
+        <rect x="26" y="156" width="168" height="12" fill="#FFFFFF" stroke="#111827" stroke-width="2.5" />
+        <!-- Thanh treo rèm -->
+        <rect x="16" y="20" width="188" height="8" rx="4" fill="#9CA3AF" stroke="#111827" stroke-width="2.2" />
+        <!-- Rèm trái -->
+        <path d="M26 28 H76 C72 68 58 98 42 120 L58 168 H24 Z" fill="#FFFFFF" stroke="#111827" stroke-width="2.4" />
+        <path d="M40 30 C40 66 36 96 34 122 M56 30 C54 64 46 92 38 116" fill="none" stroke="#9CA3AF" stroke-width="2" />
+        <!-- Rèm phải -->
+        <path d="M144 28 H194 V168 H160 L176 120 C160 98 148 68 144 28 Z" fill="#FFFFFF" stroke="#111827" stroke-width="2.4" />
+        <path d="M180 30 C180 66 184 96 186 122 M164 30 C166 64 174 92 182 116" fill="none" stroke="#9CA3AF" stroke-width="2" />
+      </g>
+</svg>

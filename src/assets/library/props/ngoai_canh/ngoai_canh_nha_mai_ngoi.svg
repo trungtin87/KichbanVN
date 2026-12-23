@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200" width="240" height="200">
+  <title>Nhà mái ngói</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <rect x="20" y="170" width="200" height="10" rx="5" fill="#E5E7EB" stroke="none" />
+        <!-- Thân nhà -->
+        <rect x="44" y="96" width="152" height="76" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <rect x="160" y="96" width="36" height="76" fill="#E5E7EB" stroke="none" />
+        <rect x="44" y="96" width="152" height="76" fill="none" stroke="#111827" stroke-width="2.6" />
+        <!-- Mái ngói nghiêng hai phía -->
+        <polygon points="120,28 214,98 26,98" fill="#9CA3AF" stroke="#111827" stroke-width="2.8" />
+        <polygon points="120,38 196,94 44,94" fill="#E5E7EB" stroke="none" />
+        <!-- Đường ngói phẳng -->
+        <path d="M98 48 H142 M78 64 H162 M58 80 H182" fill="none" stroke="#111827" stroke-width="1.8" opacity="0.55" />
+        <path d="M120 28 V98 M92 52 L80 98 M148 52 L160 98 M66 72 L56 98 M174 72 L184 98" fill="none" stroke="#111827" stroke-width="1.6" opacity="0.45" />
+        <!-- Nóc mái -->
+        <rect x="108" y="24" width="24" height="7" rx="2" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <!-- Cửa chính & cửa sổ -->
+        <rect x="100" y="116" width="40" height="56" fill="#FFFFFF" stroke="#111827" stroke-width="2.4" />
+        <path d="M120 116 V172" fill="none" stroke="#111827" stroke-width="2" />
+        <circle cx="114" cy="146" r="2.2" fill="#111827" />
+        <circle cx="126" cy="146" r="2.2" fill="#111827" />
+        <rect x="58" y="122" width="28" height="28" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <path d="M72 122 V150 M58 136 H86" fill="none" stroke="#9CA3AF" stroke-width="1.8" />
+        <rect x="154" y="122" width="28" height="28" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <path d="M168 122 V150 M154 136 H182" fill="none" stroke="#9CA3AF" stroke-width="1.8" />
+        <!-- Thềm nhà -->
+        <rect x="38" y="168" width="164" height="8" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+      </g>
+</svg>

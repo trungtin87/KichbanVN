@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <title>Đường tốc độ hướng tâm</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Nền trắng mờ giữ vùng tâm thoáng khi xếp lớp -->
+        <ellipse cx="120" cy="80" rx="58" ry="38" fill="#FFFFFF" stroke="none" opacity="0.85" />
+        <!-- Các tia đậm hướng vào tâm -->
+        <polygon points="0,0 16,0 74,48" fill="#111827" />
+        <polygon points="56,0 72,0 92,40" fill="#9CA3AF" />
+        <polygon points="108,0 122,0 118,36" fill="#111827" />
+        <polygon points="164,0 180,0 144,42" fill="#111827" />
+        <polygon points="220,0 240,0 166,50" fill="#9CA3AF" />
+        <polygon points="240,34 240,52 178,66" fill="#111827" />
+        <polygon points="240,92 240,108 178,94" fill="#9CA3AF" />
+        <polygon points="240,136 240,160 162,110" fill="#111827" />
+        <polygon points="178,160 160,160 140,118" fill="#9CA3AF" />
+        <polygon points="124,160 108,160 116,124" fill="#111827" />
+        <polygon points="74,160 54,160 88,118" fill="#111827" />
+        <polygon points="0,160 22,160 72,110" fill="#9CA3AF" />
+        <polygon points="0,106 0,90 62,92" fill="#111827" />
+        <polygon points="0,56 0,40 64,64" fill="#9CA3AF" />
+        <!-- Nét phụ mảnh tăng nhịp điệu -->
+        <path
+          d="M36 0 L84 44 M142 0 L132 38 M204 20 L162 56 M240 72 L182 78 M202 146 L158 108 M142 160 L130 122 M40 160 L82 114 M0 74 L58 78"
+          fill="none"
+          stroke="#111827"
+          stroke-width="2"
+        />
+      </g>
+</svg>

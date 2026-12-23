@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 184 139" width="184" height="139">
+  <title>Đài mái cong truyền thống</title>
+  <g transform="translate(92 85)" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M -12.1 -2.1 L -12.1 33 A 12.1 6 0 0 0 12.1 33 L 12.1 -2.1 Z" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <path d="M 0 3.9 L 0 39 A 12.1 6 0 0 0 12.1 33 L 12.1 -2.1 A 12.1 6 0 0 1 0 3.9 Z" fill="#9CA3AF" stroke="none" />
+        <path d="M -12.1 -2.1 L -12.1 33 A 12.1 6 0 0 0 12.1 33 L 12.1 -2.1 Z" fill="none" stroke="#111827" stroke-width="2" />
+        <ellipse cx="0" cy="-2.1" rx="12.1" ry="6" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="-51,-2.1 0,23.4 0,-6.5 -51,-32" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="51,-2.1 0,23.4 0,-6.5 51,-32" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-57.5 51,-32 0,-6.5 -51,-32" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-34.5,3.6 -16.5,12.5 -16.5,-8.3 -34.5,-17.2" fill="#111827" stroke="#111827" stroke-width="1.4" />
+        <polygon points="0,-71 78,-32 0,-59.3" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-78,-32 0,7 0,-59.3" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="78,-32 0,7 0,-59.3" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+      </g>
+</svg>

@@ -26,6 +26,19 @@ import {
   resolveMouthVariant,
 } from '../../utils/mouthPacks';
 import { MouthGraphicG } from './MouthGraphic';
+import {
+  MEO_MAP_MOUTH_PACK,
+  MEO_MAP_MOUTH_PACK_ID,
+} from '../../data/meoMapCharacter';
+import {
+  CatArmG,
+  CatHeadBaseG,
+  CatHoodieTorsoG,
+  CatLegG,
+  CatStaticMouthG,
+  CatTailG,
+  CatUpperFaceG,
+} from './MeoMapRigLayers';
 
 export type StickExpressionGroup = 'all' | 'positive' | 'intense' | 'reactive';
 
@@ -106,6 +119,15 @@ export const CHARACTER_CATALOG: CharacterMeta[] = [
     heightRatio: 0.75,
     aspect: 0.62,
   },
+  {
+    id: 'meo-map',
+    name: 'Mèo Mập (Hoodie đỏ)',
+    role: 'Khớp Chibi · 12 khẩu hình',
+    defaultShirt: '#E11D2E',
+    defaultPose: 'wave',
+    heightRatio: 0.72,
+    aspect: 0.86,
+  },
 ];
 
 export type StickJointKey =
@@ -119,16 +141,93 @@ export type StickJointKey =
   | 'lKnee'
   | 'lFoot'
   | 'rKnee'
-  | 'rFoot';
+  | 'rFoot'
+  | 'tailMid'
+  | 'tailTip';
+
+/** Fixed bone lengths for Chibi Mèo Mập to prevent rubbery stretching across all poses and drags. */
+export const CAT_BONE_LENGTHS = {
+  upperArm: 16.5,
+  forearm: 15.0,
+  thigh: 16.5,
+  calf: 16.5,
+  tailSeg1: 18.0,
+  tailSeg2: 17.0,
+} as const;
+
+export interface CatTailPreset {
+  id: string;
+  label: string;
+  tailMid: StickJointPoint;
+  tailTip: StickJointPoint;
+}
+
+/** Local offsets from tailBase (assuming default facing right, tail behind to the left). */
+export const CAT_TAIL_PRESETS: CatTailPreset[] = [
+  { id: 'happy', label: 'Vểnh vui', tailMid: [-16, -6], tailTip: [-22, -22] },
+  { id: 'upright', label: 'Dựng đứng', tailMid: [-14, -11], tailTip: [-13, -28] },
+  { id: 'curl', label: 'Uốn cong', tailMid: [-17, -5], tailTip: [-10, -20] },
+  { id: 'flat', label: 'Duỗi ngang', tailMid: [-18, 0], tailTip: [-35, -3] },
+  { id: 'droop', label: 'Rũ buồn', tailMid: [-15, 10], tailTip: [-24, 24] },
+  { id: 'wag-right', label: 'Vẫy phải', tailMid: [15, -10], tailTip: [25, -24] },
+];
+
+export function getDefaultCatTailOffsets(pose?: CharacterPose): {
+  tailMid: StickJointPoint;
+  tailTip: StickJointPoint;
+} {
+  if (pose && (pose.includes('sad') || pose.includes('cry') || pose.includes('tired') || pose.includes('sleep'))) {
+    return { tailMid: [-15, 10], tailTip: [-24, 24] };
+  }
+  if (pose && (pose.includes('angry') || pose.includes('furious') || pose.includes('shock'))) {
+    return { tailMid: [-14, -11], tailTip: [-13, -28] };
+  }
+  if (pose && (pose.includes('run') || pose.includes('walk') || pose.includes('sprint'))) {
+    return { tailMid: [-18, -1], tailTip: [-34, -6] };
+  }
+  return { tailMid: [-16, -6], tailTip: [-22, -22] };
+}
+
+/**
+ * Projects `child` onto the circle of exact radius `length` around `parent`,
+ * keeping the joint rotation angle while guaranteeing fixed bone length (no stretch).
+ */
+export function constrainBoneLength(
+  parent: StickJointPoint,
+  child: StickJointPoint,
+  length: number,
+  fallbackDir: StickJointPoint = [0, 1]
+): StickJointPoint {
+  const dx = child[0] - parent[0];
+  const dy = child[1] - parent[1];
+  const d = Math.hypot(dx, dy);
+  if (d < 0.001) {
+    const fl = Math.hypot(fallbackDir[0], fallbackDir[1]) || 1;
+    return [
+      parent[0] + (fallbackDir[0] / fl) * length,
+      parent[1] + (fallbackDir[1] / fl) * length,
+    ];
+  }
+  const s = length / d;
+  return [parent[0] + dx * s, parent[1] + dy * s];
+}
 
 export interface ComputedStickSkeleton {
   isKid: boolean;
   hasBow: boolean;
+  isCat: boolean;
   headR: number;
   head: StickJointPoint;
   neckTop: StickJointPoint;
   shoulder: StickJointPoint;
+  lShoulder: StickJointPoint;
+  rShoulder: StickJointPoint;
   hip: StickJointPoint;
+  lHip: StickJointPoint;
+  rHip: StickJointPoint;
+  tailBase: StickJointPoint;
+  tailMid: StickJointPoint;
+  tailTip: StickJointPoint;
   spineCtrl: StickJointPoint;
   lElbow: StickJointPoint;
   lHand: StickJointPoint;
@@ -149,6 +248,10 @@ export interface ComputedStickSkeleton {
   yAnchor: number;
   kidScaleX: number;
   kidScaleY: number;
+  legScaleX: number;
+  legScaleY: number;
+  armScale: number;
+  torsoScale: number;
 }
 
 const FLOOR_Y = 236;
@@ -187,6 +290,7 @@ export function computeStickSkeleton(
 
   const isKid = Boolean(parts.isKid);
   const hasBow = Boolean(parts.hasBow);
+  const isCat = Boolean(parts.isCat);
 
   const isBackBody = bodyTurn <= -65;
   const isBackHead = Math.abs(headTurn) === 3 || (isBackBody && headTurn === 0);
@@ -202,65 +306,258 @@ export function computeStickSkeleton(
   const xAnchor = merged.hip[0];
   const yAnchor = FLOOR_Y;
 
-  const xf = (pt: StickJointPoint): StickJointPoint => {
-    const dx = (pt[0] - xAnchor) * kidScaleX * bodyScaleX;
-    const dy = (pt[1] - yAnchor) * kidScaleY;
-    return [xAnchor + dx, yAnchor + dy];
-  };
+  let hip: StickJointPoint;
+  let lHip: StickJointPoint;
+  let rHip: StickJointPoint;
+  let shoulder: StickJointPoint;
+  let lShoulder: StickJointPoint;
+  let rShoulder: StickJointPoint;
+  let lElbow: StickJointPoint;
+  let lHand: StickJointPoint;
+  let rElbow: StickJointPoint;
+  let rHand: StickJointPoint;
+  let lKnee: StickJointPoint;
+  let lFoot: StickJointPoint;
+  let rKnee: StickJointPoint;
+  let rFoot: StickJointPoint;
+  let legScaleX: number;
+  let legScaleY: number;
+  let armScale: number;
+  let torsoScale: number;
+  let spineCtrl: StickJointPoint;
+  let head: StickJointPoint;
+  let neckTop: StickJointPoint;
+  let headR: number;
+  let headAngleDeg: number;
 
-  const hip = xf(merged.hip);
-  const shoulder = xf(merged.shoulder);
-  const lElbow = xf(merged.lElbow);
-  const lHand = xf(merged.lHand);
-  const rElbow = xf(merged.rElbow);
-  const rHand = xf(merged.rHand);
-  const lKnee = xf(merged.lKnee);
-  const lFoot = xf(merged.lFoot);
-  const rKnee = xf(merged.rKnee);
-  const rFoot = xf(merged.rFoot);
+  if (isCat) {
+    // True Chibi 2-head-tall proportions for Mèo Mập (Head ≈ 45–50% of total height)
+    legScaleX = 0.50;
+    legScaleY = 0.36;
+    torsoScale = 0.50;
+    armScale = 0.44;
+    headR = 29.0;
+    const neckGap = 24.5;
 
-  // Spine normal & Bezier control point
-  const sdx = shoulder[0] - hip[0];
-  const sdy = shoulder[1] - hip[1];
-  const sLen = Math.max(1, Math.hypot(sdx, sdy));
-  const nx = -sdy / sLen; // perpendicular pointing right when standing upright (sdx=0, sdy=-66 -> nx=1, ny=0)
-  const ny = sdx / sLen;
-  const bend = merged.spineBend * kidScaleY * (bodyScaleX < 0 ? -1 : 1);
-  const spineCtrl: StickJointPoint = [
-    (hip[0] + shoulder[0]) / 2 + nx * bend,
-    (hip[1] + shoulder[1]) / 2 + ny * bend,
-  ];
+    hip = [xAnchor, yAnchor + (merged.hip[1] - yAnchor) * legScaleY];
 
-  // Natural neck & head center projected along upper spine direction
-  const headR = isKid ? 18.6 : 16.2;
-  const neckGap = isKid ? 24.5 : 26.5;
-  const ux = sdx / sLen;
-  const uy = sdy / sLen;
-  const head: StickJointPoint = [
-    shoulder[0] + ux * neckGap + (merged.headDx || 0) * kidScaleX * (bodyScaleX < 0 ? -1 : 1),
-    shoulder[1] + uy * neckGap + (merged.headDy || 0) * kidScaleY,
-  ];
+    // Short, plump torso vector from hip -> collar center
+    const rawSdx = merged.shoulder[0] - merged.hip[0];
+    const rawSdy = merged.shoulder[1] - merged.hip[1];
+    shoulder = [
+      hip[0] + rawSdx * torsoScale * bodyScaleX,
+      hip[1] + rawSdy * torsoScale,
+    ];
 
-  // Neck top attaches cleanly to bottom edge of head circle
-  const hdx = head[0] - shoulder[0];
-  const hdy = head[1] - shoulder[1];
-  const hLen = Math.max(1, Math.hypot(hdx, hdy));
-  const neckTop: StickJointPoint = [
-    head[0] - (hdx / hLen) * (headR - 1),
-    head[1] - (hdy / hLen) * (headR - 1),
-  ];
+    const sdx = shoulder[0] - hip[0];
+    const sdy = shoulder[1] - hip[1];
+    const sLen = Math.max(1, Math.hypot(sdx, sdy));
+    const ux = sdx / sLen;
+    const uy = sdy / sLen;
+    const nx = -uy; // right perpendicular when upright (0,-1 -> 1,0)
+    const ny = ux;
 
-  const headAngleDeg = (Math.atan2(hdx, -hdy) * 180) / Math.PI;
+    const bend = merged.spineBend * torsoScale * (bodyScaleX < 0 ? -1 : 1);
+    spineCtrl = [
+      (hip[0] + shoulder[0]) / 2 + nx * bend,
+      (hip[1] + shoulder[1]) / 2 + ny * bend,
+    ];
+
+    // Lowered & widened shoulder pivots on the red hoodie chest sides (NOT at the neck!)
+    const shoulderDrop = 10.5;
+    const shoulderHalfW = 19.5 * bodyScaleX;
+    lShoulder = [
+      shoulder[0] - ux * shoulderDrop - nx * shoulderHalfW,
+      shoulder[1] - uy * shoulderDrop - ny * shoulderHalfW,
+    ];
+    rShoulder = [
+      shoulder[0] - ux * shoulderDrop + nx * shoulderHalfW,
+      shoulder[1] - uy * shoulderDrop + ny * shoulderHalfW,
+    ];
+
+    // Widened hip sockets for stubby chubby legs
+    const hipHalfW = 8.5 * bodyScaleX;
+    lHip = [hip[0] - nx * hipHalfW, hip[1] - ny * hipHalfW];
+    rHip = [hip[0] + nx * hipHalfW, hip[1] + ny * hipHalfW];
+
+    const lockBoneLength = parts.lockBoneLength !== false;
+
+    // Short stubby arms projected from the lowered/widened hoodie shoulders
+    const mapArm = (pt: StickJointPoint, pivot: StickJointPoint): StickJointPoint => [
+      pivot[0] + (pt[0] - merged.shoulder[0]) * armScale * bodyScaleX,
+      pivot[1] + (pt[1] - merged.shoulder[1]) * armScale,
+    ];
+    const lElbowRaw = mapArm(merged.lElbow, lShoulder);
+    const lHandRaw = mapArm(merged.lHand, lShoulder);
+    lElbow = lockBoneLength
+      ? constrainBoneLength(lShoulder, lElbowRaw, CAT_BONE_LENGTHS.upperArm, [-0.5, 0.86])
+      : lElbowRaw;
+    lHand = lockBoneLength
+      ? constrainBoneLength(lElbow, lHandRaw, CAT_BONE_LENGTHS.forearm, [-0.15, 0.98])
+      : lHandRaw;
+
+    const rElbowRaw = mapArm(merged.rElbow, rShoulder);
+    const rHandRaw = mapArm(merged.rHand, rShoulder);
+    rElbow = lockBoneLength
+      ? constrainBoneLength(rShoulder, rElbowRaw, CAT_BONE_LENGTHS.upperArm, [0.5, 0.86])
+      : rElbowRaw;
+    rHand = lockBoneLength
+      ? constrainBoneLength(rElbow, rHandRaw, CAT_BONE_LENGTHS.forearm, [0.15, 0.98])
+      : rHandRaw;
+
+    // Short stubby legs projected from widened hip sockets
+    const mapLeg = (pt: StickJointPoint, pivot: StickJointPoint): StickJointPoint => [
+      pivot[0] + (pt[0] - merged.hip[0]) * legScaleX * bodyScaleX,
+      pivot[1] + (pt[1] - merged.hip[1]) * legScaleY,
+    ];
+    const lKneeRaw = mapLeg(merged.lKnee, lHip);
+    const lFootRaw = mapLeg(merged.lFoot, lHip);
+    lKnee = lockBoneLength
+      ? constrainBoneLength(lHip, lKneeRaw, CAT_BONE_LENGTHS.thigh, [-0.25, 0.96])
+      : lKneeRaw;
+    lFoot = lockBoneLength
+      ? constrainBoneLength(lKnee, lFootRaw, CAT_BONE_LENGTHS.calf, [-0.08, 0.99])
+      : lFootRaw;
+
+    const rKneeRaw = mapLeg(merged.rKnee, rHip);
+    const rFootRaw = mapLeg(merged.rFoot, rHip);
+    rKnee = lockBoneLength
+      ? constrainBoneLength(rHip, rKneeRaw, CAT_BONE_LENGTHS.thigh, [0.25, 0.96])
+      : rKneeRaw;
+    rFoot = lockBoneLength
+      ? constrainBoneLength(rKnee, rFootRaw, CAT_BONE_LENGTHS.calf, [0.08, 0.99])
+      : rFootRaw;
+
+    // Enlarged Chibi head seated snugly onto the red hoodie collar
+    head = [
+      shoulder[0] + ux * neckGap + (merged.headDx || 0) * 0.65 * (bodyScaleX < 0 ? -1 : 1),
+      shoulder[1] + uy * neckGap + (merged.headDy || 0) * 0.65,
+    ];
+
+    const hdx = head[0] - shoulder[0];
+    const hdy = head[1] - shoulder[1];
+    const hLen = Math.max(1, Math.hypot(hdx, hdy));
+    neckTop = [
+      head[0] - (hdx / hLen) * (headR - 2),
+      head[1] - (hdy / hLen) * (headR - 2),
+    ];
+    headAngleDeg = (Math.atan2(hdx, -hdy) * 180) / Math.PI;
+  } else {
+    legScaleX = kidScaleX;
+    legScaleY = kidScaleY;
+    armScale = kidScaleX;
+    torsoScale = kidScaleY;
+
+    const xf = (pt: StickJointPoint): StickJointPoint => {
+      const dx = (pt[0] - xAnchor) * kidScaleX * bodyScaleX;
+      const dy = (pt[1] - yAnchor) * kidScaleY;
+      return [xAnchor + dx, yAnchor + dy];
+    };
+
+    hip = xf(merged.hip);
+    lHip = hip;
+    rHip = hip;
+    shoulder = xf(merged.shoulder);
+    lShoulder = shoulder;
+    rShoulder = shoulder;
+    lElbow = xf(merged.lElbow);
+    lHand = xf(merged.lHand);
+    rElbow = xf(merged.rElbow);
+    rHand = xf(merged.rHand);
+    lKnee = xf(merged.lKnee);
+    lFoot = xf(merged.lFoot);
+    rKnee = xf(merged.rKnee);
+    rFoot = xf(merged.rFoot);
+
+    // Spine normal & Bezier control point
+    const sdx = shoulder[0] - hip[0];
+    const sdy = shoulder[1] - hip[1];
+    const sLen = Math.max(1, Math.hypot(sdx, sdy));
+    const nx = -sdy / sLen;
+    const ny = sdx / sLen;
+    const bend = merged.spineBend * kidScaleY * (bodyScaleX < 0 ? -1 : 1);
+    spineCtrl = [
+      (hip[0] + shoulder[0]) / 2 + nx * bend,
+      (hip[1] + shoulder[1]) / 2 + ny * bend,
+    ];
+
+    // Natural neck & head center projected along upper spine direction
+    headR = isKid ? 18.6 : 16.2;
+    const neckGap = isKid ? 24.5 : 26.5;
+    const ux = sdx / sLen;
+    const uy = sdy / sLen;
+    head = [
+      shoulder[0] + ux * neckGap + (merged.headDx || 0) * kidScaleX * (bodyScaleX < 0 ? -1 : 1),
+      shoulder[1] + uy * neckGap + (merged.headDy || 0) * kidScaleY,
+    ];
+
+    // Neck top attaches cleanly to bottom edge of head circle
+    const hdx = head[0] - shoulder[0];
+    const hdy = head[1] - shoulder[1];
+    const hLen = Math.max(1, Math.hypot(hdx, hdy));
+    neckTop = [
+      head[0] - (hdx / hLen) * (headR - 1),
+      head[1] - (hdy / hLen) * (headR - 1),
+    ];
+
+    headAngleDeg = (Math.atan2(hdx, -hdy) * 180) / Math.PI;
+  }
+
   const flipDir = bodyScaleX < 0 ? -1 : 1;
+
+  // Articulated 3-point tail chain anchored to back of hip (fixed or free length per user toggle)
+  const lockTailLength = parts.lockTailLength !== false;
+  const tailDefaults = getDefaultCatTailOffsets(pose);
+  const rawTailMid = custom.tailMid || baseRig.tailMid || tailDefaults.tailMid;
+  const rawTailTip = custom.tailTip || baseRig.tailTip || tailDefaults.tailTip;
+  const tailBase: StickJointPoint = isCat
+    ? [hip[0] + (flipDir < 0 ? 13 : -13), hip[1] + 1]
+    : hip;
+  const rawTailMidPt: StickJointPoint = [
+    tailBase[0] + rawTailMid[0] * flipDir,
+    tailBase[1] + rawTailMid[1],
+  ];
+  const rawTailTipPt: StickJointPoint = [
+    tailBase[0] + rawTailTip[0] * flipDir,
+    tailBase[1] + rawTailTip[1],
+  ];
+  const tailMid: StickJointPoint = isCat
+    ? lockTailLength
+      ? constrainBoneLength(
+          tailBase,
+          rawTailMidPt,
+          CAT_BONE_LENGTHS.tailSeg1,
+          [flipDir < 0 ? 1 : -1, -0.35]
+        )
+      : rawTailMidPt
+    : hip;
+  const tailTip: StickJointPoint = isCat
+    ? lockTailLength
+      ? constrainBoneLength(
+          tailMid,
+          rawTailTipPt,
+          CAT_BONE_LENGTHS.tailSeg2,
+          [flipDir < 0 ? 0.35 : -0.35, -0.94]
+        )
+      : rawTailTipPt
+    : hip;
 
   return {
     isKid,
     hasBow,
+    isCat,
     headR,
     head,
     neckTop,
     shoulder,
+    lShoulder,
+    rShoulder,
     hip,
+    lHip,
+    rHip,
+    tailBase,
+    tailMid,
+    tailTip,
     spineCtrl,
     lElbow,
     lHand,
@@ -281,6 +578,10 @@ export function computeStickSkeleton(
     yAnchor,
     kidScaleX,
     kidScaleY,
+    legScaleX,
+    legScaleY,
+    armScale,
+    torsoScale,
   };
 }
 
@@ -291,8 +592,39 @@ export function computeStickSkeleton(
 export function viewDeltaToRigDelta(
   dvx: number,
   dvy: number,
-  skel: ComputedStickSkeleton
+  skel: ComputedStickSkeleton,
+  jointKey?: StickJointKey
 ): StickJointPoint {
+  const signX = skel.bodyScaleX < 0 ? -1 : 1;
+  const absBodyX = Math.max(0.45, Math.abs(skel.bodyScaleX));
+  if (skel.isCat && jointKey) {
+    if (jointKey === 'tailMid' || jointKey === 'tailTip') {
+      return [dvx * signX, dvy];
+    }
+    if (
+      jointKey === 'lHand' ||
+      jointKey === 'rHand' ||
+      jointKey === 'lElbow' ||
+      jointKey === 'rElbow'
+    ) {
+      return [dvx / (skel.armScale * absBodyX * signX), dvy / skel.armScale];
+    }
+    if (
+      jointKey === 'lFoot' ||
+      jointKey === 'rFoot' ||
+      jointKey === 'lKnee' ||
+      jointKey === 'rKnee' ||
+      jointKey === 'hip'
+    ) {
+      return [dvx / (skel.legScaleX * absBodyX * signX), dvy / skel.legScaleY];
+    }
+    if (jointKey === 'shoulder') {
+      return [dvx / (skel.torsoScale * absBodyX * signX), dvy / skel.torsoScale];
+    }
+    if (jointKey === 'head') {
+      return [dvx / (0.65 * signX), dvy / 0.65];
+    }
+  }
   const denomX = (skel.kidScaleX * skel.bodyScaleX) || 1;
   const denomY = skel.kidScaleY || 1;
   return [dvx / denomX, dvy / denomY];
@@ -361,12 +693,12 @@ export function getCharacterBounds(
   const skel = computeStickSkeleton(parts, pose, bodyTurn, headTurn);
 
   if (crop === 'closeup') {
-    const pad = skel.headR + 18;
+    const pad = skel.headR + (skel.isCat ? 16 : 18);
     return {
       left: Math.round(skel.head[0] - pad),
-      top: Math.round(skel.head[1] - pad - (skel.hasBow ? 8 : 0)),
+      top: Math.round(skel.head[1] - pad - (skel.hasBow || skel.isCat ? 10 : 0)),
       right: Math.round(skel.head[0] + pad),
-      bottom: Math.round(skel.head[1] + pad + 14),
+      bottom: Math.round(skel.head[1] + pad + (skel.isCat ? 10 : 14)),
     };
   }
 
@@ -374,12 +706,17 @@ export function getCharacterBounds(
     const pts: StickJointPoint[] = [
       skel.hip,
       skel.shoulder,
+      skel.lShoulder,
+      skel.rShoulder,
       skel.lElbow,
       skel.lHand,
       skel.rElbow,
       skel.rHand,
-      [skel.head[0] - skel.headR - 8, skel.head[1] - skel.headR - (skel.hasBow ? 10 : 4)],
-      [skel.head[0] + skel.headR + 8, skel.head[1] + skel.headR],
+      [
+        skel.head[0] - skel.headR - (skel.isCat ? 10 : 8),
+        skel.head[1] - skel.headR - (skel.hasBow || skel.isCat ? 12 : 4),
+      ],
+      [skel.head[0] + skel.headR + (skel.isCat ? 10 : 8), skel.head[1] + skel.headR],
     ];
     let minX = Infinity;
     let maxX = -Infinity;
@@ -407,7 +744,11 @@ export function getCharacterBounds(
 
   const allPts: StickJointPoint[] = [
     skel.hip,
+    skel.lHip,
+    skel.rHip,
     skel.shoulder,
+    skel.lShoulder,
+    skel.rShoulder,
     skel.spineCtrl,
     skel.lElbow,
     skel.lHand,
@@ -417,8 +758,19 @@ export function getCharacterBounds(
     skel.lFoot,
     skel.rKnee,
     skel.rFoot,
-    [skel.head[0] - skel.headR - 6, skel.head[1] - skel.headR - (skel.hasBow ? 10 : 4)],
-    [skel.head[0] + skel.headR + 6, skel.head[1] + skel.headR + 4],
+    [skel.head[0] - skel.headR - (skel.isCat ? 12 : 6), skel.head[1] - skel.headR - (skel.hasBow || skel.isCat ? 12 : 4)],
+    [skel.head[0] + skel.headR + (skel.isCat ? 12 : 6), skel.head[1] + skel.headR + 4],
+    ...(skel.isCat
+      ? ([
+          skel.tailBase,
+          [skel.tailMid[0] - 9, skel.tailMid[1] - 9],
+          [skel.tailMid[0] + 9, skel.tailMid[1] + 9],
+          [skel.tailTip[0] - 9, skel.tailTip[1] - 9],
+          [skel.tailTip[0] + 9, skel.tailTip[1] + 9],
+          [skel.hip[0] - 32, skel.hip[1] - 20],
+          [skel.hip[0] + 32, skel.hip[1] + 12],
+        ] as StickJointPoint[])
+      : []),
   ];
 
   if (headwear !== 'none') {
@@ -1064,15 +1416,16 @@ export const VectorCharacter: React.FC<VectorCharacterProps> = React.memo(({
   const renderEyewear = () => {
     const eyewear: CharacterEyewearId = parts.eyewear || 'none';
     if (eyewear === 'none' || skel.isBackHead) return null;
-    const faceShiftX = Math.max(-8, Math.min(8, headTurn * 2.8));
-    const scaleX = Math.abs(headTurn) === 2 ? 0.72 : Math.abs(headTurn) === 1 ? 0.9 : 1;
+    const faceShiftX = Math.max(-9, Math.min(9, headTurn * (skel.isCat ? 3.4 : 2.8)));
+    const scaleX = (Math.abs(headTurn) === 2 ? 0.72 : Math.abs(headTurn) === 1 ? 0.9 : 1) * (skel.isCat ? 1.56 : 1);
+    const scaleY = skel.isCat ? 1.48 : 1;
     const templeDir = headTurn > 0 ? -1 : 1;
-    const eyeY = -2.2;
+    const eyeY = skel.isCat ? -5.4 : -2.2;
     const lensFill = accColor.toLowerCase() === '#ffffff' ? '#14171A' : accColor;
 
     return (
       <g
-        transform={`translate(${skel.head[0].toFixed(1)} ${skel.head[1].toFixed(1)}) rotate(${skel.headAngleDeg.toFixed(1)}) translate(${faceShiftX.toFixed(1)} ${eyeY}) scale(${scaleX} 1)`}
+        transform={`translate(${skel.head[0].toFixed(1)} ${skel.head[1].toFixed(1)}) rotate(${skel.headAngleDeg.toFixed(1)}) translate(${faceShiftX.toFixed(1)} ${eyeY}) scale(${scaleX.toFixed(2)} ${scaleY.toFixed(2)})`}
         stroke={ink}
         strokeWidth="1.8"
         strokeLinecap="round"
@@ -1185,7 +1538,7 @@ export const VectorCharacter: React.FC<VectorCharacterProps> = React.memo(({
 
     return (
       <g
-        transform={`translate(${skel.head[0].toFixed(1)} ${skel.head[1].toFixed(1)}) rotate(${skel.headAngleDeg.toFixed(1)})`}
+        transform={`translate(${skel.head[0].toFixed(1)} ${skel.head[1].toFixed(1)}) rotate(${skel.headAngleDeg.toFixed(1)})${skel.isCat ? ' translate(0 -5)' : ''}`}
         stroke={ink}
         strokeWidth="2.1"
         strokeLinecap="round"
@@ -1502,88 +1855,283 @@ export const VectorCharacter: React.FC<VectorCharacterProps> = React.memo(({
         />
       )}
 
-      {/* Back leg */}
-      <g
-        stroke={partColor('legs')}
-        strokeWidth={strokeW * partStrokeMul('legs')}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-        opacity={partOpacity('legs')}
-      >
-        <path d={limbPath(skel.hip, skel.lKnee, skel.lFoot, limbStyle)} />
-        {lFootTick && <path d={lFootTick} strokeWidth={strokeW * 0.9 * partStrokeMul('legs')} />}
-      </g>
+      {skel.isCat ? (
+        (() => {
+          const hoodieColor = parts.catHoodieColor || shirtColor || '#E11D2E';
+          const faceShiftX = Math.max(-9, Math.min(9, headTurn * 3.4));
+          const eyeGap = Math.abs(headTurn) === 2 ? 5.8 : 8.6;
+          const eyeY = -5.4;
+          const mouthY = 7.6;
+          const activeLipSync = mouthViseme !== undefined;
+          const effectiveAngle =
+            mouthAngleOverride ?? mapHeadTurnToMouthAngle(headTurn, skel.isBackHead);
+          const activePack = mouthPack || MEO_MAP_MOUTH_PACK;
+          const isMeoSpeaking =
+            activeLipSync &&
+            mouthViseme !== 'closed' &&
+            effectiveAngle !== 'back' &&
+            activePack.id === MEO_MAP_MOUTH_PACK_ID;
+          const mouthVariant =
+            activeLipSync && effectiveAngle !== 'back'
+              ? resolveMouthVariant(activePack, effectiveAngle, mouthViseme)
+              : null;
+          const needsMouthFlip = effectiveAngle !== 'front' && headTurn < 0;
+          const defaultCatMouthScale = activePack.id === MEO_MAP_MOUTH_PACK_ID ? 1.15 : 1.18;
+          const defaultCatMouthBaseY = activePack.id === MEO_MAP_MOUTH_PACK_ID ? 9.8 : mouthY + 3.0;
 
-      {/* Back arm */}
-      <g
-        stroke={partColor('arms')}
-        strokeWidth={strokeW * partStrokeMul('arms')}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-        opacity={partOpacity('arms')}
-      >
-        <path d={limbPath(skel.shoulder, skel.lElbow, skel.lHand, limbStyle)} />
-      </g>
+          const chestCenter: StickJointPoint = [
+            (skel.hip[0] + skel.shoulder[0]) / 2,
+            (skel.hip[1] + skel.shoulder[1]) / 2,
+          ];
 
-      {/* Left-hand attached prop */}
-      {!focusPart && renderHandProp(parts.leftHandProp, skel.lHand, skel.lElbow)}
+          const renderTail = (
+            <CatTailG
+              tailBase={skel.tailBase}
+              tailMid={skel.tailMid}
+              tailTip={skel.tailTip}
+              limbStyle={limbStyle}
+              ink={partColor('torso')}
+              opacity={partOpacity('torso')}
+            />
+          );
+          const renderLegs = (
+            <>
+              <CatLegG
+                hip={skel.lHip}
+                knee={skel.lKnee}
+                foot={skel.lFoot}
+                toe={skel.lToe}
+                limbStyle={limbStyle}
+                ink={partColor('legs')}
+                opacity={partOpacity('legs')}
+              />
+              <CatLegG
+                hip={skel.rHip}
+                knee={skel.rKnee}
+                foot={skel.rFoot}
+                toe={skel.rToe}
+                limbStyle={limbStyle}
+                ink={partColor('legs')}
+                opacity={partOpacity('legs')}
+              />
+            </>
+          );
+          const renderArms = (inFront: boolean) => (
+            <>
+              <CatArmG
+                shoulder={skel.lShoulder}
+                elbow={skel.lElbow}
+                hand={skel.lHand}
+                limbStyle={limbStyle}
+                hoodieColor={hoodieColor}
+                ink={partColor('arms')}
+                opacity={partOpacity('arms')}
+                blendToChest={inFront ? chestCenter : undefined}
+              />
+              {!focusPart && renderHandProp(parts.leftHandProp, skel.lHand, skel.lElbow)}
+              <CatArmG
+                shoulder={skel.rShoulder}
+                elbow={skel.rElbow}
+                hand={skel.rHand}
+                limbStyle={limbStyle}
+                hoodieColor={hoodieColor}
+                ink={partColor('arms')}
+                opacity={partOpacity('arms')}
+                blendToChest={inFront ? chestCenter : undefined}
+              />
+              {!focusPart && renderHandProp(parts.rightHandProp, skel.rHand, skel.rElbow)}
+              {!focusPart && renderBarbell()}
+            </>
+          );
+          const renderTorso = (
+            <CatHoodieTorsoG
+              hip={skel.hip}
+              shoulder={skel.shoulder}
+              bodyScaleX={skel.bodyScaleX}
+              isBackBody={skel.isBackBody}
+              hoodieColor={hoodieColor}
+              ink={partColor('torso')}
+              opacity={partOpacity('torso')}
+            />
+          );
+          const renderHead = (
+            <g opacity={partOpacity('head')}>
+              <CatHeadBaseG
+                head={skel.head}
+                headAngleDeg={skel.headAngleDeg}
+                headTurn={headTurn}
+                isBackHead={skel.isBackHead}
+                hoodieColor={hoodieColor}
+                ink={partColor('head')}
+                hideStaticNose={isMeoSpeaking}
+              />
+              {!skel.isBackHead && (
+                <g
+                  transform={`translate(${skel.head[0].toFixed(1)} ${skel.head[1].toFixed(1)}) rotate(${skel.headAngleDeg.toFixed(1)}) translate(${faceShiftX.toFixed(1)} 0)`}
+                >
+                  <CatUpperFaceG
+                    expression={expression}
+                    eyeGap={eyeGap}
+                    eyeY={eyeY}
+                  />
+                  {activeLipSync && mouthVariant && mouthViseme !== 'closed' ? (
+                    needsMouthFlip ? (
+                      <g transform="scale(-1 1)">
+                        <MouthGraphicG
+                          variant={mouthVariant}
+                          anchor={
+                            mouthAnchor
+                              ? mouthAnchor
+                              : {
+                                  x: 0,
+                                  y: 0,
+                                  scale: defaultCatMouthScale,
+                                  rotation: 0,
+                                  zOrder: 'above_overlay',
+                                  patchShape: 'none',
+                                }
+                          }
+                          inkColor={ink}
+                          paperColor={paper}
+                          baseY={defaultCatMouthBaseY}
+                        />
+                      </g>
+                    ) : (
+                      <MouthGraphicG
+                        variant={mouthVariant}
+                        anchor={
+                          mouthAnchor
+                            ? mouthAnchor
+                            : {
+                                x: 0,
+                                y: 0,
+                                scale: defaultCatMouthScale,
+                                rotation: 0,
+                                zOrder: 'above_overlay',
+                                patchShape: 'none',
+                              }
+                        }
+                        inkColor={ink}
+                        paperColor={paper}
+                        baseY={defaultCatMouthBaseY}
+                      />
+                    )
+                  ) : (
+                    <CatStaticMouthG expression={expression} mouthY={mouthY} ink={ink} />
+                  )}
+                </g>
+              )}
+              {renderEyewear()}
+              {renderHeadwear()}
+            </g>
+          );
 
-      {/* Spine & Neck */}
-      <path
-        d={spinePath}
-        stroke={partColor('torso')}
-        strokeWidth={strokeW * 1.04 * partStrokeMul('torso')}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-        opacity={partOpacity('torso')}
-      />
+          // Back view: arms go behind torso, tail renders in front of back hoodie/hip.
+          // Front / 3-4 / profile view: BOTH arms (shoulder, elbow, sleeve, paw) render in front of torso & head!
+          return skel.isBackBody ? (
+            <>
+              {renderHead}
+              {renderLegs}
+              {renderArms(false)}
+              {renderTorso}
+              {renderTail}
+            </>
+          ) : (
+            <>
+              {renderTail}
+              {renderLegs}
+              {renderTorso}
+              {renderHead}
+              {renderArms(true)}
+            </>
+          );
+        })()
+      ) : (
+        <>
+          {/* Back leg */}
+          <g
+            stroke={partColor('legs')}
+            strokeWidth={strokeW * partStrokeMul('legs')}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="none"
+            opacity={partOpacity('legs')}
+          >
+            <path d={limbPath(skel.hip, skel.lKnee, skel.lFoot, limbStyle)} />
+            {lFootTick && <path d={lFootTick} strokeWidth={strokeW * 0.9 * partStrokeMul('legs')} />}
+          </g>
 
-      {/* Front leg */}
-      <g
-        stroke={partColor('legs')}
-        strokeWidth={strokeW * partStrokeMul('legs')}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-        opacity={partOpacity('legs')}
-      >
-        <path d={limbPath(skel.hip, skel.rKnee, skel.rFoot, limbStyle)} />
-        {rFootTick && <path d={rFootTick} strokeWidth={strokeW * 0.9 * partStrokeMul('legs')} />}
-      </g>
+          {/* Back arm */}
+          <g
+            stroke={partColor('arms')}
+            strokeWidth={strokeW * partStrokeMul('arms')}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="none"
+            opacity={partOpacity('arms')}
+          >
+            <path d={limbPath(skel.shoulder, skel.lElbow, skel.lHand, limbStyle)} />
+          </g>
 
-      {/* Head group */}
-      <g opacity={partOpacity('head')}>
-        <circle
-          cx={skel.head[0]}
-          cy={skel.head[1]}
-          r={skel.headR}
-          fill={paper}
-          stroke={partColor('head')}
-          strokeWidth={headStrokeW * partStrokeMul('head')}
-        />
-        {renderStickFace()}
-        {renderEyewear()}
-        {renderBow()}
-        {renderHeadwear()}
-      </g>
+          {/* Left-hand attached prop */}
+          {!focusPart && renderHandProp(parts.leftHandProp, skel.lHand, skel.lElbow)}
 
-      {/* Front arm drawn after head so hands touching chin/head/salute read cleanly */}
-      <path
-        d={limbPath(skel.shoulder, skel.rElbow, skel.rHand, limbStyle)}
-        stroke={partColor('arms')}
-        strokeWidth={strokeW * partStrokeMul('arms')}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-        opacity={partOpacity('arms')}
-      />
+          {/* Spine & Neck */}
+          <path
+            d={spinePath}
+            stroke={partColor('torso')}
+            strokeWidth={strokeW * 1.04 * partStrokeMul('torso')}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="none"
+            opacity={partOpacity('torso')}
+          />
 
-      {/* Right-hand attached prop & optional 2-hand barbell */}
-      {!focusPart && renderHandProp(parts.rightHandProp, skel.rHand, skel.rElbow)}
-      {!focusPart && renderBarbell()}
+          {/* Front leg */}
+          <g
+            stroke={partColor('legs')}
+            strokeWidth={strokeW * partStrokeMul('legs')}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="none"
+            opacity={partOpacity('legs')}
+          >
+            <path d={limbPath(skel.hip, skel.rKnee, skel.rFoot, limbStyle)} />
+            {rFootTick && <path d={rFootTick} strokeWidth={strokeW * 0.9 * partStrokeMul('legs')} />}
+          </g>
+
+          {/* Head group */}
+          <g opacity={partOpacity('head')}>
+            <circle
+              cx={skel.head[0]}
+              cy={skel.head[1]}
+              r={skel.headR}
+              fill={paper}
+              stroke={partColor('head')}
+              strokeWidth={headStrokeW * partStrokeMul('head')}
+            />
+            {renderStickFace()}
+            {renderEyewear()}
+            {renderBow()}
+            {renderHeadwear()}
+          </g>
+
+          {/* Front arm drawn after head so hands touching chin/head/salute read cleanly */}
+          <path
+            d={limbPath(skel.shoulder, skel.rElbow, skel.rHand, limbStyle)}
+            stroke={partColor('arms')}
+            strokeWidth={strokeW * partStrokeMul('arms')}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="none"
+            opacity={partOpacity('arms')}
+          />
+
+          {/* Right-hand attached prop & optional 2-hand barbell */}
+          {!focusPart && renderHandProp(parts.rightHandProp, skel.rHand, skel.rElbow)}
+          {!focusPart && renderBarbell()}
+        </>
+      )}
 
       {/* Crisp joint dots highlighting the active modular part in thumbnails */}
       {focusPart === 'arms' && (

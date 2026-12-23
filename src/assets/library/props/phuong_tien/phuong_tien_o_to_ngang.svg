@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 130" width="260" height="130">
+  <title>Ô tô sedan (nhìn ngang)</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="130" cy="112" rx="112" ry="6" fill="#E5E7EB" stroke="none" />
+        <!-- Thân xe chính -->
+        <path d="M22 92 V68 C24 58 38 56 62 54 L94 26 H166 L198 54 C222 56 238 62 242 74 V92 Z" fill="#FFFFFF" stroke="#111827" stroke-width="2.6" />
+        <!-- Dải bóng thân dưới -->
+        <rect x="24" y="76" width="216" height="14" fill="#E5E7EB" stroke="none" />
+        <!-- Cửa kính -->
+        <polygon points="74,54 98,32 132,32 132,54" fill="#E5E7EB" stroke="#111827" stroke-width="2.2" />
+        <polygon points="138,32 162,32 186,54 138,54" fill="#E5E7EB" stroke="#111827" stroke-width="2.2" />
+        <!-- Đường chia cửa -->
+        <line x1="135" y1="54" x2="135" y2="90" stroke="#111827" stroke-width="2" />
+        <line x1="112" y1="62" x2="122" y2="62" stroke="#111827" stroke-width="2.2" />
+        <line x1="162" y1="62" x2="172" y2="62" stroke="#111827" stroke-width="2.2" />
+        <!-- Đèn trước / sau -->
+        <rect x="228" y="62" width="12" height="9" rx="2" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <rect x="22" y="62" width="10" height="10" rx="2" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <!-- Hai bánh xe -->
+        <circle cx="72" cy="92" r="20" fill="#111827" stroke="#111827" stroke-width="2.4" />
+        <circle cx="72" cy="92" r="10" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <circle cx="192" cy="92" r="20" fill="#111827" stroke="#111827" stroke-width="2.4" />
+        <circle cx="192" cy="92" r="10" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+      </g>
+</svg>

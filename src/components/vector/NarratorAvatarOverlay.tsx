@@ -24,6 +24,7 @@ const BUILTIN_CHAR_IDS = new Set<string>([
   'alex',
   'maya',
   'mina',
+  'meo-map',
 ]);
 
 interface NarratorAvatarOverlayProps {

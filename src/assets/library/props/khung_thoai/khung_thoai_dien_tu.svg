@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 150" width="220" height="150">
+  <title>Khung thiết bị điện tử</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Bóng đổ nhẹ -->
+        <polygon points="34,28 198,28 206,38 206,126 196,136 32,136 22,126 22,38" fill="#E5E7EB" stroke="none" />
+        <!-- Thân khung vát góc -->
+        <polygon
+          points="26,22 192,22 202,32 202,120 192,130 26,130 16,120 16,32"
+          fill="#FFFFFF"
+          stroke="#111827"
+          stroke-width="2.5"
+        />
+        <!-- Đường quét ngang gợi màn hình/sóng âm -->
+        <path d="M26 32 H192" fill="none" stroke="#E5E7EB" stroke-width="3" />
+        <path d="M26 120 H192" fill="none" stroke="#E5E7EB" stroke-width="3" />
+        <!-- Ký hiệu tia sét góc trên trái -->
+        <polygon points="36,8 22,32 34,32 26,52 48,26 35,26" fill="#FFFFFF" stroke="#111827" stroke-width="2.2" />
+        <!-- Ký hiệu sóng tín hiệu góc dưới phải -->
+        <path d="M180 112 L188 104 M186 118 L194 110" fill="none" stroke="#9CA3AF" stroke-width="2" />
+        <polygon points="196,98 184,120 194,120 188,139 208,114 196,114" fill="#E5E7EB" stroke="#111827" stroke-width="2.2" />
+      </g>
+</svg>

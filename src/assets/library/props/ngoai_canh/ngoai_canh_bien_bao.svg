@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 220" width="160" height="220">
+  <title>Biển báo chỉ dẫn</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="80" cy="204" rx="26" ry="5.5" fill="#E5E7EB" stroke="none" />
+        <!-- Trụ sắt -->
+        <rect x="75" y="102" width="10" height="102" fill="#FFFFFF" stroke="#111827" stroke-width="2.4" />
+        <rect x="79" y="102" width="6" height="102" fill="#E5E7EB" stroke="none" />
+        <rect x="75" y="102" width="10" height="102" fill="none" stroke="#111827" stroke-width="2.4" />
+        <!-- Biển tam giác cảnh báo phía trên -->
+        <polygon points="80,22 128,104 32,104" fill="#FFFFFF" stroke="#111827" stroke-width="2.8" />
+        <polygon points="80,35 116,96 44,96" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <!-- Dấu chấm than trong biển -->
+        <rect x="76.5" y="54" width="7" height="24" rx="3" fill="#111827" />
+        <circle cx="80" cy="87" r="4" fill="#111827" />
+        <!-- Biển phụ chỉ mũi tên -->
+        <polygon points="34,122 118,122 134,136 118,150 34,150" fill="#FFFFFF" stroke="#111827" stroke-width="2.4" />
+        <path d="M50 136 H104" fill="none" stroke="#9CA3AF" stroke-width="2.4" />
+      </g>
+</svg>

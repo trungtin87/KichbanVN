@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <title>Giọt mồ hôi</title>
+  <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- Giọt lớn -->
+        <path
+          d="M66 24 C66 24 102 68 102 96 C102 118 86 134 66 134 C46 134 30 118 30 96 C30 68 66 24 66 24 Z"
+          fill="#FFFFFF"
+          stroke="#111827"
+          stroke-width="2.8"
+        />
+        <path
+          d="M40 100 C44 118 58 128 76 126 C88 124 94 116 97 104 C90 116 78 122 64 121 C52 120 44 112 40 100 Z"
+          fill="#E5E7EB"
+          stroke="none"
+        />
+        <path d="M51 88 C51 79 56 69 61 62" fill="none" stroke="#9CA3AF" stroke-width="3" />
+        <!-- Giọt nhỏ -->
+        <path
+          d="M118 48 C118 48 136 72 136 86 C136 97 128 105 118 105 C108 105 100 97 100 86 C100 72 118 48 118 48 Z"
+          fill="#FFFFFF"
+          stroke="#111827"
+          stroke-width="2.5"
+        />
+        <path d="M111 82 C111 76 114 71 116 68" fill="none" stroke="#E5E7EB" stroke-width="2.6" />
+      </g>
+</svg>

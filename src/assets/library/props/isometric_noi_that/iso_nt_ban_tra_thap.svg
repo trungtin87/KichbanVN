@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 147 104" width="147" height="104">
+  <title>Bàn trà thấp phòng khách</title>
+  <g transform="translate(59.4 33.6)" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="12.6" cy="29.7" rx="51.8" ry="25.9" fill="#E5E7EB" stroke="none" />
+        <polygon points="-4.3,7.2 0.7,9.7 0.7,-6 -4.3,-8.5" fill="#E5E7EB" stroke="#111827" stroke-width="1.5" />
+        <polygon points="5.8,7.2 0.7,9.7 0.7,-6 5.8,-8.5" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="0.7,-11 5.8,-8.5 0.7,-6 -4.3,-8.5" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="53.3,36 58.3,38.5 58.3,22.8 53.3,20.3" fill="#E5E7EB" stroke="#111827" stroke-width="1.5" />
+        <polygon points="63.4,36 58.3,38.5 58.3,22.8 63.4,20.3" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="58.3,17.8 63.4,20.3 58.3,22.8 53.3,20.3" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="-36,23 -31,25.6 -31,9.9 -36,7.4" fill="#E5E7EB" stroke="#111827" stroke-width="1.5" />
+        <polygon points="-25.9,23 -31,25.6 -31,9.9 -25.9,7.4" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="-31,4.8 -25.9,7.4 -31,9.9 -36,7.4" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="21.6,51.8 26.6,54.4 26.6,38.7 21.6,36.2" fill="#E5E7EB" stroke="#111827" stroke-width="1.5" />
+        <polygon points="31.7,51.8 26.6,54.4 26.6,38.7 31.7,36.2" fill="#9CA3AF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="26.6,33.6 31.7,36.2 26.6,38.7 21.6,36.2" fill="#FFFFFF" stroke="#111827" stroke-width="1.5" />
+        <polygon points="-45.4,7 27.4,43.4 27.4,39.4 -45.4,3.1" fill="#E5E7EB" stroke="#111827" stroke-width="2" />
+        <polygon points="72.7,20.7 27.4,43.4 27.4,39.4 72.7,16.8" fill="#9CA3AF" stroke="#111827" stroke-width="2" />
+        <polygon points="0,-19.6 72.7,16.8 27.4,39.4 -45.4,3.1" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
+        <polygon points="-9,4.7 14.4,16.4 14.4,14.7 -9,3" fill="#9CA3AF" stroke="#111827" stroke-width="1.4" />
+        <polygon points="30.6,8.3 14.4,16.4 14.4,14.7 30.6,6.6" fill="#9CA3AF" stroke="#111827" stroke-width="1.4" />
+        <polygon points="7.2,-5.1 30.6,6.6 14.4,14.7 -9,3" fill="#E5E7EB" stroke="#111827" stroke-width="1.4" />
+      </g>
+</svg>

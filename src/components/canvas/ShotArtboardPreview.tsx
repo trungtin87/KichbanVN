@@ -14,6 +14,11 @@ import {
   getCharacterMouthAnchor,
   mapHeadTurnToMouthAngle,
 } from '../../utils/mouthPacks';
+import {
+  MEO_MAP_CHARACTER_ID,
+  MEO_MAP_MOUTH_PACK_ID,
+  findMeoMapPose,
+} from '../../data/meoMapCharacter';
 
 interface ShotArtboardPreviewProps {
   shot: Shot;
@@ -95,6 +100,11 @@ export const ShotArtboardPreview: React.FC<ShotArtboardPreviewProps> = React.mem
             const isBg = el.type === 'template' || (el.type === 'image' && el.isBackground);
             const flip = `${el.flipX ? 'scaleX(-1)' : ''} ${el.flipY ? 'scaleY(-1)' : ''}`.trim();
 
+            const isMeoMap = el.type === 'image' && el.characterPackId === MEO_MAP_CHARACTER_ID;
+            const meoPose = isMeoMap ? findMeoMapPose(el.characterPoseId) : null;
+            const meoLipEnabled = isMeoMap
+              ? el.lipSyncEnabled ?? meoPose?.lipSyncDefault ?? true
+              : false;
             const cfg =
               el.type === 'character'
                 ? characterMouthConfigs?.[el.id] || characterMouthConfigs?.[el.characterId]
@@ -103,13 +113,16 @@ export const ShotArtboardPreview: React.FC<ShotArtboardPreviewProps> = React.mem
                   : undefined;
 
             const activeOverridePackId = lipSyncPackOverrides?.[el.id];
-            const packId = activeOverridePackId || cfg?.mouthPackId;
+            const packId =
+              activeOverridePackId ||
+              cfg?.mouthPackId ||
+              (isMeoMap && meoLipEnabled ? MEO_MAP_MOUTH_PACK_ID : undefined);
             const resolvedPack =
               el.type === 'character'
                 ? packId
                   ? findMouthPack(packId, mouthPacks)
                   : undefined
-                : el.type === 'image' && cfg
+                : el.type === 'image' && (cfg || (isMeoMap && meoLipEnabled))
                   ? findMouthPack(packId, mouthPacks)
                   : undefined;
 
@@ -119,9 +132,12 @@ export const ShotArtboardPreview: React.FC<ShotArtboardPreviewProps> = React.mem
                 : 'front';
             const anchor = cfg
               ? getCharacterMouthAnchor(cfg, angle, el.type === 'image')
-              : undefined;
+              : isMeoMap && meoLipEnabled && meoPose
+                ? meoPose.anchor
+                : undefined;
             const viseme =
-              el.type === 'character' || (el.type === 'image' && cfg)
+              el.type === 'character' ||
+              (el.type === 'image' && (cfg || (isMeoMap && meoLipEnabled)))
                 ? lipSyncVisemes?.[el.id]
                 : undefined;
 
